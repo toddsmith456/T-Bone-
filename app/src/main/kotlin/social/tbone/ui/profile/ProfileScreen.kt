@@ -127,6 +127,8 @@ fun ProfileScreen(
     val incomingSteaks by viewModel.incomingSteaks.collectAsStateWithLifecycle()
     val unlistedSteakClaims by viewModel.unlistedSteakClaims.collectAsStateWithLifecycle()
     val allProfiles by viewModel.profiles.collectAsStateWithLifecycle()
+    val identities by viewModel.nip05Identities.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(profile?.nip05Addresses) { viewModel.refreshIdentities() }
     val pubkey = viewModel.pubkey
 
     // Ticks every 30s while a cooldown or pending steak timer is active.
@@ -179,6 +181,12 @@ fun ProfileScreen(
     val pinnedIds = remember(pinnedNotes) { pinnedNotes.map { it.id }.toSet() }
 
     // Index of the tapped gallery image (null = viewer closed).
+    var profileImage by remember(pubkey) { mutableStateOf<Pair<String, social.tbone.ai.ScanSurface>?>(null) }
+    profileImage?.let { (url, surface) ->
+        androidx.compose.ui.window.Dialog(onDismissRequest = { profileImage = null }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            social.tbone.ui.media.ImageViewer(url = url, onClose = { profileImage = null }, authorPubkey = pubkey, scanSurface = surface)
+        }
+    }
     var galleryViewerIndex by remember { mutableStateOf<Int?>(null) }
     var videoViewerUrl by remember { mutableStateOf<String?>(null) }
 
@@ -286,9 +294,9 @@ fun ProfileScreen(
                             }
                             coil.compose.SubcomposeAsyncImage(
                                 model = bannerRequest,
-                                contentDescription = "Banner",
+                                contentDescription = "view banner",
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier.fillMaxSize().clickable { profileImage = bannerUrl to social.tbone.ai.ScanSurface.BANNER },
                                 error = {
                                     // Fall back cleanly to diagonal stripes if offline AI blocks an explicit banner.
                                     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -337,7 +345,8 @@ fun ProfileScreen(
                         size = AVATAR_SIZE,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .offset(x = 14.dp),
+                            .offset(x = 14.dp)
+                            .clickable(enabled = !profile?.picture.isNullOrBlank()) { profile?.picture?.let { profileImage = it to social.tbone.ai.ScanSurface.AVATAR } },
                     )
                 }
 
@@ -349,12 +358,12 @@ fun ProfileScreen(
                         Spacer(Modifier.height(2.dp))
                     }
 
-                    if (profile?.nip05 != null) {
+                    identities.forEach { identity ->
                         Text(
-                            text = "✓ ${profile?.nip05}",
-                            style = BonyType.meta.copy(color = BonyColors.Accent),
+                            text = (if (identity.verified) "✓ " else "") + identity.address,
+                            style = BonyType.meta.copy(color = if (identity.verified) BonyColors.Accent else BonyColors.TextMute),
                         )
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(4.dp))
                     }
                     // Fingerprint pill
                     Box(
@@ -456,7 +465,7 @@ fun ProfileScreen(
                     // Own profile: edit picture / banner.
                     if (isActiveUserProfile) {
                         BonyButton(
-                            label = "✎ EDIT PROFILE & WALLET",
+                            label = "✎ EDIT PROFILE",
                             primary = false,
                             onClick = onEditProfile,
                             modifier = Modifier.fillMaxWidth(),

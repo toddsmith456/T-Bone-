@@ -14,11 +14,14 @@ data class AdvancedFilterConfig(
     val displayWords: Set<FilterWord> = emptySet(),
     val usernameWords: Set<FilterWord> = emptySet(),
     val bioWords: Set<FilterWord> = emptySet(),
+    val disguisedLinks: Boolean = false,
+    val invisibleCharacters: Boolean = false,
+    val repeatedAuthor: Boolean = false,
     val instantReplies: Boolean = false,
     val instantSeconds: Int = 2,
 ) {
     val active: Boolean get() = linkAuthors.isNotEmpty() || displayWords.isNotEmpty() ||
-        usernameWords.isNotEmpty() || bioWords.isNotEmpty() || instantReplies
+        usernameWords.isNotEmpty() || bioWords.isNotEmpty() || instantReplies || disguisedLinks || invisibleCharacters || repeatedAuthor
     val usesProfiles: Boolean get() = displayWords.isNotEmpty() || usernameWords.isNotEmpty() || bioWords.isNotEmpty()
 }
 
@@ -42,6 +45,9 @@ object AdvancedFilters {
                 }
             }
         }
+        if (config.disguisedLinks && DeceptiveLinks.matches(event.content)) return HideReason.Advanced("disguised link destination", true)
+        if (config.invisibleCharacters && InvisibleText.matches(event.content)) return HideReason.Advanced("invisible-character obfuscation", true)
+        if (config.repeatedAuthor && RepeatedAuthorLedger.isFlagged(event)) return HideReason.Advanced("repeated message from this author", true)
         // Signed timestamps are coarse, author-controlled seconds, not proof of automation.
         // Judge the immediate parent only; negative skew / own-author replies are not spam.
         if (config.instantReplies && parent != null && event.parsedTags.replyEventId == parent.id && event.pubkey != parent.pubkey) {
@@ -54,42 +60,60 @@ object AdvancedFilters {
     }
 }
 
-/** Bounded, shared snapshot for all content-filter entry points, like TemplateLedger. */
+/** Shared snapshots; expensive matching is NEVER performed under the parent-cache lock. */
 object AdvancedFilterRuntime {
     @Volatile private var config = AdvancedFilterConfig()
     @Volatile private var profiles: Map<String, ProfileContent> = emptyMap()
-    private val parents = LinkedHashMap<String, Event>()
-    private val missingParents = LinkedHashSet<String>()
+    private val parents = java.util.concurrent.ConcurrentHashMap<String, Event>()
+    private val parentOrder = java.util.concurrent.ConcurrentLinkedQueue<String>()
+    private val missingParents = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val generation = java.util.concurrent.atomic.AtomicInteger()
+    private data class Key(val id: String, val epoch: Int, val profile: ProfileContent?, val parentTime: Long?)
+    private data class Decision(val reason: HideReason?)
+    private val decisions = java.util.concurrent.ConcurrentHashMap<Key, Decision>()
     val active: Boolean get() = config.active
 
-    @Synchronized fun configure(next: AdvancedFilterConfig) {
+    fun invalidate() {
+        generation.incrementAndGet()
+        decisions.clear()
+        TemplateLedger.invalidateFilters()
+    }
+    fun configure(next: AdvancedFilterConfig) {
         if (config == next) return
         config = next
         missingParents.clear()
-        TemplateLedger.invalidateFilters()
+        invalidate()
     }
-
     fun updateProfiles(next: Map<String, ProfileContent>) {
-        val changed = profiles != next
+        val previous = profiles
         profiles = next
-        if (changed && config.usesProfiles) TemplateLedger.invalidateFilters()
+        if (config.usesProfiles && previous != next) invalidate()
     }
-
-    @Synchronized fun observe(event: Event) {
-        parents[event.id] = event
-        while (parents.size > 4000) parents.remove(parents.keys.first())
-        if (config.instantReplies && missingParents.remove(event.id)) TemplateLedger.invalidateFilters()
+    fun observe(event: Event) {
+        if (parents.putIfAbsent(event.id, event) == null) parentOrder.add(event.id)
+        while (parents.size > 4000) parentOrder.poll()?.let { parents.remove(it) }
+        val repeatChanged = RepeatedAuthorLedger.observe(event)
+        if (config.repeatedAuthor && repeatChanged) invalidate()
+        if (config.instantReplies && missingParents.remove(event.id)) invalidate()
     }
-
-    @Synchronized fun reason(event: Event, context: Map<String, Event>, ownPubkey: String?): HideReason? {
+    fun reason(event: Event, context: Map<String, Event>, ownPubkey: String?): HideReason? {
         val rules = config
-        if (!rules.active) return null
-        val id = event.parsedTags.replyEventId
+        if (!rules.active || event.pubkey == ownPubkey) return null
+        val id = if (rules.instantReplies) event.parsedTags.replyEventId else null
         val parent = id?.let { context[it] ?: parents[it] }
-        if (rules.instantReplies && id != null && parent == null) {
+        if (id != null && parent == null) {
+            if (missingParents.size > 4000) missingParents.clear()
             missingParents.add(id)
-            while (missingParents.size > 4000) missingParents.remove(missingParents.first())
         }
-        return AdvancedFilters.reason(event, rules, profiles[event.pubkey], parent, ownPubkey)
+        val profile = if (rules.usesProfiles) profiles[event.pubkey] else null
+        val epoch = generation.get()
+        val key = Key(event.id, epoch, profile, parent?.createdAt)
+        decisions[key]?.let { return it.reason }
+        val reason = AdvancedFilters.reason(event, rules, profile, parent, ownPubkey)
+        if (generation.get() == epoch) {
+            if (decisions.size > 4000) decisions.clear()
+            decisions[key] = Decision(reason)
+        }
+        return reason
     }
 }

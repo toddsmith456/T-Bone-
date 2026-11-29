@@ -53,6 +53,7 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import social.tbone.account.signer.NostrSignerFactory
 import social.tbone.nostr.Event
+import social.tbone.nostr.isReply
 import social.tbone.nostr.EventKind
 import social.tbone.nostr.Filter
 import social.tbone.nostr.UnsignedEvent
@@ -1230,7 +1231,10 @@ class FeedViewModel @Inject constructor(
         // Defense in depth: relay filters and event dispatch both restrict the
         // feed, but cached/side-loaded data must also never surface NIP-17 or
         // its NIP-59 wrappers in the public timeline.
-        val publicEvents = events.filterNot { EventKind.isPrivateMessaging(it.kind) }.distinctBy { it.id }
+        val publicEvents = events.filterNot {
+            EventKind.isPrivateMessaging(it.kind) ||
+                (_currentFeed.value == FeedTab.HOME && it.pubkey == currentAccount()?.pubkey && isReplyEvent(it))
+        }.distinctBy { it.id }
         val blocked = muteRepository.effectiveMuted.value
         val nsfwMode = appSettings.nsfwMode.value
         val hideWords = appSettings.hideWords.value
@@ -2110,13 +2114,8 @@ class FeedViewModel @Inject constructor(
         }
     }
 
-    private fun isReplyEvent(event: Event): Boolean {
-        val eTags = event.parsedTags.filter { it.name == "e" }
-        return eTags.size > 1 || eTags.any { tag ->
-            val marker = tag.value(3) ?: tag.value(2)
-            marker == "reply" || marker == "root"
-        }
-    }
+    private fun isReplyEvent(event: Event): Boolean =
+        event.kind == EventKind.COMMENT || event.parsedTags.isReply
 
     private fun handleEvent(event: Event) {
         if (EventKind.isPrivateMessaging(event.kind)) return

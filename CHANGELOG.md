@@ -5,6 +5,20 @@ All notable changes to this fork are documented here. Format follows
 
 ## [Unreleased]
 
+### Profile and filtering follow-up
+- Full staged profile editor: names, bio, two NIP-05 addresses, Lightning address/LNURL,
+  website, avatar and banner. Refreshes raw metadata, preserves unknown/untouched fields,
+  supports removing images, guards account changes and requires relay acceptance before success.
+- Independently verify NIP-05 identities; discover same-domain Posterchan registry aliases.
+  Keep standard `nip05` primary and optional `nip05s` extras; never badge unverified claims.
+- Open profile avatar/banner in the shared image viewer with the correct scan surface.
+- Restyle collapsed advanced filtering with themed Content filters controls and readable dark text.
+  Add opt-in disguised URL destinations, conservative invisible-character obfuscation and
+  repeated messages from one author. All start disabled; no WOT or shortener blocking.
+- Cache advanced decisions and coalesce profile-feed rebuilds off the UI thread; cache parsed media.
+- Exclude own thread replies from Home; explicitly decode still avatars when Play GIF avatars is off.
+- Add profile metadata preservation/identity and advanced-signal regression tests.
+
 ### Added
 - **Advanced filtering drawer** at the bottom of Content filters (collapsed by
   default): per-author HTTP(S)/www-link rules; separate display-name, username

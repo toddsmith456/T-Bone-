@@ -125,7 +125,7 @@ object SettingsCatalog {
         ),
         e(
             "settings.profile_picture", SettingsGroup.SETTINGS, "set_media", "profile_picture",
-            "profile picture & banner", "upload or change your avatar and banner",
+            "edit profile", "edit name, bio, NIP-05 addresses, Lightning address, picture and banner",
             "avatar,pfp,banner,image,upload,photo",
         ),
         e(
@@ -171,7 +171,7 @@ object SettingsCatalog {
         e(
             "settings.avatar_animated", SettingsGroup.SETTINGS, "set_avatars", "avatar_animated",
             "animated avatars", "play GIF avatars or show a still picture",
-            "gif,animation,animated,still,avatar",
+            "gif,animation,animated,still,avatar,play",
         ),
         e(
             "settings.cache_preset", SettingsGroup.SETTINGS, "set_storage_cache", "cache_preset",
@@ -426,7 +426,7 @@ object SettingsCatalog {
         e(
             "filters.advanced", SettingsGroup.CONTENT_FILTERS, "cf_advanced", "advanced_filters",
             "advanced filtering", "filter author links, display names, usernames, bios and instant replies",
-            "advanced,links,author,profile,display name,username,bio,about,instant,fast,replies,spam",
+            "advanced,links,author,profile,display name,username,bio,about,instant,fast,replies,spam,disguised,invisible,repeated,obfuscation",
         ),
 
         // ── Screen time ───────────────────────────────────────────────────

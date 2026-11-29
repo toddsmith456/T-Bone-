@@ -153,8 +153,8 @@ class MediaPrefetcher @Inject constructor(
                 } else {
                     size(256)
                 }
-                if (!animated && url.substringAfterLast('.').substringBefore('?').substringBefore('#').equals("gif", ignoreCase = true)) {
-                    decoderFactory(GifDecoder.Factory(false))
+                if (!animated) {
+                    decoderFactory(coil.decode.BitmapFactoryDecoder.Factory())
                 }
             }
             .build()
