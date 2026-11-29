@@ -89,6 +89,7 @@ fun ContentFiltersScreen(
     val nsfwMode by viewModel.nsfwMode.collectAsStateWithLifecycle()
     val bleepWords by viewModel.bleepWords.collectAsStateWithLifecycle()
     val hideWords by viewModel.hideWords.collectAsStateWithLifecycle()
+    val advanced by viewModel.advancedFilters.collectAsStateWithLifecycle()
     val lookalikeOn by viewModel.lookalikeFilterOn.collectAsStateWithLifecycle()
     val templateOn by viewModel.templateFilterOn.collectAsStateWithLifecycle()
     val aiConfig by viewModel.aiFilterConfig.collectAsStateWithLifecycle()
@@ -378,7 +379,7 @@ fun ContentFiltersScreen(
                 SettingsAnchor("spam_signals") {
                 FilterSection("spam signals") {
                     Text(
-                        text = "automatic spam checks for authors outside your follows and your own account. off by default — notes they catch are hidden everywhere your content filters apply, and in threads they sink to the bottom behind a show button",
+                        text = "automatic spam checks for authors outside your follows and your own account. off by default — notes they catch are hidden everywhere your content filters apply, and in threads they go in the expandable likely-spam drawer",
                         style = BonyType.metaDim.copy(color = BonyColors.TextMute),
                     )
                     Spacer(Modifier.height(8.dp))
@@ -464,6 +465,13 @@ fun ContentFiltersScreen(
                 }
             }
 
+            item {
+                SettingsSectionAnchor("cf_advanced") {
+                    SettingsAnchor("advanced_filters") {
+                        AdvancedFiltersSection(advanced, viewModel::setAdvancedFilters)
+                    }
+                }
+            }
             item { Spacer(Modifier.height(24.dp)) }
         }
         }
@@ -1113,4 +1121,63 @@ private fun AiToggleRow(
             ),
         )
     }
+}
+
+
+@Composable
+private fun AdvancedFiltersSection(
+    config: social.tbone.spam.AdvancedFilterConfig,
+    onChange: (social.tbone.spam.AdvancedFilterConfig) -> Unit,
+) {
+    val jump = LocalSettingsJumpAnchor.current
+    var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(jump) { if (jump == "advanced_filters") expanded = true }
+    FilterSection("advanced filtering") {
+        Text(
+            if (expanded) "▾ advanced filtering" else "▸ advanced filtering",
+            style = BonyType.body.copy(color = BonyColors.Accent),
+            modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 12.dp),
+        )
+        if (expanded) {
+            Text("device-local rules; inactive until you add a rule or turn a switch on. your own notes are exempt. explicit author / profile rules also apply to follows. missing profiles or parents are not treated as spam.", style = BonyType.metaDim)
+            Spacer(Modifier.height(10.dp))
+            Text("hide notes with links from these people", style = BonyType.body)
+            Text("HTTP(S) and www links, including media URLs. other notes from them stay visible.", style = BonyType.metaDim)
+            var author by remember { mutableStateOf("") }
+            var invalid by remember { mutableStateOf(false) }
+            OutlinedTextField(value = author, onValueChange = { author = it; invalid = false }, label = { Text("npub or hex public key") }, isError = invalid, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text("ADD PERSON", style = BonyType.tag.copy(color = BonyColors.Accent), modifier = Modifier.clickable {
+                val pk = social.tbone.lists.ListFileFormat.normalise(author)
+                if (pk == null) invalid = true else { onChange(config.copy(linkAuthors = config.linkAuthors + pk)); author = "" }
+            }.padding(12.dp))
+            if (invalid) Text("enter a valid npub or 64-character hex public key", style = BonyType.metaDim)
+            config.linkAuthors.sorted().forEach { pk ->
+                Text("${pk.take(16)}…   REMOVE", style = BonyType.meta.copy(color = BonyColors.Accent), modifier = Modifier.clickable { onChange(config.copy(linkAuthors = config.linkAuthors - pk)) }.padding(vertical = 10.dp))
+            }
+            AdvancedWordEditor("display name (display_name)", config.displayWords) { onChange(config.copy(displayWords = it)) }
+            AdvancedWordEditor("username (name; not NIP-05 address)", config.usernameWords) { onChange(config.copy(usernameWords = it)) }
+            AdvancedWordEditor("bio (about)", config.bioWords) { onChange(config.copy(bioWords = it)) }
+            AiToggleRow(title = "hide instant replies", subtitle = "likely spam if posted 0–${config.instantSeconds} seconds after the immediate parent. timestamps can be forged; fast humans may be caught. thread matches go in the likely-spam drawer.", checked = config.instantReplies, onToggle = { onChange(config.copy(instantReplies = !config.instantReplies)) })
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("−", modifier = Modifier.clickable { onChange(config.copy(instantSeconds = (config.instantSeconds - 1).coerceAtLeast(1))) }.padding(16.dp), style = BonyType.body)
+                Text("${config.instantSeconds} seconds (1–30)", style = BonyType.meta)
+                Text("+", modifier = Modifier.clickable { onChange(config.copy(instantSeconds = (config.instantSeconds + 1).coerceAtMost(30))) }.padding(16.dp), style = BonyType.body)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdvancedWordEditor(title: String, words: Set<FilterWord>, onChange: (Set<FilterWord>) -> Unit) {
+    var input by remember { mutableStateOf("") }
+    var mode by remember { mutableStateOf(WordMatchMode.WHOLE_WORD) }
+    Spacer(Modifier.height(14.dp))
+    Text("hide users with a keyword in their $title", style = BonyType.body)
+    OutlinedTextField(value = input, onValueChange = { input = it }, label = { Text("add keyword") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    MatchModeSelector(mode) { mode = it }
+    Text("ADD KEYWORD", style = BonyType.tag.copy(color = BonyColors.Accent), modifier = Modifier.clickable(enabled = input.isNotBlank()) {
+        val clean = input.trim().lowercase(java.util.Locale.ROOT)
+        onChange(words.filterNot { it.word == clean }.toSet() + FilterWord(clean, mode)); input = ""
+    }.padding(12.dp))
+    FilterWordChips(words = words.sortedBy { it.word }, onToggleMode = { word -> onChange(words - word + word.copy(mode = if (word.mode == WordMatchMode.WHOLE_WORD) WordMatchMode.ANYWHERE else WordMatchMode.WHOLE_WORD)) }, onRemove = { onChange(words - it) })
 }

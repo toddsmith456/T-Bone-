@@ -427,29 +427,14 @@ class FollowListsViewModel @Inject constructor(
         viewModelScope.launch {
             when (val r = offline.fetchOnline(ListType.MUTES, acct.pubkey, acct.relays)) {
                 is OnlineFetch.Found -> {
-                    val local = offline.snapshot(ListType.MUTES, acct.pubkey).entries
-                    // Local entries win: they carry the petname/relay hint the user
-                    // may have set here, which the relay copy would overwrite.
-                    val merged = local + r.entries.filterNot { relay ->
-                        local.any { it.pubkey == relay.pubkey }
-                    }
-                    val existing = local.map { it.pubkey }.toSet()
-                    val added = merged.map { it.pubkey }.toSet().size - existing.size
-                    val stored = offline.replaceFromSync(
-                        ListType.MUTES,
-                        acct.pubkey,
-                        merged,
-                        enable = true,
-                    )
-                    say(
-                        "Synced $stored mutes from your relays" +
-                            if (added > 0) " — $added new, your local mutes were kept" else " — your local mutes were kept",
-                    )
+                    if (account.value?.pubkey != acct.pubkey) return@launch
+                    val stored = offline.mergeMutesFromSync(acct.pubkey, r.entries)
+                    say("Synced relay mutes — $stored total; your local mutes were kept")
                 }
                 OnlineFetch.Empty ->
                     say("No relay mute list found — offline list left unchanged")
                 OnlineFetch.Unreachable ->
-                    say("Couldn't reach relays — nothing changed")
+                    say("Could not read the relay list or unlock private mutes — nothing changed")
             }
         }
     }

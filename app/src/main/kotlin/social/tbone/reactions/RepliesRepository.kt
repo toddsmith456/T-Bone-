@@ -166,7 +166,6 @@ class RepliesRepository @Inject constructor(
             ) { spam, blocked, nsfwMode, hideWords, follows ->
                 ReclassifyInput(spam.first, spam.second, blocked, nsfwMode, hideWords, follows)
             }
-                .distinctUntilChanged()
                 .collect { input ->
                     reclassifyHidden(
                         input.blocked, input.nsfwMode, input.hideWords,

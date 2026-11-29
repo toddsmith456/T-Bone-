@@ -158,8 +158,11 @@ fun NoteCard(
             }
         }
     }
+    val inSpamDrawer = social.tbone.settings.LocalSpamDrawer.current
     val hidden = remember(
         event.id,
+        contentFilter.revision,
+        inSpamDrawer,
         contentFilter.blockedPubkeys,
         contentFilter.nsfwMode,
         contentFilter.hideWords,
@@ -169,7 +172,7 @@ fun NoteCard(
         contentFilter.templateFilterOn,
         contentFilter.ownPubkey,
     ) {
-        ContentFilter.shouldHide(
+        ContentFilter.hideReason(
             event,
             contentFilter.blockedPubkeys,
             contentFilter.nsfwMode,
@@ -183,7 +186,7 @@ fun NoteCard(
             contentFilter.lookalikeFilterOn,
             contentFilter.templateFilterOn,
             contentFilter.ownPubkey,
-        )
+        ).let { reason -> reason != null && !(inSpamDrawer && (reason is social.tbone.settings.HideReason.Lookalike || reason is social.tbone.settings.HideReason.Template || (reason is social.tbone.settings.HideReason.Advanced && reason.likelySpam))) }
     }
     if (hidden) return
 

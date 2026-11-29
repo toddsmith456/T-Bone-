@@ -22,6 +22,7 @@ import javax.inject.Inject
 
 /** Snapshot of the content filters, read anywhere in the UI. */
 data class ContentFilterData(
+    val revision: Int = 0,
     val blockedPubkeys: Set<String> = emptySet(),
     val nsfwMode: NsfwMode = NsfwMode.OFF,
     val bleepWords: Set<FilterWord> = emptySet(),
@@ -51,6 +52,8 @@ data class ContentFilterData(
     val hasBleep: Boolean get() = bleepWords.isNotEmpty()
     val aiScannerActive: Boolean get() = aiFilterConfig.active && aiHasInstalledModel
 }
+
+val LocalSpamDrawer = staticCompositionLocalOf { false }
 
 val LocalContentFilter = staticCompositionLocalOf { ContentFilterData() }
 
@@ -101,7 +104,7 @@ class ContentFilterViewModel @Inject constructor(
     }
 
     val data: StateFlow<ContentFilterData> = combine(
-        baseData,
+        combine(baseData, social.tbone.spam.TemplateLedger.version) { data, version -> data.copy(revision = version) },
         appSettings.aiFilterConfig,
         aiModelManager.hasAnyInstalled,
     ) { base, aiConfig, hasModel ->

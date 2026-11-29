@@ -6,6 +6,11 @@ All notable changes to this fork are documented here. Format follows
 ## [Unreleased]
 
 ### Added
+- **Advanced filtering drawer** at the bottom of Content filters (collapsed by
+  default): per-author HTTP(S)/www-link rules; separate display-name, username
+  and bio keywords with exact-word/anywhere modes; opt-in instant replies with
+  a 1–30 second threshold (starts at 2). No WOT. Own notes are exempt; missing
+  metadata/parents never imply spam, and negative timestamp skew is ignored.
 - **Expand all / compact all for notifications.** A toggle in the middle of
   the notifications top bar opens every row at once; it starts off, so the
   list stays compact by default.
@@ -17,13 +22,23 @@ All notable changes to this fork are documented here. Format follows
   host, short greetings ignored). You and the accounts you follow are never
   judged by either check; they apply everywhere the content filters do —
   feed, search results, notifications (dot included) and reply counts.
-- **Spam-flagged replies collapse in threads.** When a spam signal catches a
-  reply, the thread sinks it to the bottom behind a "show" button instead of
-  deleting it, and the reply count skips it while collapsed — revealed
-  replies render inline for the session. Ordinary content rules keep their
-  existing thread behaviour; only the two new spam signals collapse.
+- **One “see likely spam replies” drawer at the bottom of threads.** Expanding
+  it shows all matched reply cards together, with their filter reasons; it can
+  be closed again. There are no per-reply show placeholders. Only the spam
+  heuristics (lookalike/template/instant) enter this drawer; ordinary explicit
+  rules and mutes keep their existing hiding behaviour.
 
 ### Improved
+- **Mute-list reliability:** explicitly acquire relays for the live subscription;
+  accept a verified mute-list event even if another relay times out (an absent
+  partial read is never an empty list); read public and encrypted private NIP-51
+  mutes in both NIP-04 and NIP-44 formats. Preserve unknown/private tags while
+  editing and re-encrypt private tags when unmuting. Online edits require a
+  positive relay publish acknowledgement. Offline sync unions atomically with
+  local entries and keeps local labels. Locked/cancelled private-list reads
+  leave the offline list unchanged. Correct NIP-46 encryption argument order.
+- **Live reclassification:** metadata, parent arrival and advanced-rule changes
+  refresh feed, profile, notification and reply-count filtering.
 - **The bell dot obeys the filters.** An unread reply that is hidden by a
   muted word (or a block / NSFW rule / disabled notification type) no longer
   lights the notification dot — the dot now counts only rows the list would

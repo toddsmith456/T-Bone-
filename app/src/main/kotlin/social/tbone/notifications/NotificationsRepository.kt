@@ -215,6 +215,7 @@ class NotificationsRepository @Inject constructor(
             nsfwMode = nsfwMode,
             hideWords = hideWords,
             followedPubkeys = account?.follows?.toSet().orEmpty(),
+            revision = TemplateLedger.version.value,
             ownPubkey = account?.pubkey,
             lookalikeFilterOn = spam.first,
             templateFilterOn = spam.second,

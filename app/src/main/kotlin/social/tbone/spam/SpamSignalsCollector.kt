@@ -27,6 +27,7 @@ import javax.inject.Singleton
 class SpamSignalsCollector @Inject constructor(
     private val pool: RelayPool,
     accountRepository: AccountRepository,
+    profiles: social.tbone.profile.ProfileRepository,
 ) {
     private val exceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
         Timber.e(throwable, "SpamSignalsCollector failed")
@@ -40,6 +41,7 @@ class SpamSignalsCollector @Inject constructor(
     @Volatile private var follows: Set<String> = emptySet()
 
     init {
+        scope.launch { profiles.profiles.collect { AdvancedFilterRuntime.updateProfiles(it) } }
         scope.launch {
             accountRepository.activeAccount.collect { account ->
                 me = account?.pubkey
@@ -53,6 +55,8 @@ class SpamSignalsCollector @Inject constructor(
                 if (event.kind != EventKind.TEXT_NOTE && event.kind != EventKind.COMMENT) {
                     return@collect
                 }
+                if (!event.verify()) return@collect
+                AdvancedFilterRuntime.observe(event)
                 val author = event.pubkey
                 if (author == me || author in follows) return@collect
                 if (!event.verify()) return@collect

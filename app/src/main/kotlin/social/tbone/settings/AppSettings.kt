@@ -113,6 +113,7 @@ class AppSettings @Inject constructor(
         private val HIDE_WORDS = stringSetPreferencesKey("hide_words")
         // Automatic spam signals (both default OFF): mixed-script lookalike
         // letters and the same message posted by many accounts.
+        private val ADVANCED_FILTERS = stringPreferencesKey("advanced_filters_v1")
         private val LOOKALIKE_FILTER_ON = booleanPreferencesKey("lookalike_filter_on")
         private val TEMPLATE_FILTER_ON = booleanPreferencesKey("template_filter_on")
         // Offline AI NSFW media scanner (optional installable add-on models)
@@ -449,6 +450,14 @@ class AppSettings @Inject constructor(
     val nsfwMode = _nsfwMode.asStateFlow()
 
     /** Mixed-script lookalike-letter spam check (Settings → Content filters, default OFF). */
+    private val _advancedFilters = MutableStateFlow(social.tbone.spam.AdvancedFilterConfig())
+    val advancedFilters = _advancedFilters.asStateFlow()
+
+    suspend fun setAdvancedFilters(config: social.tbone.spam.AdvancedFilterConfig) {
+        val clean = config.copy(instantSeconds = config.instantSeconds.coerceIn(1, 30))
+        dataStore.edit { it[ADVANCED_FILTERS] = social.tbone.nostr.NostrJson.encodeToString(social.tbone.spam.AdvancedFilterConfig.serializer(), clean) }
+    }
+
     private val _lookalikeFilterOn = MutableStateFlow(false)
     val lookalikeFilterOn = _lookalikeFilterOn.asStateFlow()
 
@@ -661,6 +670,10 @@ class AppSettings @Inject constructor(
                 } ?: if (prefs[HIDE_NSFW] == true) NsfwMode.HIDE else NsfwMode.OFF
                 _bleepWords.value = (prefs[BLEEP_WORDS] ?: emptySet()).map(::decodeFilterWord).toSet()
                 _hideWords.value = (prefs[HIDE_WORDS] ?: emptySet()).map(::decodeFilterWord).toSet()
+                _advancedFilters.value = prefs[ADVANCED_FILTERS]?.let { raw ->
+                    runCatching { social.tbone.nostr.NostrJson.decodeFromString(social.tbone.spam.AdvancedFilterConfig.serializer(), raw) }.getOrNull()
+                } ?: social.tbone.spam.AdvancedFilterConfig()
+                social.tbone.spam.AdvancedFilterRuntime.configure(_advancedFilters.value)
                 _lookalikeFilterOn.value = prefs[LOOKALIKE_FILTER_ON] ?: false
                 _templateFilterOn.value = prefs[TEMPLATE_FILTER_ON] ?: false
                 _followersEnabled.value = prefs[FOLLOWERS_ENABLED] ?: false

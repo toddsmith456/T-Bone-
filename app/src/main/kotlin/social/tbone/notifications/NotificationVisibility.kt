@@ -14,6 +14,7 @@ import social.tbone.settings.NsfwMode
  * must not light the bell, because opening the tab cannot reveal it.
  */
 internal data class NotificationVisibilityConfig(
+    val revision: Int = 0,
     val enabledTypes: Set<NotifFilter>,
     val blockedPubkeys: Set<String>,
     val nsfwMode: NsfwMode,

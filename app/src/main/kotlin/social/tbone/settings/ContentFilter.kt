@@ -12,6 +12,7 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /** How one filter word matches note text. Chosen per word by the user. */
+@kotlinx.serialization.Serializable
 enum class WordMatchMode {
     /** Only the word on its own: "ass" does not match "classic" or "passage". */
     WHOLE_WORD,
@@ -21,6 +22,7 @@ enum class WordMatchMode {
 }
 
 /** One user filter word together with its matching mode. */
+@kotlinx.serialization.Serializable
 data class FilterWord(
     val word: String,
     val mode: WordMatchMode = WordMatchMode.WHOLE_WORD,
@@ -55,6 +57,9 @@ sealed interface HideReason {
     /** Words that mix alphabets inside a single word (opt-in spam signal). */
     data object Lookalike : HideReason
 
+    /** An explicit advanced rule, or the opt-in instant-reply heuristic. */
+    data class Advanced(val label: String, val likelySpam: Boolean = false) : HideReason
+
     /** The same normalized message posted by several accounts (opt-in spam signal). */
     data object Template : HideReason
 }
@@ -67,6 +72,7 @@ fun HideReason.uiLabel(): String = when (this) {
     HideReason.ContentWarning -> "content warning (hide mode)"
     HideReason.Lookalike -> "lookalike characters"
     HideReason.Template -> "same message from many accounts"
+    is HideReason.Advanced -> label
 }
 
 /**
@@ -119,18 +125,18 @@ object ContentFilter {
         /** The signed-in user, never judged by the spam signals. */
         ownPubkey: String? = null,
     ): HideReason? {
+        // Explicit user rules always win over heuristics, including inside the spam drawer.
+        directHideReason(event, blockedPubkeys, nsfwMode, hideWords)?.let { return it }
+        val advanced = social.tbone.spam.AdvancedFilterRuntime.reason(event, referencedEvents, ownPubkey)
+        if (advanced is HideReason.Advanced && !advanced.likelySpam) return advanced
+        if (blockedPubkeys.isNotEmpty() && isBlockedByReference(event, blockedPubkeys, referencedEvents, mutableSetOf(event.id), followedPubkeys)) {
+            return HideReason.BlockedAuthor(direct = false)
+        }
         directHideReason(
             event, blockedPubkeys, nsfwMode, hideWords,
             lookalikeFilterOn, templateFilterOn, followedPubkeys, ownPubkey,
         )?.let { return it }
-        if (blockedPubkeys.isEmpty()) return null
-        // Only blocking a person inherits through the reference graph; word
-        // and content-warning rules judge each note on its own text.
-        return if (isBlockedByReference(event, blockedPubkeys, referencedEvents, mutableSetOf(event.id), followedPubkeys)) {
-            HideReason.BlockedAuthor(direct = false)
-        } else {
-            null
-        }
+        return advanced
     }
 
     /** True when [event] should be shown behind a tap-to-reveal veil instead of openly. */
@@ -249,7 +255,7 @@ object ContentFilter {
     fun hasContentWarning(event: Event): Boolean =
         event.parsedTags.any { it.name == "content-warning" }
 
-    private fun matchedHideWord(text: String, words: Set<FilterWord>): String? {
+    fun matchedHideWord(text: String, words: Set<FilterWord>): String? {
         words.firstOrNull { filterWord ->
             val word = filterWord.word.trim()
             word.isNotEmpty() && matchRanges(text, word, filterWord.mode).any()

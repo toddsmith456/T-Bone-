@@ -423,6 +423,12 @@ object SettingsCatalog {
             "pin,parental,child,lock,protect,controls",
         ),
 
+        e(
+            "filters.advanced", SettingsGroup.CONTENT_FILTERS, "cf_advanced", "advanced_filters",
+            "advanced filtering", "filter author links, display names, usernames, bios and instant replies",
+            "advanced,links,author,profile,display name,username,bio,about,instant,fast,replies,spam",
+        ),
+
         // ── Screen time ───────────────────────────────────────────────────
         e(
             "screentime.enabled", SettingsGroup.SCREEN_TIME, "st_all", "st_enabled",

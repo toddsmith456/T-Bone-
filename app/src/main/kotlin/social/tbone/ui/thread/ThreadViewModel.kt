@@ -197,13 +197,6 @@ class ThreadViewModel @Inject constructor(
                 emptySet(),
             )
 
-    /**
-     * Spam-flagged replies the user has explicitly revealed this session.
-     * Declared before [init] for the same reason as [followedPubkeys]: the
-     * settings collector can call [rebuild] during construction.
-     */
-    private val revealedFlagged: MutableSet<String> = mutableSetOf()
-
     init {
         // Two coroutines on purpose: the message collector must be running while
         // load() is waiting for relays, otherwise the EndOfStoredEvents that
@@ -549,14 +542,9 @@ class ThreadViewModel @Inject constructor(
 
     // ── Tree rebuild ──────────────────────────────────────────────────────────
 
-    /** True for the two opt-in spam-signal reasons (the collapse candidates). */
+    /** Only spam heuristics belong in the drawer; explicit user rules stay hidden. */
     private fun isSpamReason(reason: HideReason?): Boolean =
-        reason is HideReason.Lookalike || reason is HideReason.Template
-
-    /** Tap-to-show for a spam-collapsed reply: re-renders it inline this session. */
-    fun revealFlagged(id: String) {
-        if (revealedFlagged.add(id)) rebuild()
-    }
+        reason is HideReason.Lookalike || reason is HideReason.Template || (reason is HideReason.Advanced && reason.likelySpam)
 
     private fun rebuild() {
         // A fresh snapshot: replies arrive concurrently on the pool collector.
@@ -574,8 +562,7 @@ class ThreadViewModel @Inject constructor(
         val own = activePubkey.value
         // One judgment per reply, then partition: ordinary rules drop a reply
         // outright (unchanged behaviour); the spam signals collapse it into a
-        // revealable row at the bottom of the thread instead, and a revealed
-        // id renders as a normal note.
+        // single drawer at the bottom; expanding it renders actual note cards.
         val visibleEvents = ArrayList<Event>(snapshot.size)
         val collapsedFlagged = ArrayList<ThreadItem.CollapsedFlagged>()
         for (event in snapshot) {
@@ -585,7 +572,6 @@ class ThreadViewModel @Inject constructor(
             )
             when {
                 reason == null -> visibleEvents += event
-                isSpamReason(reason) && event.id in revealedFlagged -> visibleEvents += event
                 isSpamReason(reason) ->
                     collapsedFlagged += ThreadItem.CollapsedFlagged(event, reason)
                 // else: hidden by the user's ordinary rules — stays dropped.
@@ -599,8 +585,7 @@ class ThreadViewModel @Inject constructor(
                 lookalike, template, own,
             )
         }
-        val focusedHidden = focusedReason != null &&
-            !(isSpamReason(focusedReason) && focused.id in revealedFlagged)
+        val focusedHidden = focusedReason != null
         val focusedId = focused?.id?.takeUnless { focusedHidden }
         val items = ThreadTree.build(
             rootId = rootId,

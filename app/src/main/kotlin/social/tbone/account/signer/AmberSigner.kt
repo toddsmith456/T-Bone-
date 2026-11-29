@@ -87,6 +87,12 @@ class AmberSigner(
         return bridge.request(intent)
     }
 
+    override suspend fun nip04Encrypt(plaintext: String, recipientPubkey: String): Result<String> =
+        bridge.request(buildIntent(plaintext, "nip04_encrypt").apply { putExtra("pubKey", recipientPubkey) })
+
+    override suspend fun nip04Decrypt(ciphertext: String, senderPubkey: String): Result<String> =
+        bridge.request(buildIntent(ciphertext, "nip04_decrypt").apply { putExtra("pubKey", senderPubkey) })
+
     private fun buildIntent(payload: String, type: String): Intent =
         Intent(Intent.ACTION_VIEW, "nostrsigner:$payload".toUri()).apply {
             addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)

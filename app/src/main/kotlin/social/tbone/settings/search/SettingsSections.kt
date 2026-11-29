@@ -45,6 +45,7 @@ object SettingsSections {
         Def("cf_bleep_words", SettingsGroup.CONTENT_FILTERS, "Bleep words", "bleep swear censor asterisk words"),
         Def("cf_hide_words", SettingsGroup.CONTENT_FILTERS, "Hide words", "hide block words filter"),
         Def("cf_spam_signals", SettingsGroup.CONTENT_FILTERS, "Spam signals", "spam bot lookalike homoglyph template same message multiple accounts"),
+        Def("cf_advanced", SettingsGroup.CONTENT_FILTERS, "Advanced filtering", "profile bio username name links instant replies spam"),
         Def("cf_parental_pin", SettingsGroup.CONTENT_FILTERS, "Parental pin", "pin lock parental child"),
         // Screen time.
         Def("st_all", SettingsGroup.SCREEN_TIME, "Screen time", "limit allowance hours minutes"),

@@ -391,7 +391,9 @@ class ProfileViewModel @Inject constructor(
                 muteRepository.effectiveMuted,
                 appSettings.nsfwMode,
                 appSettings.hideWords,
-            ) { _, _, _ -> Unit }.collect { rebuildProfileFeed() }
+                social.tbone.spam.TemplateLedger.version,
+                combine(appSettings.lookalikeFilterOn, appSettings.templateFilterOn) { a, b -> a to b },
+            ) { _, _, _, _, _ -> Unit }.collect { rebuildProfileFeed() }
         }
         viewModelScope.launch {
             delay(10_000)

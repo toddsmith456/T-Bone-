@@ -51,6 +51,19 @@ class OfflineListRepositoryTest {
         Unit
     }
 
+    @Test fun muteSyncUnionsAndKeepsLocalLabelsAndOtherAccounts() = runBlocking {
+        repo.add(ListType.MUTES, alice, ListEntry(bob, petname = "local label"))
+        repo.add(ListType.MUTES, bob, ListEntry(alice))
+        assertEquals(2, repo.mergeMutesFromSync(alice, listOf(ListEntry(bob, petname = "relay label"), ListEntry(pk(3)), ListEntry(alice))))
+        val merged = repo.snapshot(ListType.MUTES, alice)
+        assertTrue(merged.enabled)
+        assertTrue(merged.initialSyncDone)
+        assertEquals("local label", merged.entries.first { it.pubkey == bob }.petname)
+        assertTrue(merged.contains(pk(3)))
+        assertFalse(merged.contains(alice))
+        assertEquals(listOf(ListEntry(alice)), repo.snapshot(ListType.MUTES, bob).entries)
+    }
+
     private fun state(type: ListType, who: String) = runBlocking { repo.snapshot(type, who) }
 
     @Test fun startsOffAndEmpty() {

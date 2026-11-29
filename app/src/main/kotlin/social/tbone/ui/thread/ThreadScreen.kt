@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -170,13 +171,15 @@ fun ThreadScreen(
                 }
             }
             else -> {
+                var spamExpanded by androidx.compose.runtime.saveable.rememberSaveable(uiState.root?.id) { androidx.compose.runtime.mutableStateOf(false) }
+                val spamItems = items.filterIsInstance<ThreadItem.CollapsedFlagged>()
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                     contentPadding = PaddingValues(bottom = 28.dp),
                 ) {
                     items(
-                        items = items,
+                        items = items.filterNot { it is ThreadItem.CollapsedFlagged },
                         key = { item -> item.key },
                         contentType = { item -> item::class.simpleName ?: "item" },
                     ) { item ->
@@ -194,11 +197,36 @@ fun ThreadScreen(
                                 onReplyClick = onReplyClick,
                                 onQuoteClick = onQuoteClick,
                             )
-                        } else if (item is ThreadItem.CollapsedFlagged) {
-                            CollapsedFlaggedRow(
-                                item = item,
-                                onReveal = { viewModel.revealFlagged(item.event.id) },
+                        }
+                    }
+
+                    if (spamItems.isNotEmpty()) {
+                        item(key = "likely_spam_toggle") {
+                            Text(
+                                text = if (spamExpanded) "▾ hide likely spam replies (${spamItems.size})" else "▸ see likely spam replies (${spamItems.size})",
+                                style = BonyType.meta.copy(color = BonyColors.Accent),
+                                modifier = Modifier.fillMaxWidth().clickable { spamExpanded = !spamExpanded }.padding(16.dp),
                             )
+                        }
+                        if (spamExpanded) {
+                            items(items = spamItems, key = { it.key }) { spam ->
+                                androidx.compose.runtime.CompositionLocalProvider(social.tbone.settings.LocalSpamDrawer provides true) {
+                                    Column {
+                                        Text(spam.reason.uiLabel(), style = BonyType.meta.copy(color = BonyColors.TextMute), modifier = Modifier.padding(horizontal = 14.dp))
+                                        ThreadRow(
+                                            item = ThreadItem.Note(event = spam.event, depth = 0),
+                                            rootId = uiState.root?.id,
+                                            viewModel = viewModel,
+                                            activePubkey = activePubkey,
+                                            onThreadClick = onThreadClick,
+                                            onProfileClick = onProfileClick,
+                                            onHashtagClick = onHashtagClick,
+                                            onReplyClick = onReplyClick,
+                                            onQuoteClick = onQuoteClick,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -276,45 +304,6 @@ private fun ThreadRow(
         )
 
         // The whole thread is always shown expanded — no fold toggles.
-    }
-}
-
-/**
- * A spam-flagged reply sunk to the bottom of the thread: never deleted,
- * just collapsed behind an explicit "show". The reason line says which
- * signal caught it (lookalike letters / same message from many accounts).
- */
-@Composable
-private fun CollapsedFlaggedRow(
-    item: ThreadItem.CollapsedFlagged,
-    onReveal: () -> Unit,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 4.dp)
-            .appBorder(1.dp, BonyColors.Rule)
-            .background(BonyColors.Bg)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "hidden reply · ${item.reason.uiLabel()}",
-                style = BonyType.meta.copy(color = BonyColors.TextMute),
-            )
-            Text(
-                text = "@${item.event.pubkey.take(8)}…",
-                style = BonyType.meta.copy(color = BonyColors.TextMute),
-            )
-        }
-        Text(
-            text = "show",
-            style = BonyType.tag.copy(color = BonyColors.Accent),
-            modifier = Modifier
-                .clickable { onReveal() }
-                .padding(start = 12.dp),
-        )
     }
 }
 

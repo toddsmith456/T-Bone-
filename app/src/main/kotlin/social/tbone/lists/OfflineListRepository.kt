@@ -19,7 +19,7 @@ object ListStorageKeys {
     /** Local list state of [type] for the account [pubkey]. Lists are NEVER shared between accounts. */
     fun state(type: ListType, pubkey: String) = stringPreferencesKey("offline_list_${type.slug}_$pubkey")
 
-    /** Last-seen relay mute list (public p-tags only) so muted users stay hidden at cold start. */
+    /** Last-seen relay mute list (public and successfully decrypted private p-tags) so muted users stay hidden at cold start. */
     fun relayMuteCache(pubkey: String) = stringPreferencesKey("relay_mute_cache_$pubkey")
 
     /** Every key belonging to [pubkey]; used to wipe an account's data when it is removed. */
@@ -56,6 +56,7 @@ enum class AddResult { ADDED, ALREADY_PRESENT, INVALID, SELF, LIST_FULL }
 class OfflineListRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val fetcher: RelayListFetcher,
+    private val muteCodec: MuteListCodec? = null,
 ) {
 
     // ── Reading ───────────────────────────────────────────────────────────────
@@ -163,6 +164,12 @@ class OfflineListRepository @Inject constructor(
      */
     suspend fun fetchOnline(type: ListType, pubkey: String, seedRelays: List<String>): OnlineFetch {
         val result = fetcher.fetchLatest(pubkey, type.kind, seedRelays)
+        if (type == ListType.MUTES) {
+            val event = result.event ?: return if (result.allRelaysAnswered) OnlineFetch.Empty else OnlineFetch.Unreachable
+            val decoded = muteCodec?.decode(event)?.getOrNull()
+            if (event.content.isNotBlank() && decoded == null) return OnlineFetch.Unreachable
+            return OnlineFetch.Found(decoded?.entries ?: entriesFromEvent(event, pubkey), event.createdAt)
+        }
         return classifyOnlineFetch(result, pubkey)
     }
 
@@ -188,6 +195,19 @@ class OfflineListRepository @Inject constructor(
                 entries = clean,
             )
         }
+    }
+
+    /** Union inside the DataStore transaction: concurrent local additions cannot be lost. */
+    suspend fun mergeMutesFromSync(owner: String, incoming: List<ListEntry>): Int {
+        val state = update(ListType.MUTES, owner) { cur ->
+            cur.copy(
+                entries = (cur.entries + incoming).filter { it.pubkey != owner }.distinctBy { it.pubkey }.take(ListFileFormat.MAX_ENTRIES),
+                enabled = true,
+                initialSyncDone = true,
+                lastSyncedAt = System.currentTimeMillis() / 1000,
+            )
+        }
+        return state.entries.size
     }
 
     // ── Internals ─────────────────────────────────────────────────────────────

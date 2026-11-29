@@ -82,6 +82,7 @@ class NotificationsViewModel @Inject constructor(
             // references someone you muted; follows and self are also exempt
             // from the spam signals.
             followedPubkeys = account?.follows?.toSet().orEmpty(),
+            revision = TemplateLedger.version.value,
             ownPubkey = account?.pubkey,
             lookalikeFilterOn = spam.first,
             templateFilterOn = spam.second,

@@ -85,6 +85,7 @@ class MuteListRepository @Inject constructor(
     private val pool: RelayPool,
     private val appSettings: AppSettings,
     private val signerFactory: NostrSignerFactory,
+    private val muteCodec: MuteListCodec,
     private val dataStore: DataStore<Preferences>,
     private val scope: CoroutineScope,
 ) {
@@ -148,12 +149,16 @@ class MuteListRepository @Inject constructor(
 
     private suspend fun followRelayList(pk: String) {
         var subId: String? = null
+        val account = accountRepository.activeAccount.first() ?: return
+        val targets = account.effectiveRelays().map(RelayPool::normalize).filter(RelayPool::isValidRelayUrl).toSet()
+        targets.forEach(pool::acquireRelay)
         try {
             pool.messages
                 .onSubscription {
-                    subId = pool.subscribe(
+                    subId = pool.subscribeTo(
                         listOf(Filter(authors = listOf(pk), kinds = listOf(KIND), limit = 1)),
                         label = "mute-list",
+                        relays = targets,
                     )
                 }
                 .collect { pm ->
@@ -165,19 +170,26 @@ class MuteListRepository @Inject constructor(
                 }
         } finally {
             subId?.let { pool.unsubscribe(it) }
+            targets.forEach(pool::releaseRelay)
         }
     }
 
     private suspend fun acceptRelayEvent(pk: String, e: Event) {
+        val existing = _relay.value?.takeIf { it.pubkey == pk }
+        if (existing?.event != null && newestListEvent(existing.event, e).id == existing.event.id) return
+        val decoded = muteCodec.decode(e).getOrNull()
+        // Never drop previously known private mutes when a signer is locked/cancelled.
+        val muted = decoded?.entries?.mapTo(LinkedHashSet()) { it.pubkey }
+            ?: (publicMuted(e, pk) + (_relay.value?.takeIf { it.pubkey == pk }?.muted.orEmpty()))
         var accepted = false
         _relay.update { cur ->
             val have = cur?.takeIf { it.pubkey == pk }
             val take = have == null || e.createdAt > have.createdAt ||
                 (e.createdAt == have.createdAt && (have.event == null || e.id < have.event.id))
             accepted = take
-            if (take) RelayMute(pk, publicMuted(e, pk), e.createdAt, e) else cur
+            if (take) RelayMute(pk, muted, e.createdAt, e) else cur
         }
-        if (accepted) saveCache(pk, e.createdAt, publicMuted(e, pk))
+        if (accepted) saveCache(pk, e.createdAt, muted)
     }
 
     // ── MUTE / UNMUTE ─────────────────────────────────────────────────────────
@@ -226,7 +238,7 @@ class MuteListRepository @Inject constructor(
         // cache can never overwrite the user's real list.
         if (account.effectiveRelays().isEmpty()) return MuteOutcome.RELAYS_UNREACHABLE
         val fetched = fetcher.fetchLatest(owner, KIND, account.effectiveRelays())
-        if (!fetched.allRelaysAnswered) {
+        if (!fetched.allRelaysAnswered && fetched.event == null && _relay.value?.takeIf { it.pubkey == owner }?.event == null) {
             return if (!muted && hadLegacy) MuteOutcome.SAVED_LOCAL else MuteOutcome.RELAYS_UNREACHABLE
         }
         val base: Event? = listOfNotNull(fetched.event, _relay.value?.takeIf { it.pubkey == owner }?.event)
@@ -242,7 +254,13 @@ class MuteListRepository @Inject constructor(
             offline.snapshot(ListType.MUTES, owner).enabled) return MuteOutcome.REJECTED
 
         val baseTags: List<JsonArray> = base?.tags ?: emptyList()
-        val alreadyMuted = base?.let { target in publicMuted(it, owner) } ?: false
+        val decoded = base?.let { muteCodec.decode(it).getOrElse { return MuteOutcome.SIGN_FAILED } }
+        val alreadyMuted = decoded?.entries?.any { it.pubkey == target } ?: false
+        val privateTags = decoded?.privateTags.orEmpty()
+        val newPrivateTags = if (muted) privateTags else privateTags.filterNot { it.isPTagFor(target) }
+        val newContent = if (base != null && newPrivateTags != privateTags) {
+            muteCodec.encodePrivate(base, newPrivateTags).getOrElse { return MuteOutcome.SIGN_FAILED }
+        } else base?.content.orEmpty()
 
         val newTags: List<JsonArray> = if (muted) {
             if (alreadyMuted) return MuteOutcome.UNCHANGED
@@ -260,7 +278,7 @@ class MuteListRepository @Inject constructor(
             createdAt = maxOf(now, (base?.createdAt ?: 0L) + 1),
             kind = KIND,
             tags = newTags,
-            content = base?.content ?: "",
+            content = newContent,
         )
         val signed = signer.signEvent(unsigned).getOrElse {
             Timber.w(it, "Mute list signing failed")
@@ -269,12 +287,30 @@ class MuteListRepository @Inject constructor(
         if (!sameListWriteContext(account, accountRepository.activeAccount.first()) ||
             offline.snapshot(ListType.MUTES, owner).enabled) return MuteOutcome.REJECTED
         val targets = account.effectiveRelays().map(RelayPool::normalize).toSet()
-        if (pool.publishTo(signed, targets) == 0) return MuteOutcome.RELAYS_UNREACHABLE
+        if (!publishConfirmed(signed, targets)) return MuteOutcome.RELAYS_UNREACHABLE
 
         // Reflect immediately in the UI instead of waiting for the relay echo.
-        _relay.update { RelayMute(owner, publicMuted(signed, owner), signed.createdAt, signed) }
-        saveCache(owner, signed.createdAt, publicMuted(signed, owner))
+        val resulting = if (muted) decoded?.entries.orEmpty().map { it.pubkey }.toSet() + target
+            else decoded?.entries.orEmpty().map { it.pubkey }.toSet() - target
+        _relay.update { RelayMute(owner, resulting, signed.createdAt, signed) }
+        saveCache(owner, signed.createdAt, resulting)
         return MuteOutcome.PUBLISHED
+    }
+
+    /** A queued websocket send is not a successful mute. Require a relay OK. */
+    private suspend fun publishConfirmed(event: Event, targets: Set<String>): Boolean {
+        targets.forEach(pool::acquireRelay)
+        return try {
+            kotlinx.coroutines.withTimeoutOrNull(10_000L) {
+                var queued = false
+                pool.messages.onSubscription {
+                    queued = pool.publishTo(event, targets) > 0
+                }.first { pm ->
+                    !queued || (RelayPool.normalize(pm.relayUrl) in targets &&
+                        (pm.message as? RelayMessage.Ok)?.let { it.eventId == event.id && it.accepted } == true)
+                }.let { queued }
+            } ?: false
+        } finally { targets.forEach(pool::releaseRelay) }
     }
 
     // ── Helpers used by the offline-list screen ───────────────────────────────

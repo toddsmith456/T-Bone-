@@ -167,6 +167,11 @@ class SettingsViewModel @Inject constructor(
     val hideWords: StateFlow<Set<FilterWord>> = appSettings.hideWords
 
     // ── spam signals (opt-in, default OFF) ──────────────────────────────────
+    val advancedFilters = appSettings.advancedFilters
+    fun setAdvancedFilters(config: social.tbone.spam.AdvancedFilterConfig) {
+        viewModelScope.launch { appSettings.setAdvancedFilters(config) }
+    }
+
     val lookalikeFilterOn: StateFlow<Boolean> = appSettings.lookalikeFilterOn
     val templateFilterOn: StateFlow<Boolean> = appSettings.templateFilterOn
 

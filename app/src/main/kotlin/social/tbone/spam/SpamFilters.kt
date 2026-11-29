@@ -1,5 +1,6 @@
 package social.tbone.spam
 
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -216,6 +217,9 @@ object TemplateLedger {
     /** Bumped on every flag-state change; feeds cache invalidation. */
     val version: StateFlow<Int> = _version.asStateFlow()
 
+    /** Shared content-filter revision, including advanced metadata/parent changes. */
+    @Synchronized fun invalidateFilters() { _version.update { it + 1 } }
+
     /**
      * The template key: folded text, URLs reduced to their host, everything
      * but a-z letters dropped. `null` for messages under [MIN_LETTERS]
@@ -265,7 +269,7 @@ object TemplateLedger {
             if (author !in set && set.size < AUTHORS_KEPT) set.add(author)
             val nowFlagged = set.size >= AUTHORS_TO_FLAG
             flaggedTransition = nowFlagged && !wasFlagged
-            if (flaggedTransition || evictedFlagged) _version.value = _version.value + 1
+            if (flaggedTransition || evictedFlagged) _version.update { it + 1 }
         }
     }
 
@@ -285,7 +289,7 @@ object TemplateLedger {
         synchronized(lock) {
             authorsByTemplate.clear()
             insertionOrder.clear()
-            _version.value = _version.value + 1
+            _version.update { it + 1 }
         }
     }
 

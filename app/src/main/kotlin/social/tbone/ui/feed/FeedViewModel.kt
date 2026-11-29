@@ -1241,7 +1241,7 @@ class FeedViewModel @Inject constructor(
         val templateVersion = TemplateLedger.version.value
         val ownPubkey = currentAccount()?.pubkey
         val filtersActive = blocked.isNotEmpty() || nsfwMode == NsfwMode.HIDE ||
-            hideWords.isNotEmpty() || lookalikeOn || templateOn
+            hideWords.isNotEmpty() || lookalikeOn || templateOn || social.tbone.spam.AdvancedFilterRuntime.active
         // Only build the context map when blocked-author reference inheritance is actually active.
         val contextEvents = if (blocked.isNotEmpty()) {
             synchronized(feedEvents) { feedEvents.associateBy { it.id } } + currentQuoted
