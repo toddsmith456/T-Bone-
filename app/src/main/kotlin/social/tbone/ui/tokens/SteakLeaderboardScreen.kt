@@ -59,6 +59,7 @@ fun SteakLeaderboardScreen(
 ) {
     val scope by viewModel.scope.collectAsStateWithLifecycle()
     val entries by viewModel.entries.collectAsStateWithLifecycle()
+    val coverageNote by viewModel.coverageNote.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val profiles by viewModel.profiles.collectAsStateWithLifecycle()
     val activePubkey by viewModel.activePubkey.collectAsStateWithLifecycle()
@@ -176,6 +177,9 @@ fun SteakLeaderboardScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 28.dp),
             ) {
+                item(key = "coverage") {
+                    Text(coverageNote, style = BonyType.caption.copy(color = BonyColors.TextMute), modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+                }
                 // ── Own Status Card ───────────────────────────────────────────
                 item(key = "own_status") {
                     val myCount = mySummary?.count ?: 0

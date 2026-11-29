@@ -71,4 +71,18 @@ class ProfileEditingTest {
         assertNull(Nip05Address.parse("https://example.test"))
         assertNull(Nip05Address.parse("alice@example.test/steal"))
     }
+    @Test fun websiteAcceptsBareDomainAndClearDoesNotKeepError() {
+        assertEquals("https://example.com/path", normalizeProfileWebsite("example.com/path"))
+        assertNull(ProfileDraft(website = "example.com").validationError())
+        assertNotNull(ProfileDraft(website = "not a website").validationError())
+        assertNull(ProfileDraft(website = "").validationError())
+        assertNull(ProfileDraft(lud16 = "satoshi@stacker.news").validationError())
+        val original = ProfileDraft(picture = "legacy non-http image", website = "")
+        assertNull(original.copy(website = "example.com").validationError(original))
+    }
+    @Test fun untouchedLegacyWebsiteIsNeverRewritten() {
+        val original = ProfileDraft(website = "legacy.test")
+        val latest = json("""{"website":"new-on-other-device.test"}""")
+        assertEquals(latest["website"], mergeProfileMetadata(latest, original, original.copy(about = "new bio"))["website"])
+    }
 }

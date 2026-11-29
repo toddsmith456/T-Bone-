@@ -5,6 +5,20 @@ All notable changes to this fork are documented here. Format follows
 
 ## [Unreleased]
 
+### Steak storage, streaks and navigation follow-up
+- Store verified steak receipts and counts atomically. Guard newer ledger snapshots against
+  stale writes; preserve cached evidence when relay events or archive shards are missing.
+  Full snapshots prune correctly even beyond the old 800-row bind-argument workaround.
+- Remove the leaderboard's 60-pair-per-owner and 1,200-ID truncation; fetch missing pairs in
+  bounded three-request waves. Query Follows before limiting the global ranking, observe Room
+  updates, coalesce profile refreshes, and label cached/network-incomplete rankings honestly.
+- Compact mutual steak streak on profiles: two or more consecutive UTC acceptance days with
+  verified receipts in both directions; today has a completion grace, unclaimed offers don't count.
+- Keep searched nevents in chronological feed placement, without persistent top pinning.
+- Keep Blossom upload spinner square under both theme engines, including the publish indicator.
+- Fix escaped Lightning-address validation; accept bare website domains as HTTPS, allow clear,
+  preserve untouched website metadata and don't block website edits on legacy image URLs.
+
 ### Profile and filtering follow-up
 - Full staged profile editor: names, bio, two NIP-05 addresses, Lightning address/LNURL,
   website, avatar and banner. Refreshes raw metadata, preserves unknown/untouched fields,

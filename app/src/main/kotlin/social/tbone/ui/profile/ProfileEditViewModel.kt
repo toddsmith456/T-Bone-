@@ -115,7 +115,7 @@ class ProfileEditViewModel @Inject constructor(
         val state = _uiState.value
         val owner = state.owner ?: return
         if (state.busy || !state.dirty) return
-        state.draft.validationError()?.let { message -> _uiState.update { it.copy(error = message) }; return }
+        state.draft.validationError(state.original)?.let { message -> _uiState.update { it.copy(error = message) }; return }
         _uiState.update { it.copy(saving = true, done = false, error = null) }
         viewModelScope.launch {
             try {

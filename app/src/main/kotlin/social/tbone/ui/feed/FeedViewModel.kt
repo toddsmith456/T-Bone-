@@ -203,7 +203,6 @@ class FeedViewModel @Inject constructor(
     val scrollToTop: SharedFlow<Unit> = _scrollToTop.asSharedFlow()
     private val _pendingEventScroll = MutableStateFlow<String?>(null)
     val pendingEventScroll: StateFlow<String?> = _pendingEventScroll.asStateFlow()
-    @Volatile private var focusedEventId: String? = null
 
     val profiles: StateFlow<Map<String, ProfileContent>> = profileRepository.profiles
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
@@ -1180,9 +1179,8 @@ class FeedViewModel @Inject constructor(
     /** Adds a resolved, public event to the visible feed and scrolls directly to it. */
     private fun openEventInMainFeed(event: Event) {
         if (EventKind.isPrivateMessaging(event.kind)) return
-        focusedEventId = event.id
         synchronized(feedEvents) { feedEvents.add(event) }
-        val visible = listOf(event) + _uiState.value.events.filterNot { it.id == event.id }
+        val visible = mergeOpenedFeedEvent(_uiState.value.events, event)
         _uiState.update { it.withContentFilter(applyContentFilter(visible)) }
         fetchQuotesForEvents(listOf(event))
         fetchProfilesForEvents(listOf(event))
@@ -1315,20 +1313,7 @@ class FeedViewModel @Inject constructor(
         flushHidden()
         val hiddenCount = items.filterIsInstance<FeedListItem.HiddenGroup>().sumOf { it.entries.size }
 
-        val focused = focusedEventId?.let { id ->
-            publicEvents.firstOrNull { it.id == id }
-                ?: synchronized(feedEvents) { feedEvents.firstOrNull { it.id == id } }
-        }
-        val focusedIsAllowed = focused?.let { evaluateReason(it) == null } == true
-        return if (focused != null && focusedIsAllowed && visible.none { it.id == focused.id }) {
-            ContentFilterResult(
-                events = listOf(focused) + visible,
-                items = listOf(FeedListItem.Note(focused)) + items,
-                hiddenCount = hiddenCount,
-            )
-        } else {
-            ContentFilterResult(visible, items, hiddenCount)
-        }
+        return ContentFilterResult(visible, items, hiddenCount)
     }
 
     private fun feedEventLimit(): Int =
@@ -1391,7 +1376,6 @@ class FeedViewModel @Inject constructor(
         pendingLiveEvents.clear()
         pendingLiveSlotEvents.clear()
         visibleRange = 0 until VIEWPORT_INITIAL_COUNT
-        focusedEventId = null
         _pendingEventScroll.value = null
         quoteLookup.reset()
         if (clearEvents) synchronized(feedEvents) { feedEvents.clear() }
@@ -1601,7 +1585,6 @@ class FeedViewModel @Inject constructor(
         quoteLookup.reset()
         synchronized(feedEvents) { feedEvents.clear() }
         pendingGlobalEvents.clear()
-        focusedEventId = null
         _pendingEventScroll.value = null
 
         // Reset so returning to HOME skips the cache preload — global events must not
@@ -1720,7 +1703,6 @@ class FeedViewModel @Inject constructor(
         pendingLiveEvents.clear()
         pendingLiveSlotEvents.clear()
         visibleRange = 0 until VIEWPORT_INITIAL_COUNT
-        focusedEventId = null
         _pendingEventScroll.value = null
         quoteLookup.reset()
         if (clearEvents) synchronized(feedEvents) { feedEvents.clear() }
@@ -2518,7 +2500,6 @@ class FeedViewModel @Inject constructor(
         pendingLiveSlotEvents.clear()
         visibleRange = 0 until VIEWPORT_INITIAL_COUNT
         pendingGlobalEvents.clear()
-        focusedEventId = null
         _pendingEventScroll.value = null
         _uiState.update { FeedUiState(isLoading = false) }
     }

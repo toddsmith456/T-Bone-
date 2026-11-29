@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -318,6 +319,15 @@ class ProfileViewModel @Inject constructor(
             steakRepository.profileSummaries.value[pubkey]
                 ?: social.tbone.tokens.ProfileSteakSummary(pubkey = pubkey),
         )
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val mutualSteakReceipts = activePubkey.flatMapLatest { me ->
+        if (me == null || me == pubkey) kotlinx.coroutines.flow.flowOf(emptyList<social.tbone.nostr.DailyTokens.VerifiedTokenReceipt>())
+        else {
+            steakRepository.loadProfileSteaks(me)
+            steakRepository.observePair(me, pubkey)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val steakCooldownUntil: StateFlow<Long> = steakRepository.cooldownUntilByRecipient
         .map { it[pubkey] ?: 0L }

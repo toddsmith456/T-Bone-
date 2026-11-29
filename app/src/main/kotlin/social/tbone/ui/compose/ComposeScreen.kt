@@ -383,11 +383,7 @@ fun ComposeScreen(
                 ComposeAvatarSwitcher(activeAccount, accounts, profiles, viewModel::switchAccount, accountSwitcherStyle, enabled = !switchingAccount && !uiState.isPublishing)
                 Spacer(Modifier.width(8.dp))
                 if (uiState.isPublishing || switchingAccount) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        color = BonyColors.Accent,
-                        strokeWidth = 1.dp,
-                    )
+                    SquareUploadSpinner()
                 } else {
                     Box(
                         modifier = Modifier
@@ -755,9 +751,9 @@ private fun SquareUploadSpinner() {
         modifier = Modifier
             .size(15.dp)
             .graphicsLayer { rotationZ = rotation }
-            .border(1.5.dp, BonyColors.Accent, appCornerShape(MaterialTheme.shapes.extraSmall, RoundedCornerShape(3.dp)))
+            .border(1.5.dp, BonyColors.Accent, androidx.compose.ui.graphics.RectangleShape)
             .padding(3.dp)
-            .border(1.dp, BonyColors.AccentDim, appCornerShape(MaterialTheme.shapes.extraSmall, RoundedCornerShape(1.dp))),
+            .border(1.dp, BonyColors.AccentDim, androidx.compose.ui.graphics.RectangleShape),
     )
 }
 

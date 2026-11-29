@@ -1,5 +1,8 @@
 package social.tbone.tokens
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -11,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -107,6 +111,7 @@ class SteakRepository @Inject constructor(
 
     private val sendMutex = Mutex()
     private val claimMutex = Mutex()
+    private val verificationMutex = Mutex()
 
     @Volatile private var activePubkey: String? = null
 
@@ -170,8 +175,24 @@ class SteakRepository @Inject constructor(
 
     private val activeProfileRefreshJobs = ConcurrentHashMap<String, Job>()
     private var leaderboardJob: Job? = null
+    private var leaderboardScope = LeaderboardScope.FOLLOWS
+    private val _leaderboardNote = MutableStateFlow("Verified receipts known to this device; relay coverage may be incomplete.")
+    val leaderboardNote = _leaderboardNote.asStateFlow()
+
+    private suspend fun leaderboardRows(type: LeaderboardScope, follows: Set<String>): List<TokenLedgerStateEntity> =
+        if (type == LeaderboardScope.GLOBAL) tokenCacheDao.getLeaderboardRows(DailyTokens.STEAK_SLUG, LEADERBOARD_LIMIT)
+        else follows.chunked(400).flatMap { tokenCacheDao.getLeaderboardForAuthors(DailyTokens.STEAK_SLUG, it) }
+
 
     init {
+        scope.launch {
+            tokenCacheDao.observeLeaderboard(DailyTokens.STEAK_SLUG).collect {
+                val account = accountRepository.activeAccount.first()
+                val follows = account?.follows.orEmpty().toSet() + listOfNotNull(account?.pubkey)
+                emitLeaderboard(LeaderboardScope.GLOBAL, it, follows)
+                emitLeaderboard(LeaderboardScope.FOLLOWS, leaderboardRows(LeaderboardScope.FOLLOWS, follows), follows)
+            }
+        }
         scope.launch {
             accountRepository.activeAccount
                 .distinctUntilChangedBy { it?.pubkey }
@@ -800,34 +821,20 @@ class SteakRepository @Inject constructor(
         receipt: DailyTokens.VerifiedTokenReceipt,
         ledger: DailyTokens.ParsedTokenLedger?,
     ) {
-        val now = nowEpochSeconds()
-        runCatching {
-            tokenCacheDao.upsertVerifiedTokens(listOf(receipt.toEntity(now)))
-            val allMine = tokenCacheDao.getVerifiedForRecipient(DailyTokens.STEAK_SLUG, me)
-            val receipts = allMine.map { it.toReceipt() }
-            if (ledger != null) {
-                tokenCacheDao.upsertLedgerState(
-                    TokenLedgerStateEntity(
-                        pubkey = me,
-                        slug = DailyTokens.STEAK_SLUG,
-                        ledgerEventId = ledger.event.id,
-                        ledgerCreatedAt = ledger.event.createdAt,
-                        verifiedCount = receipts.size,
-                        latestClaimedAt = receipts.maxOfOrNull { it.claimedAt } ?: receipt.claimedAt,
-                        updatedAt = now,
-                    ),
-                )
-            }
+        verificationMutex.withLock {
+            val now = nowEpochSeconds()
+            tokenCacheDao.appendReceipt(receipt.toEntity(now), ledger?.let {
+                TokenLedgerStateEntity(me, DailyTokens.STEAK_SLUG, it.event.id, it.event.createdAt, 0, 0, now)
+            })
+            val receipts = tokenCacheDao.getVerifiedForRecipient(DailyTokens.STEAK_SLUG, me).map { it.toReceipt() }
             _profileSummaries.update { map ->
-                map + (me to ProfileSteakSummary(
-                    pubkey = me,
-                    receipts = receipts,
-                    isLoading = false,
-                    lastSyncedAt = now,
-                ))
+                map + (me to ProfileSteakSummary(me, receipts, false, now))
             }
-        }.onFailure { Timber.w(it, "Failed persisting verified steak receipt") }
+        }
     }
+
+    fun observePair(me: String, other: String): kotlinx.coroutines.flow.Flow<List<DailyTokens.VerifiedTokenReceipt>> =
+        tokenCacheDao.observePair(DailyTokens.STEAK_SLUG, me, other).map { rows -> rows.map { it.toReceipt() } }
 
     // ── Profile Steak Verification ────────────────────────────────────────────
 
@@ -842,8 +849,8 @@ class SteakRepository @Inject constructor(
         if (!forceRefresh && existing != null && !existing.isLoading && now - existing.lastSyncedAt < PROFILE_FRESH_SECONDS) {
             return
         }
-        activeProfileRefreshJobs[pubkey]?.cancel()
-        val job = scope.launch {
+        if (activeProfileRefreshJobs[pubkey]?.isActive == true) return
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             // 1. Seed immediately from Room cache so UI never flashes 0.
             val cached = runCatching {
                 tokenCacheDao.getVerifiedForRecipient(DailyTokens.STEAK_SLUG, pubkey)
@@ -871,9 +878,12 @@ class SteakRepository @Inject constructor(
                 }
                 observedLedgers[pubkey] = primary
 
-                val verified = verifyLedgerWithCache(primary, auditSenderCooldowns = true)
+                val verified = verificationMutex.withLock {
+                    val receipts = verifyLedgerWithCache(primary, auditSenderCooldowns = true)
+                    persistVerifiedProfile(pubkey, primary, receipts, nowEpochSeconds())
+                    tokenCacheDao.getVerifiedForRecipient(DailyTokens.STEAK_SLUG, pubkey).map { it.toReceipt() }
+                }
                 val syncedAt = nowEpochSeconds()
-                persistVerifiedProfile(pubkey, primary, verified, syncedAt)
 
                 // Request sender profiles so the steak history sheet displays names & avatars.
                 val senders = verified.map { it.senderPubkey }.distinct()
@@ -898,6 +908,8 @@ class SteakRepository @Inject constructor(
             }
         }
         activeProfileRefreshJobs[pubkey] = job
+        job.invokeOnCompletion { activeProfileRefreshJobs.remove(pubkey, job) }
+        job.start()
     }
 
     // ── Leaderboard (Follows & Global) ────────────────────────────────────────
@@ -907,7 +919,9 @@ class SteakRepository @Inject constructor(
      * Seeds instantly from Room cache, then fetches & verifies `kind: 38701` ledgers from relays.
      */
     fun refreshLeaderboard(scopeType: LeaderboardScope) {
+        if (leaderboardJob?.isActive == true && leaderboardScope == scopeType) return
         leaderboardJob?.cancel()
+        leaderboardScope = scopeType
         leaderboardJob = scope.launch {
             _leaderboardLoading.value = true
             try {
@@ -919,11 +933,15 @@ class SteakRepository @Inject constructor(
 
                 // 1. Instant seed from Room verified cache.
                 val cachedRows = runCatching {
-                    tokenCacheDao.getLeaderboardRows(DailyTokens.STEAK_SLUG, LEADERBOARD_LIMIT)
+                    leaderboardRows(scopeType, followSet)
                 }.getOrDefault(emptyList())
                 emitLeaderboard(scopeType, cachedRows, followSet)
 
-                if (!hasConnectedRelay()) return@launch
+                if (!hasConnectedRelay()) {
+                    _leaderboardNote.value = "Offline · showing cached verified receipts, not a complete network ranking."
+                    return@launch
+                }
+                _leaderboardNote.value = "Syncing verified receipts · ranks may change as relays answer."
 
                 // 2. Discover Profile Token Ledgers (`kind: 38701`, `#d = ["steak"]`) on relays.
                 val ledgerEvents = when (scopeType) {
@@ -974,11 +992,12 @@ class SteakRepository @Inject constructor(
                 if (latestByAuthor.isEmpty()) return@launch
 
                 // 3. Batch-verify all discovered ledgers (reusing Room verified cache first!).
-                verifyLedgersBatch(latestByAuthor.values.toList())
+                verificationMutex.withLock { verifyLedgersBatch(latestByAuthor.values.toList()) }
+                _leaderboardNote.value = "Verified receipts known to this device · global relay discovery is not exhaustive."
 
                 // 4. Reload cleanly ranked verified rows from Room & request their profiles.
                 val updatedRows = runCatching {
-                    tokenCacheDao.getLeaderboardRows(DailyTokens.STEAK_SLUG, LEADERBOARD_LIMIT)
+                    leaderboardRows(scopeType, followSet)
                 }.getOrDefault(emptyList())
                 emitLeaderboard(scopeType, updatedRows, followSet)
             } catch (e: CancellationException) {
@@ -1024,13 +1043,18 @@ class SteakRepository @Inject constructor(
 
     // ── Shared Verification Pipeline ──────────────────────────────────────────
 
+    private val completeLedgers = ConcurrentHashMap.newKeySet<String>()
+
     private suspend fun verifyLedgerWithCache(
         primary: DailyTokens.ParsedTokenLedger,
         auditSenderCooldowns: Boolean,
     ): List<DailyTokens.VerifiedTokenReceipt> {
         val shards = fetchShardsFor(primary)
         val allEntries = collectAllEntries(primary, shards)
-        if (allEntries.isEmpty()) return emptyList()
+        if (allEntries.isEmpty()) {
+            if (primary.shardAddresses.all { it in shards }) completeLedgers.add(primary.event.id)
+            return emptyList()
+        }
 
         val cachedByOffer = fetchCachedVerified(allEntries.keys)
         val uncachedEntries = allEntries.values.filter { entry ->
@@ -1045,6 +1069,9 @@ class SteakRepository @Inject constructor(
             fetchEventsByIds(neededIds)
         }
 
+        if (primary.shardAddresses.all { it in shards } && uncachedEntries.all { it.offerId in fetchedEvents && it.claimId in fetchedEvents }) {
+            completeLedgers.add(primary.event.id)
+        }
         val now = nowEpochSeconds()
         val offersById = HashMap<String, DailyTokens.ParsedTokenOffer>()
         val claimsById = HashMap<String, DailyTokens.ParsedTokenClaim>()
@@ -1106,28 +1133,18 @@ class SteakRepository @Inject constructor(
         }
         val cachedByOffer = fetchCachedVerified(allOfferIds)
 
+        // Fetch every missing pair in bounded network chunks. Never silently truncate owners at 60.
         val neededIds = LinkedHashSet<String>()
         for (ledger in ledgers) {
-            val entries = entriesByOwner[ledger.ownerPubkey].orEmpty()
-            var uncachedForOwner = 0
-            for (entry in entries.values) {
+            for (entry in entriesByOwner[ledger.ownerPubkey].orEmpty().values) {
                 val cached = cachedByOffer[entry.offerId]
                 if (cached == null || cached.claimId != entry.claimId || cached.recipientPubkey != ledger.ownerPubkey) {
-                    if (uncachedForOwner >= MAX_UNCACHED_PAIRS_PER_LEDGER_IN_LEADERBOARD) break
                     neededIds.add(entry.offerId)
                     neededIds.add(entry.claimId)
-                    uncachedForOwner++
                 }
             }
-            if (neededIds.size >= MAX_LEADERBOARD_VERIFY_IDS) break
         }
-
-        // 3. Batch-fetch all uncached offer/claim events across relays (bounded to keep UI snappy).
-        val fetchedEvents = if (neededIds.isEmpty()) {
-            emptyMap()
-        } else {
-            fetchEventsByIds(neededIds.take(MAX_LEADERBOARD_VERIFY_IDS))
-        }
+        val fetchedEvents = fetchEventsByIds(neededIds.toList())
 
         val offersById = HashMap<String, DailyTokens.ParsedTokenOffer>()
         val claimsById = HashMap<String, DailyTokens.ParsedTokenClaim>()
@@ -1157,6 +1174,12 @@ class SteakRepository @Inject constructor(
                 val c = cachedByOffer[entry.offerId] ?: return@mapNotNull null
                 if (c.claimId == entry.claimId && c.recipientPubkey == owner) c.toReceipt() else null
             }
+            val complete = ledger.shardAddresses.all { it in shards } && entries.values.all { entry ->
+                val cached = cachedByOffer[entry.offerId]
+                (cached != null && cached.claimId == entry.claimId && cached.recipientPubkey == owner) ||
+                    (entry.offerId in fetchedEvents && entry.claimId in fetchedEvents)
+            }
+            if (complete) completeLedgers.add(ledger.event.id)
             val verified = enforceCooldownAcrossReceipts(retainedCached + newlyVerified)
             persistVerifiedProfile(owner, ledger, verified, now)
         }
@@ -1191,32 +1214,15 @@ class SteakRepository @Inject constructor(
         verified: List<DailyTokens.VerifiedTokenReceipt>,
         syncedAt: Long,
     ) {
-        runCatching {
-            if (verified.isEmpty()) {
-                tokenCacheDao.clearRecipientTokens(DailyTokens.STEAK_SLUG, pubkey)
-            } else {
-                tokenCacheDao.upsertVerifiedTokens(verified.map { it.toEntity(syncedAt) })
-                // Prune removed entries only when within SQLite bind-arg safety margin.
-                if (verified.size <= 800) {
-                    tokenCacheDao.pruneRecipientTokensNotIn(
-                        slug = DailyTokens.STEAK_SLUG,
-                        recipientPubkey = pubkey,
-                        keepOfferIds = verified.map { it.offerId },
-                    )
-                }
-            }
-            tokenCacheDao.upsertLedgerState(
-                TokenLedgerStateEntity(
-                    pubkey = pubkey,
-                    slug = DailyTokens.STEAK_SLUG,
-                    ledgerEventId = primary.event.id,
-                    ledgerCreatedAt = primary.event.createdAt,
-                    verifiedCount = verified.size,
-                    latestClaimedAt = verified.maxOfOrNull { it.claimedAt } ?: 0L,
-                    updatedAt = syncedAt,
-                ),
-            )
-        }.onFailure { Timber.w(it, "persistVerifiedProfile failed for ${pubkey.take(8)}") }
+        // A timeout/missing shard is NOT evidence that a valid receipt was removed.
+        val complete = completeLedgers.remove(primary.event.id)
+        val cached = tokenCacheDao.getVerifiedForRecipient(DailyTokens.STEAK_SLUG, pubkey).map { it.toReceipt() }
+        val stable = enforceCooldownAcrossReceipts(if (complete) verified else cached + verified)
+        tokenCacheDao.storeSnapshot(
+            TokenLedgerStateEntity(pubkey, DailyTokens.STEAK_SLUG, primary.event.id, primary.event.createdAt,
+                stable.size, stable.maxOfOrNull { it.claimedAt } ?: 0L, if (complete) syncedAt else 0L),
+            stable.map { it.toEntity(syncedAt) },
+        )
     }
 
     private suspend fun fetchCachedVerified(offerIds: Collection<String>): Map<String, VerifiedTokenEntity> {
@@ -1306,13 +1312,14 @@ class SteakRepository @Inject constructor(
     private suspend fun fetchEventsByIds(ids: List<String>): Map<String, Event> {
         if (ids.isEmpty()) return emptyMap()
         val out = HashMap<String, Event>(ids.size)
-        for (chunk in ids.distinct().chunked(ID_QUERY_CHUNK)) {
-            val events = queryOnce(
-                filters = listOf(Filter(ids = chunk, limit = chunk.size)),
-                label = "steak-verify-ids",
-                timeoutMs = 4_000L,
-            )
-            events.forEach { ev -> out[ev.id] = ev }
+        // Three bounded ID requests at a time; don't serialize every relay timeout.
+        for (wave in ids.distinct().chunked(ID_QUERY_CHUNK).chunked(3)) {
+            val results = kotlinx.coroutines.coroutineScope {
+                wave.map { chunk -> async {
+                    queryOnce(listOf(Filter(ids = chunk, limit = chunk.size)), "steak-verify-ids", 4_000L)
+                } }.awaitAll()
+            }
+            results.flatten().forEach { out[it.id] = it }
         }
         return out
     }
@@ -1373,7 +1380,7 @@ class SteakRepository @Inject constructor(
         val eoseRelays = HashSet<String>()
 
         // Launch collector BEFORE subscribing so fast relays cannot beat subscription setup.
-        val collectJob = scope.launch {
+        val collectJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             pool.messages.collect { poolMessage ->
                 when (val msg = poolMessage.message) {
                     is RelayMessage.EventMessage -> {
@@ -1432,6 +1439,7 @@ class SteakRepository @Inject constructor(
         myIncomingOffers.clear()
         myClaimsByOfferId.clear()
         observedLedgers.clear()
+        completeLedgers.clear()
         _cooldownUntilByRecipient.value = emptyMap()
         _incomingOffers.value = emptyList()
         _claimedOfferIds.value = emptySet()
@@ -1474,8 +1482,6 @@ class SteakRepository @Inject constructor(
         private const val LEADERBOARD_LIMIT = 200
         private const val AUTHOR_QUERY_CHUNK = 120
         private const val ID_QUERY_CHUNK = 80
-        private const val MAX_LEADERBOARD_VERIFY_IDS = 1_200
-        private const val MAX_UNCACHED_PAIRS_PER_LEDGER_IN_LEADERBOARD = 60
         /**
          * Upper bound on relays the live steak subscription talks to. Without a
          * cap a large relay list fans four filters back out across every one of

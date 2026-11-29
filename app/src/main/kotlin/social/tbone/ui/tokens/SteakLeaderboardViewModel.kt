@@ -46,6 +46,8 @@ class SteakLeaderboardViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val coverageNote = steakRepository.leaderboardNote
+
     val isLoading: StateFlow<Boolean> = steakRepository.leaderboardLoading
 
     val profiles: StateFlow<Map<String, ProfileContent>> = profileRepository.profiles

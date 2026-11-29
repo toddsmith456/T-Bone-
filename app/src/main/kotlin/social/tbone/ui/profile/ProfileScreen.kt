@@ -41,6 +41,8 @@ import dev.youniversal.theme.YouniversalSnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -121,6 +123,7 @@ fun ProfileScreen(
     val followIsLocal by viewModel.followIsLocal.collectAsStateWithLifecycle()
     val blockIsLocal by viewModel.blockIsLocal.collectAsStateWithLifecycle()
     val activePubkey by viewModel.activePubkey.collectAsStateWithLifecycle()
+    val mutualSteakReceipts by viewModel.mutualSteakReceipts.collectAsStateWithLifecycle()
     val steakSummary by viewModel.steakSummary.collectAsStateWithLifecycle()
     val steakCooldownUntil by viewModel.steakCooldownUntil.collectAsStateWithLifecycle()
     val isSendingSteak by viewModel.isSendingSteak.collectAsStateWithLifecycle()
@@ -439,6 +442,13 @@ fun ProfileScreen(
                             text = "$steakCount ${if (steakCount == 1) "steak" else "steaks"}",
                             style = BonyType.body.copy(color = BonyColors.Text),
                         )
+                        val streak = activePubkey?.let { social.tbone.tokens.SteakStreaks.days(it, pubkey, mutualSteakReceipts, nowEpochSec) } ?: 0
+                        if (streak >= 2) {
+                            Spacer(Modifier.width(8.dp))
+                            Text("↔ $streak d", style = BonyType.tag.copy(color = BonyColors.Accent),
+                                modifier = Modifier.appBorder(1.dp, BonyColors.AccentDim).padding(horizontal = 5.dp, vertical = 3.dp)
+                                    .semantics { contentDescription = "$streak day mutual steak streak; UTC acceptance days" })
+                        }
                         if (steakSummary.isLoading) {
                             Spacer(Modifier.width(8.dp))
                             CircularProgressIndicator(
