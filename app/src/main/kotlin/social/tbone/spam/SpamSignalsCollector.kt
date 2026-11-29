@@ -59,7 +59,6 @@ class SpamSignalsCollector @Inject constructor(
                 AdvancedFilterRuntime.observe(event)
                 val author = event.pubkey
                 if (author == me || author in follows) return@collect
-                if (!event.verify()) return@collect
                 val key = TemplateLedger.templateKey(event.content) ?: return@collect
                 TemplateLedger.observe(key, author)
             }

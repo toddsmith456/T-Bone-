@@ -34,7 +34,9 @@ All notable changes to this fork are documented here. Format follows
   partial read is never an empty list); read public and encrypted private NIP-51
   mutes in both NIP-04 and NIP-44 formats. Preserve unknown/private tags while
   editing and re-encrypt private tags when unmuting. Online edits require a
-  positive relay publish acknowledgement. Offline sync unions atomically with
+  positive relay publish acknowledgement. Amber requests are serialized so
+  background decryption cannot overwrite a foreground signing request, and
+  signer-returned payloads are no longer logged. Offline sync unions atomically with
   local entries and keeps local labels. Locked/cancelled private-list reads
   leave the offline list unchanged. Correct NIP-46 encryption argument order.
 - **Live reclassification:** metadata, parent arrival and advanced-rule changes
