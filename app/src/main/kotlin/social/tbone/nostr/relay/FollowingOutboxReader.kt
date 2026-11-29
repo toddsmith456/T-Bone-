@@ -7,6 +7,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.onSubscription
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -26,13 +27,24 @@ data class FollowingOutboxRequest(
     val follows: Set<String>,
     val seeds: List<String>,
     val torEnabled: Boolean,
+    val readNotes: Boolean = true,
+    val discoveryTimeoutMs: Long = 15_000L,
 )
 
 data class OutboxReadStatus(
-    val phase: String = "Idle — active only while Home is visible",
+    val phase: String = "Waiting — open Home or check published lists below",
+    val owner: String? = null,
+    val running: Boolean = false,
     val publishedLists: Int = 0,
     val selectedRelays: Int = 0,
     val coveredAuthors: Int = 0,
+    val totalAuthors: Int = 0,
+    val seedRelays: Int = 0,
+    val answeredSeeds: Int = 0,
+    val connectedRelays: Int = 0,
+    val verifiedNotes: Int = 0,
+    val restrictedRelays: Int = 0,
+    val selectedUrls: List<String> = emptyList(),
 )
 
 /**
@@ -107,10 +119,15 @@ class FollowingOutboxReader @Inject constructor(@OutboxReadPool private val pool
     }
 
     private suspend fun runSession(request: FollowingOutboxRequest, onEvent: (Event) -> Unit): Unit = coroutineScope {
-        // Empty means empty: do not invent a fallback for an intentionally empty account.
+        // Query every configured safe seed, not an arbitrary first three (which
+        // could all be paid/curated/offline). No invented relays for an empty list.
         val seeds = request.seeds.mapNotNull { RelayHintPolicy.sanitizeHintUrl(it, request.torEnabled, allowMetadataOnly = true) }
-            .distinct().sortedByDescending(RelayHintPolicy::isMetadataOnlyRelay).take(3).toSet()
-        if (seeds.isEmpty() || request.follows.isEmpty()) return@coroutineScope
+            .distinct().toSet()
+        _status.value = OutboxReadStatus(owner = request.self, totalAuthors = request.follows.size, seedRelays = seeds.size)
+        if (seeds.isEmpty() || request.follows.isEmpty()) {
+            _status.update { it.copy(phase = if (seeds.isEmpty()) "No safe configured seed relays — personal settings kept" else "No followed authors — nothing to discover") }
+            return@coroutineScope
+        }
         val snapshot = PublishedOutboxSnapshot(request.follows + request.self, request.torEnabled)
         val discovery = linkedMapOf<String, Set<String>>()
         (request.follows + request.self).sorted().chunked(100).forEach { chunk ->
@@ -119,11 +136,19 @@ class FollowingOutboxReader @Inject constructor(@OutboxReadPool private val pool
         val notes = linkedMapOf<String, Pair<String, Set<String>>>()
         val allSubs = mutableSetOf<String>()
         val pendingEose = discovery.keys.flatMap { id -> seeds.map { id to it } }.toMutableSet()
+        val restricted = mutableSetOf<String>()
+        val seenNotes = linkedSetOf<String>()
         val discoveryDone = CompletableDeferred<Unit>()
         val ready = CompletableDeferred<Unit>()
         val lock = Any()
         var discovering = true
-        _status.value = OutboxReadStatus(phase = "Looking for existing published relay lists…")
+        var completedDiscovery = false
+        _status.update { it.copy(phase = "Looking for existing published relay lists…", running = true) }
+        val connections = launch {
+            pool.relayStatuses.collect { statuses ->
+                _status.update { it.copy(connectedRelays = statuses.values.count { value -> value == RelayStatus.CONNECTED }) }
+            }
+        }
         val collector = launch(start = CoroutineStart.UNDISPATCHED) {
             pool.messages.onSubscription { ready.complete(Unit) }.collect { incoming ->
                 synchronized(lock) {
@@ -133,20 +158,33 @@ class FollowingOutboxReader @Inject constructor(@OutboxReadPool private val pool
                             if (discovering && event.pubkey in discovery[message.subscriptionId].orEmpty() &&
                                 RelayPool.normalize(incoming.relayUrl) in seeds
                             ) {
-                                snapshot.accept(event, System.currentTimeMillis() / 1000L)
+                                if (snapshot.accept(event, System.currentTimeMillis() / 1000L)) {
+                                    _status.update { it.copy(publishedLists = snapshot.lists.size) }
+                                }
                             } else {
                                 val target = notes[message.subscriptionId]
                                 if (target != null && RelayPool.normalize(incoming.relayUrl) == target.first &&
                                     event.pubkey in target.second && event.kind in NOTE_KINDS &&
-                                    event.createdAt <= System.currentTimeMillis() / 1000L + 600 && event.verify()
-                                ) onEvent(event)
+                                    event.createdAt <= System.currentTimeMillis() / 1000L + 600 && event.verify() && seenNotes.add(event.id)
+                                ) {
+                                    if (seenNotes.size > 4096) seenNotes.remove(seenNotes.first())
+                                    _status.update { it.copy(verifiedNotes = it.verifiedNotes + 1) }
+                                    onEvent(event)
+                                }
                             }
                         }
                         is RelayMessage.EndOfStoredEvents -> {
                             pendingEose.remove(message.subscriptionId to RelayPool.normalize(incoming.relayUrl))
+                            if (discovering) _status.update { state ->
+                                state.copy(answeredSeeds = seeds.count { seed -> pendingEose.none { it.second == seed } })
+                            }
                             if (pendingEose.isEmpty()) discoveryDone.complete(Unit)
                         }
-                        else -> Unit // Never sign AUTH or respond to a payment demand.
+                        is RelayMessage.Closed, is RelayMessage.Auth -> {
+                            restricted.add(incoming.relayUrl)
+                            _status.update { it.copy(restrictedRelays = restricted.size) }
+                        }
+                        else -> Unit // No EVENT/AUTH responses, payments or list writes.
                     }
                 }
             }
@@ -161,18 +199,31 @@ class FollowingOutboxReader @Inject constructor(@OutboxReadPool private val pool
                     id = id, relays = seeds, label = "outbox-discovery",
                 )
             }
-            // A single fast/empty EOSE must not hide slower relays' newer lists.
-            // Dead seed relays cannot block the normal Home feed or this session forever.
-            withTimeoutOrNull(8_000L) { discoveryDone.await() }
+            // One empty EOSE is not enough. A hard deadline keeps dead seeds from
+            // blocking discovery, while the ordinary personal feed stays independent.
+            withTimeoutOrNull(request.discoveryTimeoutMs) { discoveryDone.await() }
             val plan = synchronized(lock) {
                 discovering = false
                 snapshot.plan(request.follows)
             }
             discovery.keys.forEach(pool::unsubscribe)
             allSubs.removeAll(discovery.keys)
-            pool.setPersonalRelays(plan.keys)
+            pool.setPersonalRelays(if (request.readNotes) plan.keys else emptySet())
+            completedDiscovery = true
+            _status.update { it.copy(
+                phase = when {
+                    plan.isEmpty() && snapshot.lists.isEmpty() -> "No published lists returned — personal relays remain in use"
+                    plan.isEmpty() -> "Published lists have no usable followed-author outboxes — personal relays remain in use"
+                    !request.readNotes -> "Check complete — return to Home to read these outboxes"
+                    else -> "Reading followed authors’ published outboxes"
+                },
+                publishedLists = snapshot.lists.size,
+                selectedRelays = plan.size,
+                coveredAuthors = plan.values.flatten().toSet().size,
+                selectedUrls = plan.keys.toList(),
+            ) }
+            if (!request.readNotes) return@coroutineScope
             plan.forEach { (relay, authors) ->
-                // Short author filters avoid giant REQs. Each relay sees only its authors.
                 authors.sorted().chunked(100).forEach { chunk ->
                     val id = UUID.randomUUID().toString()
                     synchronized(lock) { notes[id] = relay to chunk.toSet() }
@@ -183,19 +234,26 @@ class FollowingOutboxReader @Inject constructor(@OutboxReadPool private val pool
                     )
                 }
             }
-            _status.value = OutboxReadStatus(
-                phase = if (plan.isEmpty()) "No usable published outboxes found — using personal relays" else "Reading followed authors’ published outboxes",
-                publishedLists = snapshot.lists.size,
-                selectedRelays = plan.size,
-                coveredAuthors = plan.values.flatten().toSet().size,
-            )
             awaitCancellation()
+        } catch (error: Exception) {
+            if (error !is kotlinx.coroutines.CancellationException) {
+                _status.update { it.copy(phase = "Outbox read failed — personal relays remain in use") }
+            }
+            throw error
         } finally {
             collector.cancel()
+            connections.cancel()
             synchronized(lock) { notes.clear() }
             allSubs.forEach(pool::unsubscribe)
             pool.setPersonalRelays(emptyList())
-            _status.value = OutboxReadStatus()
+            // Keep the account-scoped results for inspection in Relay settings.
+            _status.update { it.copy(
+                running = false, connectedRelays = 0,
+                phase = if (request.readNotes) {
+                    if (completedDiscovery) "Paused — last Home result: ${it.phase}"
+                    else "Paused before discovery completed — check now or return to Home"
+                } else it.phase,
+            ) }
         }
     }
 

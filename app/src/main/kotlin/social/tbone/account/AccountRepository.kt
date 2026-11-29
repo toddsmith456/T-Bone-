@@ -227,10 +227,10 @@ class AccountRepository @Inject constructor(
                 ?: mutableListOf()
 
             if (current.none { it.pubkey == account.pubkey }) {
-                // Seed only the first account created on a fresh install. Do not
-                // rewrite existing users' empty or manually maintained relay lists.
-                val initialAccount = if (current.isEmpty() && account.relays.isEmpty()) {
-                    account.copy(relays = Tunables.NEW_INSTALL_RELAYS)
+                // Seed every newly added identity without supplied relay preferences.
+                // Existing identities never enter this branch; explicit empty stays empty.
+                val initialAccount = if (account.relays.isEmpty() && !account.relayListConfigured) {
+                    account.copy(relays = Tunables.NEW_INSTALL_RELAYS, relayListConfigured = true)
                 } else {
                     account
                 }

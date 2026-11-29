@@ -5,6 +5,21 @@ All notable changes to this fork are documented here. Format follows
 
 ## [Unreleased]
 
+### Offline mode, new-account defaults and outbox visibility fixes
+- Enable offline follows and mutes without requiring relay connectivity or an initial sync.
+  Atomically reuse stored local lists (including empty/imported lists); otherwise start from
+  cached contacts/mutes. Do not overwrite local edits or publish list events. Keep manual sync explicit.
+- Let the follow switch work while a relay read is pending; cancel that read when switching
+  offline. Avoid refresh loops on account cache/profile changes. Wire the explicit follow sync
+  to an additive offline merge rather than an online refresh with no visible effect.
+- Seed all newly added identities with the 17-relay snapshot unless supplied preferences exist,
+  even on existing installs. Preserve stored accounts, legacy fallbacks and explicit empty lists.
+- Discover existing kind-10002 lists across all safe configured seeds, not only the first three.
+  Show live Home outbox status/verified note counts; retain account-scoped last results in Relay
+  settings, with selected URLs, answered seeds, connection/restriction counters and a read-only
+  "Check existing published lists now" action. Remains off by default; no posting/DM routing changes.
+
+
 ### Relay defaults and optional inbox/outbox discovery
 - Fresh-install personal defaults now contain 17 URLs: add Primus, nos.lol, Coinos,
   Offchain, PurpleRelay, Snort, Satlantis, Wirednet and nostr.mom; omit the Primal,

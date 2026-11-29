@@ -58,13 +58,13 @@ class FollowingOutboxReaderTest {
                 }
             }
         }
-        seedA.enqueue(MockResponse().withWebSocketUpgrade(listener(1)))
+        repeat(3) { seedA.enqueue(MockResponse().withWebSocketUpgrade(listener(1))) }
         seedB.enqueue(MockResponse().withWebSocketUpgrade(listener(2)))
         outbox.enqueue(MockResponse().withWebSocketUpgrade(listener(3)))
         listOf(seedA, seedB, outbox).forEach { it.start() }
         fun url(server: MockWebServer) = server.url("/").toString().replace("http://", "ws://")
         val readPool = RelayPool(scope, { host -> RelayConnection(url(when (host) {
-            "wss://seed-a.example" -> seedA
+            "wss://seed-a.example", "wss://seed-c.example", "wss://seed-d.example" -> seedA
             "wss://seed-b.example" -> seedB
             "wss://outbox.example" -> outbox
             else -> error("Unexpected destination $host")
@@ -73,7 +73,7 @@ class FollowingOutboxReaderTest {
         val reader = FollowingOutboxReader(readPool)
         var job: Job? = null
         try {
-            job = scope.launch { reader.run(FollowingOutboxRequest("self", setOf(note.pubkey), listOf("wss://seed-a.example", "wss://seed-b.example"), false)) { delivered.trySend(it) } }
+            job = scope.launch { reader.run(FollowingOutboxRequest("self", setOf(note.pubkey), listOf("wss://seed-a.example", "wss://seed-c.example", "wss://seed-d.example", "wss://seed-b.example"), false)) { delivered.trySend(it) } }
             withTimeout(5000) { aEoseSent.await() }
             val (ws, id) = withTimeout(5000) { bRequest.await() }
             assertEquals("Looking for existing published relay lists…", reader.status.value.phase)
@@ -94,13 +94,50 @@ class FollowingOutboxReaderTest {
             assertFalse(readPool.send("wss://outbox.example", ClientMessage.Publish(relayList)))
             job.cancelAndJoin()
             assertTrue(readPool.relayUrls().isEmpty())
-            assertEquals(OutboxReadStatus(), reader.status.value)
+            assertFalse(reader.status.value.running)
+            assertEquals(0, reader.status.value.connectedRelays)
+            assertEquals(1, reader.status.value.selectedRelays)
+            assertEquals(1, reader.status.value.verifiedNotes)
+            assertEquals("self", reader.status.value.owner)
+            assertTrue(reader.status.value.phase.startsWith("Paused"))
             assertTrue(traffic.all { Json.parseToJsonElement(it).jsonArray[0].jsonPrimitive.content in setOf("REQ", "CLOSE") })
         } finally {
             job?.cancelAndJoin()
             scope.coroutineContext[Job]?.cancelAndJoin()
             client.dispatcher.cancelAll(); client.connectionPool.evictAll(); client.dispatcher.executorService.shutdownNow()
             listOf(seedA, seedB, outbox).forEach { it.shutdown() }
+        }
+    }
+
+    @Test fun `settings check reports missing lists and releases every socket`() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val server = MockWebServer()
+        val client = OkHttpClient()
+        val traffic = CopyOnWriteArrayList<String>()
+        server.enqueue(MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
+            override fun onMessage(ws: WebSocket, text: String) {
+                traffic.add(text)
+                val arr = Json.parseToJsonElement(text).jsonArray
+                if (arr[0].jsonPrimitive.content == "REQ") ws.send("[\"EOSE\",${arr[1]}]")
+            }
+        }))
+        server.start()
+        val pool = RelayPool(scope, { RelayConnection(server.url("/").toString().replace("http://", "ws://"), client) }, readOnly = true)
+        val reader = FollowingOutboxReader(pool)
+        try {
+            withTimeout(5000) {
+                reader.run(FollowingOutboxRequest("owner", setOf("follow"), listOf("wss://seed.example"), false, readNotes = false)) { fail("Preview must never deliver notes") }
+            }
+            assertTrue(pool.relayUrls().isEmpty())
+            assertFalse(reader.status.value.running)
+            assertEquals(1, reader.status.value.answeredSeeds)
+            assertTrue(reader.status.value.phase.startsWith("No published lists"))
+            assertEquals("owner", reader.status.value.owner)
+            assertTrue(traffic.all { Json.parseToJsonElement(it).jsonArray[0].jsonPrimitive.content in setOf("REQ", "CLOSE") })
+        } finally {
+            scope.coroutineContext[Job]?.cancelAndJoin()
+            client.dispatcher.cancelAll(); client.connectionPool.evictAll(); client.dispatcher.executorService.shutdownNow()
+            server.shutdown()
         }
     }
 

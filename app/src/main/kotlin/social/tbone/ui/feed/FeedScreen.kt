@@ -116,6 +116,8 @@ fun FeedScreen(
     onQuoteClick: (Event) -> Unit = {},
     viewModel: FeedViewModel = hiltViewModel(),
 ) {
+    val outboxEnabled by viewModel.inboxOutboxReadsEnabled.collectAsStateWithLifecycle()
+    val outboxStatus by viewModel.outboxReadStatus.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val pendingEventScroll by viewModel.pendingEventScroll.collectAsStateWithLifecycle()
     val currentFeed by viewModel.currentFeed.collectAsStateWithLifecycle()
@@ -260,6 +262,18 @@ fun FeedScreen(
             onSelect = viewModel::switchToSlot,
             compact = uiDeclutter,
         )
+
+        if (outboxEnabled && activeSlot?.source is social.tbone.home.FeedSource.Follows) {
+            val status = outboxStatus.takeIf { it.owner == activeAccount?.pubkey }
+                ?: social.tbone.nostr.relay.OutboxReadStatus()
+            Column(Modifier.fillMaxWidth().background(BonyColors.Surface).padding(horizontal = 14.dp, vertical = 6.dp)) {
+                Text("Outbox: ${status.phase}", style = BonyType.meta.copy(color = BonyColors.TextMute))
+                Text(
+                    "${status.selectedRelays} outboxes · ${status.coveredAuthors}/${status.totalAuthors} authors · ${status.verifiedNotes} verified notes · ${status.connectedRelays} connected",
+                    style = BonyType.meta.copy(color = BonyColors.TextMute),
+                )
+            }
+        }
 
         // ── Clock feed: the hour the timeline is anchored at ─────────────────
         if (currentFeed == FeedTab.CLOCK) {

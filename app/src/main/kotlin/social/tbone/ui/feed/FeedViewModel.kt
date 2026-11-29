@@ -292,6 +292,9 @@ class FeedViewModel @Inject constructor(
         .map { it.updateAvailable }
         .stateIn(viewModelScope, SharingStarted.Eagerly, updateManager.state.value.updateAvailable)
 
+    val inboxOutboxReadsEnabled = appSettings.inboxOutboxReadsEnabled
+    val outboxReadStatus = followingOutboxReader.status
+
     val torEnabled: StateFlow<Boolean> = appSettings.torEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 

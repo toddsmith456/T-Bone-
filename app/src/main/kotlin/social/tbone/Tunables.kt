@@ -23,8 +23,9 @@ object Tunables {
     const val MAX_OUTBOX_RELAYS = 7
 
     /**
-     * Relays seeded into the very first account on a fresh install. Existing
-     * accounts with an empty relay list continue to use [DEFAULT_RELAYS].
+     * Starter snapshot for each newly added account without supplied relay
+     * preferences. Existing accounts are never reseeded; legacy empty accounts
+     * retain [DEFAULT_RELAYS], and intentionally empty lists remain empty.
      */
     val NEW_INSTALL_RELAYS = listOf(
         "wss://hotrightnow.nostr1.com",

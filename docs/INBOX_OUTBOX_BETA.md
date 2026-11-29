@@ -9,15 +9,18 @@
   Use latest timestamp / lowest ID tie-break. A newer empty list clears older choices.
 - Keep read/write directions separate. Only followed authors' write/unmarked relays
   are queried for notes. Inbox destinations are not activated in this phase.
-- Three seed connections from the user's existing effective relays, preferring an
-  already-configured metadata relay; up to eight seconds for discovery. All seed EOSEs
-  are considered, not merely the first. No invented seeds for an empty personal list.
+- Query all safe configured seed relays; allow up to fifteen seconds for discovery.
+  All seed EOSEs are considered, not merely the first. No invented seeds for an empty
+  personal list. The ordinary personal feed never waits for discovery.
 - Select up to seven discovered outboxes by author coverage, deterministic ties.
   This is an optional discovery budget, **not a total personal-relay cap**.
 - Each selected relay gets only its covered authors; verify signatures, author/kind
   and future timestamps locally. Use normal Home reply/content filtering and deduplication.
-- Refresh Home to rediscover published lists. This is a session snapshot, not a background
-  crawler or durable metadata cache. Unreachable/restricted relays may return nothing.
+- Home shows live progress, coverage, connected outboxes and verified note counts.
+  Last results remain account-scoped in memory after leaving Home. Relay settings has
+  a read-only "Check existing published lists now" preview that opens no note subscriptions
+  and closes its sockets after discovery. Cancel previews on navigation, account/transport
+  changes or disabling. Refresh Home to rediscover lists. No background crawler or disk cache.
 
 ## Isolation and lifecycle
 
@@ -35,8 +38,9 @@ personal reads remain active and don't wait for outbox discovery to settle.
 
 ## Default-list scope
 
-17 **fresh-install** personal URLs: retain eight existing non-removed starters; add report
-candidates 1–9. Omit Damus, Primal and Wellorder from `NEW_INSTALL_RELAYS` only. Do not rewrite
+17 personal URLs are seeded for **each newly added identity** without supplied preferences,
+even on existing installs. Retain eight non-removed starters and add report candidates 1–9.
+Omit Damus, Primal and Wellorder from `NEW_INSTALL_RELAYS` only. Do not rewrite
 saved accounts or change the legacy `DEFAULT_RELAYS`, Global list, or published relay lists.
 Consequently this does not claim to remove every Primal/Damus fallback contact in the app.
 Primus remains subject to its operator's WOA/payment policy. No local WOT is introduced.

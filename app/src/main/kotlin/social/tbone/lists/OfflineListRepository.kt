@@ -75,25 +75,40 @@ class OfflineListRepository @Inject constructor(
 
     // ── Switch ────────────────────────────────────────────────────────────────
 
-    /**
-     * Turns the list on or off. Turning ON is refused until the initial sync has
-     * been completed (or the user explicitly chose to start from a local copy / empty).
-     * Returns the resulting `enabled` value.
-     */
+    /** Explicit local mode selection never requires network access, for either list type. */
     suspend fun setEnabled(type: ListType, pubkey: String, enabled: Boolean): Boolean =
         update(type, pubkey) { cur ->
-            // The follow list must be synced before it can be switched on: an
-            // empty local list standing in for "who I follow" would read as
-            // "I follow nobody" and empty the home feed.
-            //
-            // Mutes have no such risk. Refusing to switch on until a sync had
-            // happened meant the offline mute switch silently did nothing on a
-            // fresh install — the control looked broken because it snapped back
-            // to OFF, and muting quietly kept going to the relay list. An
-            // offline mute list is useful precisely *before* any sync exists.
-            if (enabled && !cur.initialSyncDone && type != ListType.MUTES) cur
-            else cur.copy(enabled = enabled)
+            cur.copy(enabled = enabled, initialSyncDone = cur.initialSyncDone || enabled)
         }.enabled
+
+    /**
+     * First enable may copy cached contacts/mutes, with no relay request. Any
+     * previously stored local state (including intentionally empty/imported lists)
+     * wins. The presence check and write share the same DataStore transaction, so
+     * an edit made during cache loading cannot be overwritten by the cache.
+     */
+    suspend fun enableFromLocalCopy(type: ListType, pubkey: String, cached: List<ListEntry>): LocalListState {
+        val key = ListStorageKeys.state(type, pubkey)
+        var result = LocalListState()
+        dataStore.edit { prefs ->
+            val raw = prefs[key]
+            val current = decode(raw)
+            val entries = if (raw != null) current.entries else cached
+                .filter { it.pubkey != pubkey && ListFileFormat.normalise(it.pubkey) != null }
+                .distinctBy { it.pubkey }.take(ListFileFormat.MAX_ENTRIES)
+            result = current.copy(enabled = true, initialSyncDone = true, entries = entries)
+            prefs[key] = NostrJson.encodeToString(LocalListState.serializer(), result)
+        }
+        return result
+    }
+
+    /** Safe additive explicit sync: local-only contacts and labels always win. */
+    suspend fun mergeFollowsFromSync(pubkey: String, incoming: List<ListEntry>): Int =
+        update(ListType.FOLLOWS, pubkey) { cur ->
+            cur.copy(entries = (cur.entries + incoming).filter { it.pubkey != pubkey }
+                .distinctBy { it.pubkey }.take(ListFileFormat.MAX_ENTRIES),
+                initialSyncDone = true, lastSyncedAt = System.currentTimeMillis() / 1000)
+        }.size
 
     // ── Manual edits ──────────────────────────────────────────────────────────
 

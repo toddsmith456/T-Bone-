@@ -62,12 +62,40 @@ class AccountRepositoryTest {
     }
 
     @Test
-    fun `adding an account to existing install does not seed or overwrite relay settings`() = runBlocking {
+    fun `newly added accounts get seventeen relays without changing existing accounts`() = runBlocking {
         repository.addAccount(account("a", listOf("wss://custom.example")))
         repository.addAccount(account("b"))
         val accounts = repository.accounts.first().associateBy { it.pubkey }
         assertEquals(listOf("wss://custom.example"), accounts.getValue("a").relays)
-        assertTrue(accounts.getValue("b").relays.isEmpty())
+        assertEquals(Tunables.NEW_INSTALL_RELAYS, accounts.getValue("b").relays)
+        assertEquals(17, accounts.getValue("b").effectiveRelays().size)
+    }
+
+    @Test fun `readding existing empty and intentional-empty accounts never reseeds them`() = runBlocking {
+        val old = account("old").copy(relayListConfigured = true)
+        repository.addAccount(old)
+        repository.addAccount(account("old"))
+        assertTrue(repository.accounts.first().single().relays.isEmpty())
+        repository.addAccount(account("another").copy(relayListConfigured = true))
+        assertTrue(repository.accounts.first().first { it.pubkey == "another" }.effectiveRelays().isEmpty())
+    }
+
+    @Test fun `legacy empty account is preserved while a new identity receives defaults`() = runBlocking {
+        val legacy = account("legacy")
+        dataStore.edit { it[stringPreferencesKey("accounts")] = NostrJson.encodeToString(listOf(legacy)) }
+        repository.addAccount(account("new"))
+        val accounts = repository.accounts.first().associateBy { it.pubkey }
+        assertEquals(legacy, accounts.getValue("legacy"))
+        assertEquals(Tunables.DEFAULT_RELAYS, accounts.getValue("legacy").effectiveRelays())
+        assertEquals(Tunables.NEW_INSTALL_RELAYS, accounts.getValue("new").relays)
+        assertTrue(accounts.getValue("new").relayListConfigured)
+    }
+
+    @Test fun `new account seeded list is a stored snapshot not a legacy fallback`() = runBlocking {
+        repository.addAccount(account("a", listOf("wss://keep.example")))
+        repository.addAccount(account("b"))
+        repository.addAccount(account("b", listOf("wss://must-not-replace.example")))
+        assertEquals(Tunables.NEW_INSTALL_RELAYS, repository.accounts.first().first { it.pubkey == "b" }.relays)
     }
 
     @Test
