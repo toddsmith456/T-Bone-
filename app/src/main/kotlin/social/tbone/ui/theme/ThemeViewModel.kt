@@ -8,6 +8,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.youniversal.theme.youniversalHighContrast
+import androidx.compose.ui.graphics.luminance
 import dev.youniversal.theme.YouniversalTheme
 import dev.youniversal.theme.YouniversalThemeState
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,6 +37,7 @@ fun ThemeHost(content: @Composable () -> Unit) {
     val uiTheme by viewModel.uiTheme.collectAsStateWithLifecycle()
     val mode by viewModel.themeMode.collectAsStateWithLifecycle()
     val accentHex by viewModel.accentColor.collectAsStateWithLifecycle()
+    val holiday by viewModel.holidays.config.collectAsStateWithLifecycle()
     val youniversalState = viewModel.youniversalState
     // Observe the persisted font choice at the root too, so explicit BonyType
     // styles used by legacy screens track Youniversal typography app-wide.
@@ -58,7 +61,16 @@ fun ThemeHost(content: @Composable () -> Unit) {
         // MaterialTheme. We also mirror its resolved scheme into BonyColors for
         // backwards-compat with the 200+ places that read BonyColors directly.
         YouniversalTheme(
-            state = youniversalState,
+            backgroundStyle = holiday.style?.let { if (it.dark) dev.youniversal.theme.YouniversalBackgroundStyle.Dark else dev.youniversal.theme.YouniversalBackgroundStyle.Cream } ?: youniversalState.backgroundStyle,
+            dynamicColor = youniversalState.dynamicColor,
+            contrast = youniversalState.contrast,
+            accentSeed = youniversalState.accentSeed,
+            cornerScale = youniversalState.cornerScale,
+            fontScale = youniversalState.fontScale,
+            fontFamily = youniversalState.fontOption.fontFamily,
+            animateTransitions = youniversalState.animateTransitions,
+            enabled = true,
+            styleSystemBars = false,
             fallback = { fallbackContent ->
                 BonyTheme(mode = mode, accent = parseHexColor(accentHex)) {
                     fallbackContent()
@@ -67,15 +79,22 @@ fun ThemeHost(content: @Composable () -> Unit) {
         ) {
             // Bridge: keep BonyColors in sync with the Youniversal scheme so
             // old UI (BonyColors.Bg etc.) matches Youniversal's palette.
-            val scheme = MaterialTheme.colorScheme
-            androidx.compose.runtime.LaunchedEffect(scheme) {
-                BonyColors.applyYouniversal(scheme)
+            val seasonal = holiday.style?.scheme()?.let {
+                if (youniversalState.contrast == dev.youniversal.theme.YouniversalContrast.High)
+                    it.youniversalHighContrast(holiday.style!!.dark) else it
             }
-            content()
+            val scheme = seasonal ?: MaterialTheme.colorScheme
+            dev.youniversal.theme.YouniversalSystemBars(darkIcons = scheme.background.luminance() > .179f)
+            androidx.compose.runtime.SideEffect {
+                if (holiday.style != null) BonyColors.applyHoliday(holiday.style!!, scheme) else BonyColors.applyYouniversal(scheme)
+            }
+            androidx.compose.runtime.CompositionLocalProvider(LocalHolidayStyle provides holiday.style) {
+                MaterialTheme(colorScheme = scheme) { content() }
+            }
         }
     } else {
-        BonyTheme(mode = mode, accent = parseHexColor(accentHex)) {
-            content()
+        androidx.compose.runtime.CompositionLocalProvider(LocalHolidayStyle provides holiday.style) {
+            BonyTheme(mode = mode, accent = parseHexColor(accentHex), holiday = holiday.style) { content() }
         }
     }
 }
@@ -89,6 +108,7 @@ fun AppThemeHost(content: @Composable () -> Unit) = ThemeHost(content)
 class ThemeViewModel @Inject constructor(
     private val appSettings: AppSettings,
     val youniversalState: YouniversalThemeState,
+    val holidays: HolidaySettings,
 ) : ViewModel() {
 
     val themeMode: StateFlow<ThemeMode> = appSettings.themeMode

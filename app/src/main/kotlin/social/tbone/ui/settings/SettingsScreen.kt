@@ -281,6 +281,9 @@ fun SettingsScreen(
             SettingsThemeEngineSection(viewModel, uiTheme, compact = declutterMode, expanded = sectionExpanded("theme_engine"), onToggle = { toggleSection("theme_engine") })
         }
         SettingsSectionAnchor("set_appearance") {
+            SettingsAnchor("christmas_themes") {
+                ChristmasThemeSettings(initiallyExpanded = initialSearch.contains("christmas", ignoreCase = true))
+            }
             SettingsAppearanceSection(viewModel, uiTheme, themeMode, accentColor, youniversalState, onChooseAccent = { showAccentSheet = true }, compact = declutterMode, expanded = sectionExpanded("appearance"), onToggle = { toggleSection("appearance") })
         }
         SettingsSectionAnchor("set_privacy") {

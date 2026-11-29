@@ -87,7 +87,10 @@ private fun EmptyTabLabel(text: String) {
         modifier = Modifier.fillMaxWidth().padding(32.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = text, style = BonyType.meta.copy(color = BonyColors.TextMute))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            social.tbone.ui.theme.HolidayEmptyDecoration()
+            Text(text = text, style = BonyType.meta.copy(color = BonyColors.TextMute))
+        }
     }
 }
 

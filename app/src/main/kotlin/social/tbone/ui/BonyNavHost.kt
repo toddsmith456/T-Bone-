@@ -43,6 +43,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -283,6 +284,7 @@ fun BonyNavHost() {
                             ) { full -> (full * m.slideFraction).toInt() } + fadeOut(tween(m.durationMs))
                         }
                     }
+                Box(Modifier.fillMaxSize()) {
                 NavHost(
                     navController = navController,
                     startDestination = start,
@@ -301,6 +303,7 @@ fun BonyNavHost() {
                         )
                     }
                     composable(ROUTE_FEED) {
+                        social.tbone.ui.settings.ChristmasWelcome(onChoose = { navController.navigate("settings?q=christmas") })
                         FeedScreen(
                             onThreadClick = { eventId -> navController.navigate("thread/$eventId") },
                             onComposeClick = { navController.navigate("compose") },
@@ -780,6 +783,15 @@ fun BonyNavHost() {
                             onQuoteClick = { event -> navController.navigate("compose?quoteToId=${event.id}") },
                         )
                     }
+                }
+                val holidayVm: social.tbone.ui.theme.ThemeViewModel = hiltViewModel()
+                val holidayConfig by holidayVm.holidays.config.collectAsStateWithLifecycle()
+                val currentEntry by navController.currentBackStackEntryAsState()
+                val route = currentEntry?.destination?.route.orEmpty()
+                // Never decorate lock, decoy, onboarding, editors, signer or full-screen media.
+                if (route == ROUTE_FEED || route == ROUTE_SETTINGS || route == ROUTE_PROFILE || route == ROUTE_TOOLBOX || route == ROUTE_NOTIFICATIONS || route == ROUTE_STEAK_LEADERBOARD) {
+                    social.tbone.ui.theme.HolidayHeader(holidayConfig)
+                }
                 }
             }
         }

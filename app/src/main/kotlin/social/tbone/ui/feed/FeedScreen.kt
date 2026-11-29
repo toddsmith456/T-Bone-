@@ -420,6 +420,7 @@ fun FeedScreen(
                             return@Box
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (uiState.error == null) social.tbone.ui.theme.HolidayEmptyDecoration()
                             Text(
                                 text = uiState.error ?: when (currentFeed) {
                                     FeedTab.CLOCK -> "nothing in this window"

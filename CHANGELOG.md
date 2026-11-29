@@ -5,6 +5,22 @@ All notable changes to this fork are documented here. Format follows
 
 ## [Unreleased]
 
+### Christmas themes and snowy launcher icon
+- Five reversible Level 3 seasonal overlays: Evergreen Terminal, Candlelit Christmas,
+  Retro Christmas, Silent Night and Nordic Knit. Works with Classic and Youniversal;
+  preserve regular theme, font and corner preferences, including high-contrast styling.
+- One-time, dismissible welcome on the unlocked real feed. Its action opens Settings
+  at the expanded Christmas theme chooser; normal Settings visits show a collapsed drawer.
+- Distinct header ornaments, gentle motion, optional edge snow (off initially), local
+  empty-state artwork and brief sparkle after a successful steak claim. No effects over
+  note media, the image viewer, PIN/decoy UI or editing/signing screens. Separate motion,
+  snow and celebration controls; stop decorative motion for pause, battery saver or
+  system animation scale zero. No remote assets or theme-generated network requests.
+- Snowy T-Bone launcher option, bundled density/adaptive resources, bitmap previews,
+  startup artwork and safe restoration when leaving Notepad disguise. Icon selection
+  remains independent from Christmas theme selection.
+- Add palette contrast, theme bridge, style round-trip, motion gating and icon regression tests.
+
 ### Steak storage, streaks and navigation follow-up
 - Store verified steak receipts and counts atomically. Guard newer ledger snapshots against
   stale writes; preserve cached evidence when relay events or archive shards are missing.

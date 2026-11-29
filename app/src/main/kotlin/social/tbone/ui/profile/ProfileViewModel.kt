@@ -531,6 +531,7 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             steakRepository.claimSteak(offerEvent)
                 .onSuccess {
+                    social.tbone.ui.theme.HolidayCelebrations.acceptedSteak()
                     _messages.tryEmit("Steak accepted & added to your profile!")
                 }
                 .onFailure { err ->
