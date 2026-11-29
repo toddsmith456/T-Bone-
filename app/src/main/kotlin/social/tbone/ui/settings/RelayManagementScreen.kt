@@ -89,6 +89,8 @@ fun RelayManagementScreen(
     val relayStatuses by viewModel.relayStatuses.collectAsStateWithLifecycle()
     val syncState by viewModel.syncState.collectAsStateWithLifecycle()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val inboxOutboxEnabled by viewModel.inboxOutboxReadsEnabled.collectAsStateWithLifecycle()
+    val outboxStatus by viewModel.outboxReadStatus.collectAsStateWithLifecycle()
     val fediverseBridgesEnabled by viewModel.fediverseBridgeRelaysEnabled.collectAsStateWithLifecycle()
     val followRelayHintsEnabled by viewModel.followRelayHintsForMissingNotes.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -207,6 +209,35 @@ fun RelayManagementScreen(
             }
 
             // ── Missing notes & Fediverse bridges ─────────────────────────
+            item(key = "relay_inbox_outbox_reads") {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                        .appBorder(1.dp, BonyColors.Rule)
+                        .background(BonyColors.Surface).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text("Inbox / outbox discovery", style = MaterialTheme.typography.titleSmall.copy(color = BonyColors.Text))
+                            Text("Experimental · following-feed reads only", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                        }
+                        Switch(checked = inboxOutboxEnabled, onCheckedChange = viewModel::setInboxOutboxReadsEnabled)
+                    }
+                    Text(
+                        "Off by default. While Home is visible, look for existing published relay lists and read followed authors from their advertised outboxes. Your personal relays stay as fallback. No lists are created, published or saved; public posting and private messages are unchanged.",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                    )
+                    Text(
+                        "Connects to additional operators, who can see your IP and the authors queried (or your Tor exit when Tor is enabled). Up to 7 discovered outboxes per Home session; this is not a cap on your personal relays. Missing, paid or restricted outboxes may not respond. Refresh Home to rediscover lists.",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                    )
+                    if (inboxOutboxEnabled) Text(
+                        "${outboxStatus.phase} · ${outboxStatus.publishedLists} lists · ${outboxStatus.selectedRelays} outboxes · ${outboxStatus.coveredAuthors} followed authors",
+                        style = MaterialTheme.typography.bodySmall.copy(color = BonyColors.Text),
+                    )
+                }
+            }
+
             item(key = "relay_missing_notes_bridges") {
                 val personalLower = remember(relayStatuses) {
                     relayStatuses.keys.map { RelayPool.normalize(it).lowercase() }.toSet()

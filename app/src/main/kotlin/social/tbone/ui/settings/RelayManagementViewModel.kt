@@ -53,11 +53,19 @@ data class RelayManagementUi(
 @HiltViewModel
 class RelayManagementViewModel @Inject constructor(
     private val pool: RelayPool,
+    private val followingOutboxReader: social.tbone.nostr.relay.FollowingOutboxReader,
     private val accountRepository: AccountRepository,
     private val relayListFetcher: RelayListFetcher,
     private val appSettings: AppSettings,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
+
+    val inboxOutboxReadsEnabled = appSettings.inboxOutboxReadsEnabled
+    val outboxReadStatus = followingOutboxReader.status
+
+    fun setInboxOutboxReadsEnabled(enabled: Boolean) {
+        viewModelScope.launch { appSettings.setInboxOutboxReadsEnabled(enabled) }
+    }
 
     val fediverseBridgeRelaysEnabled: StateFlow<Boolean> = appSettings.fediverseBridgeRelaysEnabled
     val followRelayHintsForMissingNotes: StateFlow<Boolean> = appSettings.followRelayHintsForMissingNotes

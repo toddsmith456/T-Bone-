@@ -57,7 +57,7 @@ object RelayHintPolicy {
      * Returns null if the URL is malformed, unsafe (private/local IP), wrong
      * scheme, metadata-only, or `.onion` while Tor is off.
      */
-    fun sanitizeHintUrl(raw: String?, torEnabled: Boolean): String? {
+    fun sanitizeHintUrl(raw: String?, torEnabled: Boolean, allowMetadataOnly: Boolean = false): String? {
         if (raw.isNullOrBlank()) return null
         val trimmed = RelayPool.normalize(raw)
         if (trimmed.isEmpty() || trimmed.length > MAX_HINT_URL_LENGTH) return null
@@ -80,7 +80,7 @@ object RelayHintPolicy {
             if ('.' !in host) return null
         }
 
-        if (isMetadataOnlyRelay(trimmed)) return null
+        if (!allowMetadataOnly && isMetadataOnlyRelay(trimmed)) return null
         return LEGACY_RELAY_REDIRECTS[trimmed.lowercase()] ?: trimmed
     }
 
@@ -321,5 +321,18 @@ object RelayHintCache {
 
     fun clear() = synchronized(cache) {
         cache.clear()
+    }
+}
+
+/** Reject DNS answers that turn an untrusted public hostname into a LAN probe. */
+internal class PublicRelayDns(private val delegate: okhttp3.Dns) : okhttp3.Dns {
+    override fun lookup(hostname: String): List<java.net.InetAddress> {
+        val answers = delegate.lookup(hostname)
+        if (answers.isEmpty() || answers.any {
+                it.isAnyLocalAddress || it.isLoopbackAddress || it.isLinkLocalAddress ||
+                    it.isSiteLocalAddress || it.isMulticastAddress ||
+                    RelayHintPolicy.isPrivateOrLocalHost(it.hostAddress.orEmpty())
+            }) throw java.net.UnknownHostException("Non-public discovered relay address rejected")
+        return answers
     }
 }

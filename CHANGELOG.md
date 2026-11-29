@@ -5,6 +5,21 @@ All notable changes to this fork are documented here. Format follows
 
 ## [Unreleased]
 
+### Relay defaults and optional inbox/outbox discovery
+- Fresh-install personal defaults now contain 17 URLs: add Primus, nos.lol, Coinos,
+  Offchain, PurpleRelay, Snort, Satlantis, Wirednet and nostr.mom; omit the Primal,
+  Damus and Wellorder starter endpoints. Existing accounts and legacy fallback stay unchanged.
+- Add an off-by-default Relay settings switch for experimental following-feed outbox
+  reads using only existing, signature-verified kind-10002 lists. Preserve inbox/write
+  markers and latest-event semantics; never create/publish/import lists automatically.
+- Isolate discovery from normal publishing with a dedicated read-only, Tor-aware pool.
+  Scope author filters to their advertised outboxes; retain personal reads as fallback.
+  Clean up on disable, account/feed changes, leaving Home and ViewModel teardown.
+- Remove the unused total-eight-relay constant and dormant misleading outbox code.
+  A separate seven-outbox discovery budget does not limit saved/personal relays.
+- Add default-list, persistence, signed-list validation, read-only wire-protocol,
+  slow-seed EOSE, subscription scoping and connection-cleanup regression coverage.
+
 ### Christmas themes and snowy launcher icon
 - Five reversible Level 3 seasonal overlays: Evergreen Terminal, Candlelit Christmas,
   Retro Christmas, Silent Night and Nordic Knit. Works with Classic and Youniversal;

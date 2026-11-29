@@ -33,10 +33,10 @@ enum class RelayStatus { CONNECTING, CONNECTED, DISCONNECTED }
 class RelayPool(
     private val scope: CoroutineScope,
     private var connectionFactory: (url: String) -> RelayConnection,
-    // Kept last and defaulted: tests construct RelayPool positionally as
-    // (scope, connectionFactory), so a parameter inserted before it breaks them.
+    // Keep optional parameters after (scope, connectionFactory) for existing callers.
     /** Optional sink so a diagnostics screen can report real pool numbers. */
     private val metrics: social.tbone.logging.StartupMetrics? = null,
+    private val readOnly: Boolean = false,
 ) {
     private val connections = ConcurrentHashMap<String, RelayEntry>()
     private val activeSubscriptions = ConcurrentHashMap<String, Subscription>()
@@ -265,6 +265,7 @@ class RelayPool(
 
     /** Broadcasts an event to all connected relays. */
     fun publish(event: social.tbone.nostr.Event) {
+        if (readOnly) return
         val msg = ClientMessage.Publish(event)
         connections.values.forEach { it.connection.send(msg) }
         Timber.d("Published event ${event.id.take(8)}… to ${connections.size} relay(s)")
@@ -273,6 +274,7 @@ class RelayPool(
     /** Publishes an event to a specific set of relays (location channels).
      * Returns the number of currently connected relays that accepted it. */
     fun publishTo(event: social.tbone.nostr.Event, urls: Set<String>): Int {
+        if (readOnly) return 0
         val msg = ClientMessage.Publish(event)
         var sent = 0
         urls.forEach { url ->
@@ -284,7 +286,8 @@ class RelayPool(
 
     /** Sends a message to a specific relay by URL. Returns false if not connected. */
     fun send(relayUrl: String, message: ClientMessage): Boolean =
-        connections[relayUrl]?.connection?.send(message) ?: false
+        if (readOnly && message !is ClientMessage.Req && message !is ClientMessage.Close) false
+        else connections[relayUrl]?.connection?.send(message) ?: false
 
     fun unsubscribe(subscriptionId: String) {
         val sub = activeSubscriptions.remove(subscriptionId) ?: return
