@@ -5,6 +5,37 @@ All notable changes to this fork are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+- **Expand all / compact all for notifications.** A toggle in the middle of
+  the notifications top bar opens every row at once; it starts off, so the
+  list stays compact by default.
+
+### Improved
+- **The bell dot obeys the filters.** An unread reply that is hidden by a
+  muted word (or a block / NSFW rule / disabled notification type) no longer
+  lights the notification dot — the dot now counts only rows the list would
+  actually show.
+- **Reply counts skip hidden replies.** The "N replies" figure on a note card
+  excludes replies your word list hides, so the count matches what the thread
+  will actually reveal; changing the word list re-classifies already-seen
+  replies.
+- **Nevent search works again.** Note/nevent lookup asks every connected relay
+  plus the relay hints embedded in the nevent instead of a single search
+  relay that rarely stores arbitrary notes, waits for all relays to answer,
+  and accepts bech32 tokens pasted inside links (e.g. `njump.me/nevent1…`).
+- **Parent note preview in the reply/quote composer** collapses to two lines
+  before "See more" (was ~4–6), with truncation detected by the real text
+  layout so the button never goes missing.
+
+### Fixed
+- **Links open again when tapped.** External-link launching can no longer
+  hang forever waiting on preferences, direct browser launches fall back to a
+  chooser and finally to a visible error instead of failing silently, and
+  profile bios render through the link-aware text so URLs in an about
+  section are actually tappable.
+- **Plain-heart reactions no longer show as a plus** in notifications: the
+  classic NIP-25 `"+"` like is drawn as ♥ exactly like the feed does.
+
 ## [0.6.4]
 
 ### Added

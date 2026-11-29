@@ -938,6 +938,10 @@ private fun FolderQuoteContextCard(count: Int) {
 private fun ComposeContextCard(event: Event, label: String) {
     val noteId = remember(event.id) { Nip19.hexToNote(event.id) }
     var expanded by remember(event.id) { mutableStateOf(false) }
+    // Truncation is decided by the real text layout, not a character guess:
+    // the old `length > 200 || lines > 4` check hid "See more" whenever a
+    // long single-line paragraph wrapped past the clamp.
+    var truncated by remember(event.id) { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -961,16 +965,20 @@ private fun ComposeContextCard(event: Event, label: String) {
             Text(
                 text = if (expanded) event.content else event.content.take(200),
                 style = BonyType.bodyDim.copy(color = BonyColors.TextDim),
-                maxLines = if (expanded) Int.MAX_VALUE else 4,
+                maxLines = if (expanded) Int.MAX_VALUE else PARENT_PREVIEW_MAX_LINES,
                 overflow = TextOverflow.Ellipsis,
+                onTextLayout = { result -> truncated = result.hasVisualOverflow },
             )
-            if (event.content.length > 200 || event.content.lines().size > 4) {
+            if (expanded || truncated) {
                 Text(if (expanded) "Show less" else "See more", style = BonyType.tag.copy(color = BonyColors.Accent),
                     modifier = Modifier.clickable { expanded = !expanded }.padding(vertical = 4.dp))
             }
         }
     }
 }
+
+/** Collapsed parent-note lines in the reply/quote composer before "See more". */
+private const val PARENT_PREVIEW_MAX_LINES = 2
 
 // ── Poll builder (NIP-88) ────────────────────────────────────────────────────
 

@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -399,12 +398,14 @@ fun ProfileScreen(
 
                     if (!profile?.about.isNullOrBlank()) {
                         Spacer(Modifier.height(10.dp))
-                        SelectionContainer {
-                            Text(
-                                text = profile?.about ?: "",
-                                style = BonyType.body.copy(color = BonyColors.TextDim),
-                            )
-                        }
+                        // NoteBodyText, not plain Text: a bio full of http(s)
+                        // URLs must open them on tap. Plain Text swallowed
+                        // every link tap here, which read as "links never
+                        // open" when a profile was where the user always tried.
+                        social.tbone.ui.feed.NoteBodyText(
+                            content = profile?.about ?: "",
+                            style = BonyType.body.copy(color = BonyColors.TextDim),
+                        )
                     }
 
                     Spacer(Modifier.height(10.dp))

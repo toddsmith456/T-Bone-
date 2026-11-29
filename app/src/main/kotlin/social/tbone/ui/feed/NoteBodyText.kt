@@ -504,10 +504,38 @@ private fun segment(text: String, profiles: Map<String, ProfileContent>): List<B
 private fun abbreviateNpub(hex: String): String =
     Nip19.hexToNpub(hex).let { "${it.take(9)}…${it.takeLast(4)}" }
 
-/** Opens a browser for a url. */
+/**
+ * Opens a browser for a url.
+ *
+ * Never fails silently: a direct ACTION_VIEW first (the normal path), then a
+ * chooser, and finally a toast — a device with no browser handler, or a
+ * handler that vanished between resolution and launch, used to swallow the
+ * exception here and leave the tap doing nothing at all.
+ */
 fun openUrl(context: android.content.Context, url: String) {
-    runCatching {
-        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+    val normalized = when {
+        url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true) -> url
+        "://" in url -> url
+        else -> "https://$url"
+    }
+    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(normalized))
+    if (context !is android.app.Activity) {
+        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    val direct = runCatching { context.startActivity(intent) }.isSuccess
+    if (!direct) {
+        val chooser = android.content.Intent.createChooser(intent, "open link")
+        if (context !is android.app.Activity) {
+            chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val viaChooser = runCatching { context.startActivity(chooser) }.isSuccess
+        if (!viaChooser) {
+            android.widget.Toast.makeText(
+                context,
+                "No app could open this link",
+                android.widget.Toast.LENGTH_SHORT,
+            ).show()
+        }
     }
 }
 

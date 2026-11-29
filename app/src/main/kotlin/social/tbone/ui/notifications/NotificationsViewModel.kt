@@ -19,14 +19,15 @@ import social.tbone.notifications.NotifFilter
 import social.tbone.notifications.NotifGroup
 import social.tbone.notifications.NotifSummary
 import social.tbone.notifications.NotifType
+import social.tbone.notifications.NotificationVisibilityConfig
 import social.tbone.notifications.NotificationsRepository
+import social.tbone.notifications.isNotificationVisible
 import social.tbone.notifications.summarizeNotifications
 import social.tbone.nostr.Event
 import social.tbone.nostr.ProfileContent
 import social.tbone.profile.ProfileRepository
 import social.tbone.reactions.PollsRepository
 import social.tbone.settings.AppSettings
-import social.tbone.settings.ContentFilter
 import javax.inject.Inject
 
 /**
@@ -52,14 +53,6 @@ class NotificationsViewModel @Inject constructor(
     private val _enabledFilters = MutableStateFlow<Set<NotifFilter>>(NotifFilter.entries.toSet())
     val enabledFilters: StateFlow<Set<NotifFilter>> = _enabledFilters.asStateFlow()
 
-    private data class NotificationFilterConfig(
-        val enabled: Set<NotifFilter>,
-        val blocked: Set<String>,
-        val nsfwMode: social.tbone.settings.NsfwMode,
-        val hideWords: Set<social.tbone.settings.FilterWord>,
-        val followed: Set<String> = emptySet(),
-    )
-
     private val filterConfig = combine(
         _enabledFilters,
         muteRepository.effectiveMuted,
@@ -67,32 +60,14 @@ class NotificationsViewModel @Inject constructor(
         appSettings.hideWords,
         accountRepository.activeAccount,
     ) { enabled, blocked, nsfwMode, hideWords, account ->
-        NotificationFilterConfig(
-            enabled = enabled,
-            blocked = blocked,
+        NotificationVisibilityConfig(
+            enabledTypes = enabled,
+            blockedPubkeys = blocked,
             nsfwMode = nsfwMode,
             hideWords = hideWords,
             // A followed author's notification stays visible even when the note
             // references someone you muted.
-            followed = account?.follows?.toSet().orEmpty(),
-        )
-    }
-
-    private fun notificationVisible(
-        item: FlatNotifItem,
-        config: NotificationFilterConfig,
-        referencedEvents: Map<String, Event>,
-    ): Boolean {
-        if (item.type.toFilter()?.let { it in config.enabled } != true) return false
-        if (item.actorPubkey in config.blocked) return false
-        val note = item.note ?: return true
-        return !ContentFilter.shouldHide(
-            note,
-            config.blocked,
-            config.nsfwMode,
-            config.hideWords,
-            referencedEvents,
-            config.followed,
+            followedPubkeys = account?.follows?.toSet().orEmpty(),
         )
     }
 
@@ -100,7 +75,7 @@ class NotificationsViewModel @Inject constructor(
     val items: StateFlow<List<FlatNotifItem>> = combine(
         repository.flat, filterConfig, repository.referencedNotes,
     ) { rows, config, referencedEvents ->
-        rows.filter { notificationVisible(it, config, referencedEvents) }
+        rows.filter { isNotificationVisible(it, config, referencedEvents) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Grouped state (drives filters/summary; kept for parity with Wisp). */
@@ -109,7 +84,7 @@ class NotificationsViewModel @Inject constructor(
     private val recentVisibleItems = combine(
         repository.recentItems, filterConfig, repository.referencedNotes,
     ) { recent, config, referencedEvents ->
-        recent.filter { notificationVisible(it, config, referencedEvents) }
+        recent.filter { isNotificationVisible(it, config, referencedEvents) }
     }
 
     /** Refresh the rolling 24h window even while the app is otherwise quiet. */
@@ -247,16 +222,4 @@ class NotificationsViewModel @Inject constructor(
     fun loadMore() = repository.loadMore()
 
     fun markRead() = repository.markRead()
-
-    private fun NotifType.toFilter(): NotifFilter? = when (this) {
-        NotifType.REPLY -> NotifFilter.REPLIES
-        NotifType.REACTION -> NotifFilter.REACTIONS
-        NotifType.REPOST -> NotifFilter.REPOSTS
-        NotifType.QUOTE -> NotifFilter.REPOSTS
-        NotifType.MENTION -> NotifFilter.MENTIONS
-        NotifType.VOTE -> NotifFilter.VOTES
-        NotifType.ZAP -> NotifFilter.ZAPS
-        NotifType.STEAK -> NotifFilter.STEAKS
-        NotifType.CALENDAR -> NotifFilter.CALENDAR
-    }
 }

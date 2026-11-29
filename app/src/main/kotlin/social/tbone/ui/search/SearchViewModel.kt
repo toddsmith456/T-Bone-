@@ -34,6 +34,50 @@ import javax.inject.Inject
 
 data class ProfileMatch(val pubkey: String, val profile: ProfileContent?)
 
+/** A parsed note/nevent search reference. [hexId] is null when the bech32 is invalid. */
+internal data class EventQuery(
+    val hexId: String?,
+    val relayHints: List<String>,
+    val display: String,
+)
+
+private val HEX_64 = Regex("""[0-9a-f]{64}""")
+private val EVENT_TOKEN = Regex("""(note1|nevent1)[0-9a-z]+""")
+
+/**
+ * Pulls a note/nevent reference out of the search box.
+ *
+ * Accepts a bare `note1…`/`nevent1…`, a raw 64-char hex id, a `nostr:` URI,
+ * and — what pasting actually produces — a bech32 token embedded in a link
+ * such as `https://njump.me/nevent1…`. Queries that start with `#` or that
+ * are profile searches are never treated as event references.
+ */
+internal fun extractEventQuery(rawQuery: String): EventQuery? {
+    val trimmed = rawQuery.trim()
+    if (trimmed.isEmpty()) return null
+    val q = when {
+        trimmed.startsWith("nostr:", ignoreCase = true) ->
+            trimmed.substring(6).trim()
+        else -> trimmed
+    }
+    val lowered = q.lowercase()
+    if (lowered.matches(HEX_64)) return EventQuery(lowered, emptyList(), q)
+    if (q.startsWith("#")) return null
+    val token = when {
+        lowered.startsWith("note1") || lowered.startsWith("nevent1") -> lowered
+        // A pasted link/URI: hunt for the embedded bech32 token.
+        trimmed.contains("://", ignoreCase = true) ->
+            EVENT_TOKEN.find(lowered)?.value ?: return null
+        else -> return null
+    }
+    return if (token.startsWith("nevent1")) {
+        val ref = Nip19.neventToReference(token)
+        EventQuery(ref?.idHex, ref?.relayHints.orEmpty(), q)
+    } else {
+        EventQuery(Nip19.noteToHex(token), emptyList(), q)
+    }
+}
+
 sealed interface SearchUiState {
     data object Idle : SearchUiState
     data class EventInput(
@@ -72,6 +116,9 @@ class SearchViewModel @Inject constructor(
     private var eventLookupJob: Job? = null
     private var profileLookupJob: Job? = null
 
+    /** Hint relays leased for the current session; released in [onCleared]. */
+    private val acquiredHintRelays = mutableListOf<String>()
+
     init {
         viewModelScope.launch {
             _query.debounce(300).collectLatest { q -> processQuery(q.trim()) }
@@ -90,26 +137,28 @@ class SearchViewModel @Inject constructor(
             return
         }
 
-        // Accept bare note/nevent references, nostr: URIs, and raw 32-byte hex IDs.
-        val clean = q.trim().removePrefix("nostr:").removePrefix("NOSTR:").trim()
-        val normalized = clean.lowercase()
-        val looksLikeEvent = normalized.startsWith("note1") || normalized.startsWith("nevent1") ||
-            normalized.matches(Regex("[0-9a-f]{64}"))
-        if (looksLikeEvent) {
-            val eventId = when {
-                normalized.matches(Regex("[0-9a-f]{64}")) -> normalized
-                normalized.startsWith("nevent1") -> Nip19.neventToHex(normalized)
-                else -> Nip19.noteToHex(normalized)
-            }
-            if (eventId == null) {
+        // Bare note/nevent references, nostr: URIs, raw 32-byte hex IDs, and
+        // bech32 tokens pasted inside links (njump.me/nevent1…, …).
+        val eventQuery = extractEventQuery(q)
+        if (eventQuery != null) {
+            val hexId = eventQuery.hexId
+            if (hexId == null) {
                 _uiState.update {
-                    SearchUiState.EventInput(clean, event = null, loading = false, error = "That note/nevent reference is invalid.")
+                    SearchUiState.EventInput(
+                        eventQuery.display,
+                        event = null,
+                        loading = false,
+                        error = "That note/nevent reference is invalid.",
+                    )
                 }
             } else {
-                resolveEvent(eventId)
+                resolveEvent(hexId, eventQuery.relayHints)
             }
             return
         }
+
+        val clean = q.trim().removePrefix("nostr:").removePrefix("NOSTR:").trim()
+        val normalized = clean.lowercase()
 
         when {
             (normalized.startsWith("npub1") || normalized.startsWith("nprofile1")) && normalized.length > 20 -> {
@@ -139,7 +188,17 @@ class SearchViewModel @Inject constructor(
         }
     }
 
-    private fun resolveEvent(eventId: String) {
+    /**
+     * Resolves an event id from the local caches first, then from the relays.
+     *
+     * The lookup asks EVERY connected relay — plus any relay hints embedded
+     * in the pasted nevent — and accepts the note from whichever answers.
+     * Scoping this to `relay.nostr.band` alone (what a past release did) made
+     * nevent search stop working: that relay does not store arbitrary notes,
+     * so most lookups timed out or came back empty even though the user's own
+     * relays had the event.
+     */
+    private fun resolveEvent(eventId: String, relayHints: List<String> = emptyList()) {
         _uiState.update { SearchUiState.EventInput(eventId = eventId, loading = true) }
         eventLookupJob = viewModelScope.launch {
             val local = runCatching { eventRepository.getById(eventId) }.getOrNull()
@@ -150,30 +209,55 @@ class SearchViewModel @Inject constructor(
             }
 
             ensureSearchRelay()
+            // Bring hint relays into the pool so the REQ reaches them too;
+            // released again in onCleared alongside the search relay.
+            relayHints
+                .map { RelayPool.normalize(it) }
+                .filter { RelayPool.isValidRelayUrl(it) && it !in acquiredHintRelays }
+                .forEach { hint ->
+                    pool.acquireRelay(hint)
+                    acquiredHintRelays += hint
+                }
+            // Snapshot of every relay the REQ goes out on; the lookup is done
+            // when they have ALL answered EOSE (or the event shows up).
+            val expectedRelays = pool.relayUrls()
             val subId = pool.subscribeTo(
                 listOf(Filter(ids = listOf(eventId), limit = 1)),
                 label = "search-event",
-                relays = setOf(Tunables.SEARCH_RELAY),
+                relays = null,
             )
             try {
+                var found: Event? = null
+                val eoseRelays = HashSet<String>()
                 val terminal = withTimeoutOrNull(Tunables.SEARCH_EOSE_TIMEOUT_MS) {
                     pool.messages.first { (relayUrl, message) ->
-                        relayUrl == Tunables.SEARCH_RELAY && when (message) {
-                            is RelayMessage.EventMessage -> message.subscriptionId == subId &&
-                                message.event.id.equals(eventId, ignoreCase = true) && message.event.verify()
-                            is RelayMessage.EndOfStoredEvents -> message.subscriptionId == subId
+                        when {
+                            message is RelayMessage.EventMessage &&
+                                message.subscriptionId == subId &&
+                                message.event.id.equals(eventId, ignoreCase = true) &&
+                                message.event.verify() -> {
+                                found = message.event
+                                true
+                            }
+                            message is RelayMessage.EndOfStoredEvents &&
+                                message.subscriptionId == subId -> {
+                                eoseRelays += RelayPool.normalize(relayUrl)
+                                // Keep waiting: another relay may still hold
+                                // the note even after the first EOSE lands.
+                                eoseRelays.containsAll(expectedRelays)
+                            }
                             else -> false
                         }
                     }
                 }
-                val message = terminal?.message
-                when (message) {
-                    is RelayMessage.EventMessage ->
-                        _uiState.update { SearchUiState.EventInput(eventId, event = message.event, loading = false) }
-                    is RelayMessage.EndOfStoredEvents ->
-                        _uiState.update { SearchUiState.EventInput(eventId, loading = false, error = "No matching event was returned by the search relay.") }
-                    else ->
+                val event = found
+                when {
+                    event != null ->
+                        _uiState.update { SearchUiState.EventInput(eventId, event = event, loading = false) }
+                    terminal == null ->
                         _uiState.update { SearchUiState.EventInput(eventId, loading = false, error = "Timed out while searching for this event.") }
+                    else ->
+                        _uiState.update { SearchUiState.EventInput(eventId, loading = false, error = "No matching event was returned by the relays.") }
                 }
             } finally {
                 pool.unsubscribe(subId)
@@ -349,6 +433,8 @@ class SearchViewModel @Inject constructor(
             pool.releaseRelay(Tunables.SEARCH_RELAY)
             searchRelayAdded = false
         }
+        acquiredHintRelays.forEach { pool.releaseRelay(it) }
+        acquiredHintRelays.clear()
     }
 
     private companion object {
