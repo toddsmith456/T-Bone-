@@ -398,6 +398,21 @@ object SettingsCatalog {
             "hide,block,word,words,filter,remove",
         ),
         e(
+            "filters.spam_signals", SettingsGroup.CONTENT_FILTERS, "cf_spam_signals", "spam_signals",
+            "spam signals", "opt-in checks for lookalike letters and messages copied across accounts",
+            "spam,bot,lookalike,homoglyph,cyrillic,greek,template,copy,paste,multi account,fake",
+        ),
+        e(
+            "filters.spam_lookalike", SettingsGroup.CONTENT_FILTERS, "cf_spam_signals", "spam_lookalike",
+            "lookalike characters", "hide notes mixing alphabets inside a single word",
+            "spam,lookalike,homoglyph,cyrillic,greek,disguise,scam",
+        ),
+        e(
+            "filters.spam_template", SettingsGroup.CONTENT_FILTERS, "cf_spam_signals", "spam_template",
+            "same message from many accounts", "hide identical posts sent by several accounts",
+            "spam,template,duplicate,copy,same,message,many accounts,key farm",
+        ),
+        e(
             "filters.word_match_mode", SettingsGroup.CONTENT_FILTERS, "cf_bleep_words", "word_match_mode",
             "exact word or anywhere", "whether a filter word matches on its own or inside other words",
             "exact,anywhere,whole,substring,match,mode",

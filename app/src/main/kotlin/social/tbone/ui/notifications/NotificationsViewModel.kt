@@ -28,6 +28,7 @@ import social.tbone.nostr.ProfileContent
 import social.tbone.profile.ProfileRepository
 import social.tbone.reactions.PollsRepository
 import social.tbone.settings.AppSettings
+import social.tbone.spam.TemplateLedger
 import javax.inject.Inject
 
 /**
@@ -53,21 +54,37 @@ class NotificationsViewModel @Inject constructor(
     private val _enabledFilters = MutableStateFlow<Set<NotifFilter>>(NotifFilter.entries.toSet())
     val enabledFilters: StateFlow<Set<NotifFilter>> = _enabledFilters.asStateFlow()
 
+    /**
+     * Spam-signal toggles + the template ledger's version: when either flips
+     * (or a template crosses the multi-account threshold), every visibility
+     * decision below re-runs so the list and the bell dot stay in step.
+     */
+    private val spamSignals = combine(
+        appSettings.lookalikeFilterOn,
+        appSettings.templateFilterOn,
+        TemplateLedger.version,
+    ) { lookalike, template, _ -> lookalike to template }
+
     private val filterConfig = combine(
         _enabledFilters,
         muteRepository.effectiveMuted,
         appSettings.nsfwMode,
         appSettings.hideWords,
-        accountRepository.activeAccount,
-    ) { enabled, blocked, nsfwMode, hideWords, account ->
+        combine(accountRepository.activeAccount, spamSignals) { account, spam -> account to spam },
+    ) { enabled, blocked, nsfwMode, hideWords, accountAndSpam ->
+        val (account, spam) = accountAndSpam
         NotificationVisibilityConfig(
             enabledTypes = enabled,
             blockedPubkeys = blocked,
             nsfwMode = nsfwMode,
             hideWords = hideWords,
             // A followed author's notification stays visible even when the note
-            // references someone you muted.
+            // references someone you muted; follows and self are also exempt
+            // from the spam signals.
             followedPubkeys = account?.follows?.toSet().orEmpty(),
+            ownPubkey = account?.pubkey,
+            lookalikeFilterOn = spam.first,
+            templateFilterOn = spam.second,
         )
     }
 

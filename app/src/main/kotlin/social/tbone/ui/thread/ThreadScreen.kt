@@ -39,9 +39,11 @@ import social.tbone.nostr.Event
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import dev.youniversal.theme.YouniversalTheme
+import social.tbone.settings.uiLabel
 import social.tbone.ui.feed.ObservedNoteCard
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.theme.BonyType
+import social.tbone.ui.theme.appBorder
 import kotlinx.coroutines.flow.first
 
 /**
@@ -178,8 +180,8 @@ fun ThreadScreen(
                         key = { item -> item.key },
                         contentType = { item -> item::class.simpleName ?: "item" },
                     ) { item ->
-                        // Every branch is rendered expanded, so Note is the only
-                        // item kind the tree produces here.
+                        // The tree only emits Note rows; spam-flagged replies
+                        // are appended as revealable CollapsedFlagged rows.
                         if (item is ThreadItem.Note) {
                             ThreadRow(
                                 item = item,
@@ -191,6 +193,11 @@ fun ThreadScreen(
                                 onHashtagClick = onHashtagClick,
                                 onReplyClick = onReplyClick,
                                 onQuoteClick = onQuoteClick,
+                            )
+                        } else if (item is ThreadItem.CollapsedFlagged) {
+                            CollapsedFlaggedRow(
+                                item = item,
+                                onReveal = { viewModel.revealFlagged(item.event.id) },
                             )
                         }
                     }
@@ -269,6 +276,45 @@ private fun ThreadRow(
         )
 
         // The whole thread is always shown expanded — no fold toggles.
+    }
+}
+
+/**
+ * A spam-flagged reply sunk to the bottom of the thread: never deleted,
+ * just collapsed behind an explicit "show". The reason line says which
+ * signal caught it (lookalike letters / same message from many accounts).
+ */
+@Composable
+private fun CollapsedFlaggedRow(
+    item: ThreadItem.CollapsedFlagged,
+    onReveal: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 4.dp)
+            .appBorder(1.dp, BonyColors.Rule)
+            .background(BonyColors.Bg)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "hidden reply · ${item.reason.uiLabel()}",
+                style = BonyType.meta.copy(color = BonyColors.TextMute),
+            )
+            Text(
+                text = "@${item.event.pubkey.take(8)}…",
+                style = BonyType.meta.copy(color = BonyColors.TextMute),
+            )
+        }
+        Text(
+            text = "show",
+            style = BonyType.tag.copy(color = BonyColors.Accent),
+            modifier = Modifier
+                .clickable { onReveal() }
+                .padding(start = 12.dp),
+        )
     }
 }
 

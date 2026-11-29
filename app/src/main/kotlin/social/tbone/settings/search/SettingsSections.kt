@@ -44,6 +44,7 @@ object SettingsSections {
         Def("cf_ai_scanner", SettingsGroup.CONTENT_FILTERS, "Offline AI media scanner", "ai scanner model offline nsfw sensitivity scan"),
         Def("cf_bleep_words", SettingsGroup.CONTENT_FILTERS, "Bleep words", "bleep swear censor asterisk words"),
         Def("cf_hide_words", SettingsGroup.CONTENT_FILTERS, "Hide words", "hide block words filter"),
+        Def("cf_spam_signals", SettingsGroup.CONTENT_FILTERS, "Spam signals", "spam bot lookalike homoglyph template same message multiple accounts"),
         Def("cf_parental_pin", SettingsGroup.CONTENT_FILTERS, "Parental pin", "pin lock parental child"),
         // Screen time.
         Def("st_all", SettingsGroup.SCREEN_TIME, "Screen time", "limit allowance hours minutes"),

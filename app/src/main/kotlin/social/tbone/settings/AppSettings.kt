@@ -111,6 +111,10 @@ class AppSettings @Inject constructor(
         private val NSFW_MODE = stringPreferencesKey("nsfw_mode")
         private val BLEEP_WORDS = stringSetPreferencesKey("bleep_words")
         private val HIDE_WORDS = stringSetPreferencesKey("hide_words")
+        // Automatic spam signals (both default OFF): mixed-script lookalike
+        // letters and the same message posted by many accounts.
+        private val LOOKALIKE_FILTER_ON = booleanPreferencesKey("lookalike_filter_on")
+        private val TEMPLATE_FILTER_ON = booleanPreferencesKey("template_filter_on")
         // Offline AI NSFW media scanner (optional installable add-on models)
         private val AI_NSFW_MODE = stringPreferencesKey("ai_nsfw_mode")
         private val AI_SENSITIVITY = stringPreferencesKey("ai_sensitivity")
@@ -444,6 +448,14 @@ class AppSettings @Inject constructor(
     private val _nsfwMode = MutableStateFlow(NsfwMode.OFF)
     val nsfwMode = _nsfwMode.asStateFlow()
 
+    /** Mixed-script lookalike-letter spam check (Settings → Content filters, default OFF). */
+    private val _lookalikeFilterOn = MutableStateFlow(false)
+    val lookalikeFilterOn = _lookalikeFilterOn.asStateFlow()
+
+    /** Same-message-from-many-accounts spam check (Settings → Content filters, default OFF). */
+    private val _templateFilterOn = MutableStateFlow(false)
+    val templateFilterOn = _templateFilterOn.asStateFlow()
+
     /** Offline on-device AI NSFW scanner configuration (default OFF until user installs add-on). */
     private val _aiNsfwMode = MutableStateFlow(NsfwMode.OFF)
     val aiNsfwMode = _aiNsfwMode.asStateFlow()
@@ -649,6 +661,8 @@ class AppSettings @Inject constructor(
                 } ?: if (prefs[HIDE_NSFW] == true) NsfwMode.HIDE else NsfwMode.OFF
                 _bleepWords.value = (prefs[BLEEP_WORDS] ?: emptySet()).map(::decodeFilterWord).toSet()
                 _hideWords.value = (prefs[HIDE_WORDS] ?: emptySet()).map(::decodeFilterWord).toSet()
+                _lookalikeFilterOn.value = prefs[LOOKALIKE_FILTER_ON] ?: false
+                _templateFilterOn.value = prefs[TEMPLATE_FILTER_ON] ?: false
                 _followersEnabled.value = prefs[FOLLOWERS_ENABLED] ?: false
                 _followersDisclaimerShown.value = prefs[FOLLOWERS_DISCLAIMER_SHOWN] ?: false
                 _notepadFrontEnabled.value = prefs[NOTEPAD_FRONT_ENABLED] ?: false
@@ -1123,6 +1137,16 @@ class AppSettings @Inject constructor(
     suspend fun setNsfwMode(mode: NsfwMode) {
         _nsfwMode.value = mode
         dataStore.edit { it[NSFW_MODE] = mode.name }
+    }
+
+    suspend fun setLookalikeFilterOn(enabled: Boolean) {
+        _lookalikeFilterOn.value = enabled
+        dataStore.edit { it[LOOKALIKE_FILTER_ON] = enabled }
+    }
+
+    suspend fun setTemplateFilterOn(enabled: Boolean) {
+        _templateFilterOn.value = enabled
+        dataStore.edit { it[TEMPLATE_FILTER_ON] = enabled }
     }
 
     suspend fun setAiNsfwMode(mode: NsfwMode) {

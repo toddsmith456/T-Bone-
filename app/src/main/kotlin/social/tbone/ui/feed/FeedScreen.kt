@@ -75,6 +75,7 @@ import kotlinx.coroutines.flow.map
 import social.tbone.nostr.Event
 import social.tbone.nostr.ProfileContent
 import social.tbone.settings.HideReason
+import social.tbone.settings.uiLabel
 import social.tbone.nostr.relay.RelayStatus
 import social.tbone.ui.components.AccountSwitcherSheet
 import social.tbone.ui.components.BonyBottomBar
@@ -1327,12 +1328,7 @@ private fun HiddenGroupRow(
                 // "blocked author" alone was misleading: it also covered notes by
                 // people you had NOT blocked, whose post merely referenced a blocked
                 // account — which is what made a followed author look blocked.
-                val reason = when (val r = entry.reason) {
-                    is HideReason.BlockedAuthor ->
-                        if (r.direct) "you muted this author" else "references an author you muted"
-                    is HideReason.HideWord -> "hide word '${r.word}'"
-                    HideReason.ContentWarning -> "content warning (hide mode)"
-                }
+                val reason = entry.reason.uiLabel()
                 Text(
                     text = "hidden · $author · $reason",
                     style = BonyType.metaDim.copy(color = BonyColors.TextMute),

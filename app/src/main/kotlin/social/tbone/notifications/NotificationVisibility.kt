@@ -19,6 +19,12 @@ internal data class NotificationVisibilityConfig(
     val nsfwMode: NsfwMode,
     val hideWords: Set<FilterWord>,
     val followedPubkeys: Set<String> = emptySet(),
+    /** The signed-in user — exempt from the spam signals. */
+    val ownPubkey: String? = null,
+    /** Opt-in mixed-script lookalike spam check. */
+    val lookalikeFilterOn: Boolean = false,
+    /** Opt-in multi-account template spam check. */
+    val templateFilterOn: Boolean = false,
 )
 
 /** Which filter category a row belongs to (quotes fold into reposts). */
@@ -56,6 +62,9 @@ internal fun isNotificationVisible(
         config.hideWords,
         referencedEvents,
         config.followedPubkeys,
+        config.lookalikeFilterOn,
+        config.templateFilterOn,
+        config.ownPubkey,
     )
 }
 

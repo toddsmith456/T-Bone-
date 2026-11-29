@@ -165,6 +165,9 @@ fun NoteCard(
         contentFilter.hideWords,
         referencedNotes,
         contentFilter.followedPubkeys,
+        contentFilter.lookalikeFilterOn,
+        contentFilter.templateFilterOn,
+        contentFilter.ownPubkey,
     ) {
         ContentFilter.shouldHide(
             event,
@@ -174,8 +177,12 @@ fun NoteCard(
             referencedNotes,
             // A block on someone else must not blank a followed author's note
             // here either — this pass runs after the view model already decided
-            // the note is visible, so omitting it left an empty gap.
+            // the note is visible, so omitting it left an empty gap. Follows and
+            // self are also exempt from the spam signals.
             contentFilter.followedPubkeys,
+            contentFilter.lookalikeFilterOn,
+            contentFilter.templateFilterOn,
+            contentFilter.ownPubkey,
         )
     }
     if (hidden) return
@@ -745,6 +752,9 @@ fun QuotedNoteCard(
             contentFilter.hideWords,
             quotedEvents,
             contentFilter.followedPubkeys,
+            contentFilter.lookalikeFilterOn,
+            contentFilter.templateFilterOn,
+            contentFilter.ownPubkey,
         )
     ) {
         Text(

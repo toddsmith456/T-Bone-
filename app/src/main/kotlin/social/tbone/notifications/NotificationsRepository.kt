@@ -40,6 +40,7 @@ import social.tbone.nostr.relay.RelayPool
 import social.tbone.nostr.replyEventId
 import social.tbone.profile.ProfileRepository
 import social.tbone.settings.AppSettings
+import social.tbone.spam.TemplateLedger
 import social.tbone.ui.feed.QuoteLookupSession
 import timber.log.Timber
 import java.util.concurrent.ConcurrentHashMap
@@ -180,17 +181,30 @@ class NotificationsRepository @Inject constructor(
     fun retryReferencedNote(id: String) = refLookup.retryId(id)
 
     /**
+     * Spam-signal toggles + the template ledger's version, so a toggle flip
+     * or a new multi-account template re-runs the dot's gate (the list uses
+     * the same inputs through the view model's config).
+     */
+    private val spamSignals: Flow<Pair<Boolean, Boolean>> = combine(
+        appSettings.lookalikeFilterOn,
+        appSettings.templateFilterOn,
+        TemplateLedger.version,
+    ) { lookalike, template, _ -> lookalike to template }
+
+    /**
      * Filter inputs for [hasUnread], mirrored from the view model's list
-     * gate: type filters, blocks, NSFW mode, hidden words and the follow
-     * set (a followed author's notification is never hidden by reference).
+     * gate: type filters, blocks, NSFW mode, hidden words, the follow set
+     * (a followed author's notification is never hidden by reference) and
+     * the opt-in spam signals (which exempt follows and self).
      */
     private val visibilityConfig: Flow<NotificationVisibilityConfig> = combine(
         appSettings.notificationEnabledTypes,
         muteRepository.effectiveMuted,
         appSettings.nsfwMode,
         appSettings.hideWords,
-        accountRepository.activeAccount,
-    ) { names, blocked, nsfwMode, hideWords, account ->
+        combine(accountRepository.activeAccount, spamSignals) { account, spam -> account to spam },
+    ) { names, blocked, nsfwMode, hideWords, accountAndSpam ->
+        val (account, spam) = accountAndSpam
         NotificationVisibilityConfig(
             enabledTypes = names.mapNotNull { NotifFilter.fromName(it) }.toSet()
                 // An unknown name (a filter from a newer build) must not
@@ -201,6 +215,9 @@ class NotificationsRepository @Inject constructor(
             nsfwMode = nsfwMode,
             hideWords = hideWords,
             followedPubkeys = account?.follows?.toSet().orEmpty(),
+            ownPubkey = account?.pubkey,
+            lookalikeFilterOn = spam.first,
+            templateFilterOn = spam.second,
         )
     }
 

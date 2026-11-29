@@ -31,6 +31,7 @@ import social.tbone.settings.AppSettings
 import social.tbone.settings.ContentFilter
 import social.tbone.settings.FilterWord
 import social.tbone.settings.NsfwMode
+import social.tbone.spam.TemplateLedger
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -146,16 +147,31 @@ class RepliesRepository @Inject constructor(
         }
         // Filter changes re-classify the replies we have already seen, so the
         // displayed count shrinks (or grows back) without waiting for new
-        // replies to arrive.
+        // replies to arrive. The spam toggles, the template ledger's version
+        // (a message crossing the multi-account threshold) and the follow set
+        // (spam-signal exemption) all change what counts as hidden too.
         scope.launch {
             combine(
+                combine(
+                    appSettings.lookalikeFilterOn,
+                    appSettings.templateFilterOn,
+                    TemplateLedger.version,
+                ) { lookalike, template, _ -> lookalike to template },
                 muteRepository.effectiveMuted,
                 appSettings.nsfwMode,
                 appSettings.hideWords,
-            ) { blocked, nsfwMode, hideWords -> Triple(blocked, nsfwMode, hideWords) }
+                accountRepository.activeAccount
+                    .map { it?.follows?.toSet().orEmpty() }
+                    .distinctUntilChanged(),
+            ) { spam, blocked, nsfwMode, hideWords, follows ->
+                ReclassifyInput(spam.first, spam.second, blocked, nsfwMode, hideWords, follows)
+            }
                 .distinctUntilChanged()
-                .collect { (blocked, nsfwMode, hideWords) ->
-                    reclassifyHidden(blocked, nsfwMode, hideWords)
+                .collect { input ->
+                    reclassifyHidden(
+                        input.blocked, input.nsfwMode, input.hideWords,
+                        input.lookalike, input.template, input.follows,
+                    )
                 }
         }
         // Live collector: count replies as they stream from any subscription.
@@ -303,10 +319,15 @@ class RepliesRepository @Inject constructor(
         val blocked = muteRepository.effectiveMuted.value
         val nsfwMode = appSettings.nsfwMode.value
         val hideWords = appSettings.hideWords.value
-        if (blocked.isEmpty() && hideWords.isEmpty() && nsfwMode != NsfwMode.HIDE) return false
+        val lookalike = appSettings.lookalikeFilterOn.value
+        val template = appSettings.templateFilterOn.value
+        if (
+            blocked.isEmpty() && hideWords.isEmpty() && nsfwMode != NsfwMode.HIDE &&
+            !lookalike && !template
+        ) return false
         // No referenced-events map here: direct rules (muted words, blocked
-        // author, NSFW hide) plus the reply's own p-tags cover the cases that
-        // reach the feed's "N replies" row.
+        // author, NSFW hide, spam signals) plus the reply's own p-tags cover
+        // the cases that reach the feed's "N replies" row.
         return ContentFilter.hideReason(
             reply,
             blocked,
@@ -314,6 +335,9 @@ class RepliesRepository @Inject constructor(
             hideWords,
             referencedEvents = emptyMap(),
             followedPubkeys = followedPubkeys,
+            lookalikeFilterOn = lookalike,
+            templateFilterOn = template,
+            ownPubkey = activePubkey,
         ) != null
     }
 
@@ -340,8 +364,14 @@ class RepliesRepository @Inject constructor(
         blocked: Set<String>,
         nsfwMode: NsfwMode,
         hideWords: Set<FilterWord>,
+        lookalikeFilterOn: Boolean = false,
+        templateFilterOn: Boolean = false,
+        follows: Set<String> = followedPubkeys,
     ) {
-        if (blocked.isEmpty() && hideWords.isEmpty() && nsfwMode != NsfwMode.HIDE) {
+        if (
+            blocked.isEmpty() && hideWords.isEmpty() && nsfwMode != NsfwMode.HIDE &&
+            !lookalikeFilterOn && !templateFilterOn
+        ) {
             // No filter can hide anything: every count is exactly zero.
             synchronized(hiddenLock) {
                 hiddenReplyCounts.clear()
@@ -360,7 +390,10 @@ class RepliesRepository @Inject constructor(
                 nsfwMode,
                 hideWords,
                 referencedEvents = emptyMap(),
-                followedPubkeys = followedPubkeys,
+                followedPubkeys = follows,
+                lookalikeFilterOn = lookalikeFilterOn,
+                templateFilterOn = templateFilterOn,
+                ownPubkey = activePubkey,
             ) != null
             if (hidden) fresh[parentId] = (fresh[parentId] ?: 0) + 1
         }
@@ -378,3 +411,13 @@ class RepliesRepository @Inject constructor(
         }
     }
 }
+
+/** One emission of the re-classification combine (bundled for distinctUntilChanged). */
+private data class ReclassifyInput(
+    val lookalike: Boolean,
+    val template: Boolean,
+    val blocked: Set<String>,
+    val nsfwMode: NsfwMode,
+    val hideWords: Set<FilterWord>,
+    val follows: Set<String>,
+)

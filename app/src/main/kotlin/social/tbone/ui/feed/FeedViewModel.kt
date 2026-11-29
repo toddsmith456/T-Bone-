@@ -46,6 +46,7 @@ import social.tbone.settings.ContentFilter
 import social.tbone.settings.FilterWord
 import social.tbone.settings.HideReason
 import social.tbone.settings.NsfwMode
+import social.tbone.spam.TemplateLedger
 import social.tbone.Tunables
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.add
@@ -451,6 +452,12 @@ class FeedViewModel @Inject constructor(
         val hideWords: Set<FilterWord>,
         val followed: Set<String>,
         val quotedRef: Map<String, Event>,
+        // Spam-signal inputs: toggles, ledger version (a template crossing
+        // the multi-account threshold), and the signed-in pubkey.
+        val lookalikeOn: Boolean = false,
+        val templateOn: Boolean = false,
+        val templateVersion: Int = 0,
+        val ownPubkey: String? = null,
     )
     private val filterCacheLock = Any()
     private var filterEpoch: FilterCacheEpoch? = null
@@ -553,13 +560,23 @@ class FeedViewModel @Inject constructor(
 
         // Re-filter the retained raw feed whenever any content rule changes.
         // This ensures hide-word/NSFW edits take effect without a reload and
-        // allows notes to reappear if a rule is later removed.
+        // allows notes to reappear if a rule is later removed. The spam
+        // toggles, the template ledger's version (a message newly flagged)
+        // and the follow set (spam-signal exemption) are content rules too.
         viewModelScope.launch {
             combine(
                 muteRepository.effectiveMuted,
                 appSettings.nsfwMode,
                 appSettings.hideWords,
-            ) { _, _, _ -> Unit }.collect {
+                combine(
+                    appSettings.lookalikeFilterOn,
+                    appSettings.templateFilterOn,
+                    TemplateLedger.version,
+                ) { lookalike, template, _ -> lookalike to template },
+                accountRepository.activeAccount
+                    .map { it?.follows?.toSet().orEmpty() }
+                    .distinctUntilChanged(),
+            ) { _, _, _, _, _ -> Unit }.collect {
                 val snapshot = synchronized(feedEvents) { feedEvents.take(feedEventLimit()) }
                 _uiState.update { state -> state.withContentFilter(applyContentFilter(snapshot)) }
             }
@@ -1219,7 +1236,12 @@ class FeedViewModel @Inject constructor(
         val hideWords = appSettings.hideWords.value
         val followed = followedPubkeys
         val currentQuoted = quotedEvents.value
-        val filtersActive = blocked.isNotEmpty() || nsfwMode == NsfwMode.HIDE || hideWords.isNotEmpty()
+        val lookalikeOn = appSettings.lookalikeFilterOn.value
+        val templateOn = appSettings.templateFilterOn.value
+        val templateVersion = TemplateLedger.version.value
+        val ownPubkey = currentAccount()?.pubkey
+        val filtersActive = blocked.isNotEmpty() || nsfwMode == NsfwMode.HIDE ||
+            hideWords.isNotEmpty() || lookalikeOn || templateOn
         // Only build the context map when blocked-author reference inheritance is actually active.
         val contextEvents = if (blocked.isNotEmpty()) {
             synchronized(feedEvents) { feedEvents.associateBy { it.id } } + currentQuoted
@@ -1227,7 +1249,10 @@ class FeedViewModel @Inject constructor(
             emptyMap()
         }
 
-        val epoch = FilterCacheEpoch(blocked, nsfwMode, hideWords, followed, currentQuoted)
+        val epoch = FilterCacheEpoch(
+            blocked, nsfwMode, hideWords, followed, currentQuoted,
+            lookalikeOn, templateOn, templateVersion, ownPubkey,
+        )
         synchronized(filterCacheLock) {
             if (filterEpoch != epoch || cachedHideReasons.size > 2_000) {
                 cachedHideReasons.clear()
@@ -1254,6 +1279,7 @@ class FeedViewModel @Inject constructor(
             }
             val computed = ContentFilter.hideReason(
                 event, blocked, nsfwMode, hideWords, contextEvents, followed,
+                lookalikeOn, templateOn, ownPubkey,
             )
             if (canCache) {
                 synchronized(filterCacheLock) {

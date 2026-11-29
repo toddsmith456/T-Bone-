@@ -89,6 +89,8 @@ fun ContentFiltersScreen(
     val nsfwMode by viewModel.nsfwMode.collectAsStateWithLifecycle()
     val bleepWords by viewModel.bleepWords.collectAsStateWithLifecycle()
     val hideWords by viewModel.hideWords.collectAsStateWithLifecycle()
+    val lookalikeOn by viewModel.lookalikeFilterOn.collectAsStateWithLifecycle()
+    val templateOn by viewModel.templateFilterOn.collectAsStateWithLifecycle()
     val aiConfig by viewModel.aiFilterConfig.collectAsStateWithLifecycle()
     val aiModelStates by viewModel.aiModelStates.collectAsStateWithLifecycle()
     val aiHasInstalledModel by viewModel.aiHasInstalledModel.collectAsStateWithLifecycle()
@@ -364,6 +366,39 @@ fun ContentFiltersScreen(
                             onToggleMode = { viewModel.toggleHideWordMode(it) },
                             onRemove = { viewModel.removeHideWord(it) },
                         )
+                    }
+                }
+                }
+                }
+            }
+
+            // ── Spam signals (opt-in, default OFF) ─────────────────────────────
+            item {
+                SettingsSectionAnchor("cf_spam_signals") {
+                SettingsAnchor("spam_signals") {
+                FilterSection("spam signals") {
+                    Text(
+                        text = "automatic spam checks for authors outside your follows and your own account. off by default — notes they catch are hidden everywhere your content filters apply, and in threads they sink to the bottom behind a show button",
+                        style = BonyType.metaDim.copy(color = BonyColors.TextMute),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SettingsAnchor("spam_lookalike") {
+                            AiToggleRow(
+                                title = "lookalike characters",
+                                subtitle = "hide notes that mix alphabets inside a word (e.g. latin + cyrillic \"ReΑl-time\")",
+                                checked = lookalikeOn,
+                                onToggle = { viewModel.setLookalikeFilterOn(!lookalikeOn) },
+                            )
+                        }
+                        SettingsAnchor("spam_template") {
+                            AiToggleRow(
+                                title = "same message from many accounts",
+                                subtitle = "hide identical posts once 3+ different accounts outside your network send them",
+                                checked = templateOn,
+                                onToggle = { viewModel.setTemplateFilterOn(!templateOn) },
+                            )
+                        }
                     }
                 }
                 }

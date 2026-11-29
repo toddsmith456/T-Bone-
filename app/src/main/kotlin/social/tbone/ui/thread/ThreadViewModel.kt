@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -29,6 +30,8 @@ import social.tbone.account.AccountRepository
 import social.tbone.account.signer.NostrSignerFactory
 import social.tbone.db.EventRepository
 import social.tbone.settings.ContentFilter
+import social.tbone.settings.HideReason
+import social.tbone.spam.TemplateLedger
 import social.tbone.reactions.ReactionsRepository
 import social.tbone.nostr.Event
 import social.tbone.nostr.EventKind
@@ -194,6 +197,13 @@ class ThreadViewModel @Inject constructor(
                 emptySet(),
             )
 
+    /**
+     * Spam-flagged replies the user has explicitly revealed this session.
+     * Declared before [init] for the same reason as [followedPubkeys]: the
+     * settings collector can call [rebuild] during construction.
+     */
+    private val revealedFlagged: MutableSet<String> = mutableSetOf()
+
     init {
         // Two coroutines on purpose: the message collector must be running while
         // load() is waiting for relays, otherwise the EndOfStoredEvents that
@@ -203,11 +213,22 @@ class ThreadViewModel @Inject constructor(
         }
         viewModelScope.launch(Dispatchers.Default) { load() }
         viewModelScope.launch {
+            // Spam toggles, the template ledger's version (a message newly
+            // flagged) and the follow set (spam-signal exemption) rebuild the
+            // thread too — the collapsed section must appear/disappear live.
             combine(
                 muteRepository.effectiveMuted,
                 appSettings.nsfwMode,
                 appSettings.hideWords,
-            ) { _, _, _ -> Unit }.collect { rebuild() }
+                combine(
+                    appSettings.lookalikeFilterOn,
+                    appSettings.templateFilterOn,
+                    TemplateLedger.version,
+                ) { lookalike, template, _ -> lookalike to template },
+                accountRepository.activeAccount
+                    .map { it?.follows?.toSet().orEmpty() }
+                    .distinctUntilChanged(),
+            ) { _, _, _, _, _ -> Unit }.collect { rebuild() }
         }
     }
 
@@ -528,6 +549,15 @@ class ThreadViewModel @Inject constructor(
 
     // ── Tree rebuild ──────────────────────────────────────────────────────────
 
+    /** True for the two opt-in spam-signal reasons (the collapse candidates). */
+    private fun isSpamReason(reason: HideReason?): Boolean =
+        reason is HideReason.Lookalike || reason is HideReason.Template
+
+    /** Tap-to-show for a spam-collapsed reply: re-renders it inline this session. */
+    fun revealFlagged(id: String) {
+        if (revealedFlagged.add(id)) rebuild()
+    }
+
     private fun rebuild() {
         // A fresh snapshot: replies arrive concurrently on the pool collector.
         val snapshot = threadEvents.values.toList()
@@ -535,16 +565,42 @@ class ThreadViewModel @Inject constructor(
         val blocked = muteRepository.effectiveMuted.value
         val nsfwMode = appSettings.nsfwMode.value
         val hideWords = appSettings.hideWords.value
+        val lookalike = appSettings.lookalikeFilterOn.value
+        val template = appSettings.templateFilterOn.value
         // Same rule as the feed: a mute on someone else must not hide a followed
         // author's own reply. `activeAccount` is a cold Flow, so the follow set is
         // cached in a StateFlow rather than read synchronously here.
         val followed = followedPubkeys.value
-        val visibleEvents = snapshot.filter {
-            !ContentFilter.shouldHide(it, blocked, nsfwMode, hideWords, contextEvents, followed)
+        val own = activePubkey.value
+        // One judgment per reply, then partition: ordinary rules drop a reply
+        // outright (unchanged behaviour); the spam signals collapse it into a
+        // revealable row at the bottom of the thread instead, and a revealed
+        // id renders as a normal note.
+        val visibleEvents = ArrayList<Event>(snapshot.size)
+        val collapsedFlagged = ArrayList<ThreadItem.CollapsedFlagged>()
+        for (event in snapshot) {
+            val reason = ContentFilter.hideReason(
+                event, blocked, nsfwMode, hideWords, contextEvents, followed,
+                lookalike, template, own,
+            )
+            when {
+                reason == null -> visibleEvents += event
+                isSpamReason(reason) && event.id in revealedFlagged -> visibleEvents += event
+                isSpamReason(reason) ->
+                    collapsedFlagged += ThreadItem.CollapsedFlagged(event, reason)
+                // else: hidden by the user's ordinary rules — stays dropped.
+            }
         }
+        collapsedFlagged.sortBy { it.event.createdAt }
         val focused = _uiState.value.focused
-        val focusedHidden = focused != null &&
-            ContentFilter.shouldHide(focused, blocked, nsfwMode, hideWords, contextEvents, followed)
+        val focusedReason = focused?.let {
+            ContentFilter.hideReason(
+                it, blocked, nsfwMode, hideWords, contextEvents, followed,
+                lookalike, template, own,
+            )
+        }
+        val focusedHidden = focusedReason != null &&
+            !(isSpamReason(focusedReason) && focused.id in revealedFlagged)
         val focusedId = focused?.id?.takeUnless { focusedHidden }
         val items = ThreadTree.build(
             rootId = rootId,
@@ -555,7 +611,7 @@ class ThreadViewModel @Inject constructor(
             // "show more replies" fan-out cap.
             maxSiblingsInline = Int.MAX_VALUE,
             depthCap = Int.MAX_VALUE,
-        )
+        ) + collapsedFlagged
         _uiState.update { it.copy(items = items, contentFiltered = focusedHidden) }
     }
 

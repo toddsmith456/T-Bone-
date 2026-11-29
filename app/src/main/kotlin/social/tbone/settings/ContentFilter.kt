@@ -6,6 +6,8 @@ import social.tbone.nostr.isReply
 import social.tbone.nostr.replyEventId
 import social.tbone.nostr.quotedEventId
 import social.tbone.nostr.threadRootEventId
+import social.tbone.spam.LookalikeFilter
+import social.tbone.spam.TemplateLedger
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
@@ -49,6 +51,22 @@ sealed interface HideReason {
     data class BlockedAuthor(val direct: Boolean = true) : HideReason
     data class HideWord(val word: String) : HideReason
     data object ContentWarning : HideReason
+
+    /** Words that mix alphabets inside a single word (opt-in spam signal). */
+    data object Lookalike : HideReason
+
+    /** The same normalized message posted by several accounts (opt-in spam signal). */
+    data object Template : HideReason
+}
+
+/** The short line a hidden-note row shows for [reason]. */
+fun HideReason.uiLabel(): String = when (this) {
+    is HideReason.BlockedAuthor ->
+        if (direct) "you muted this author" else "references an author you muted"
+    is HideReason.HideWord -> "hide word '$word'"
+    HideReason.ContentWarning -> "content warning (hide mode)"
+    HideReason.Lookalike -> "lookalike characters"
+    HideReason.Template -> "same message from many accounts"
 }
 
 /**
@@ -73,7 +91,13 @@ object ContentFilter {
         hideWords: Set<FilterWord>,
         referencedEvents: Map<String, Event> = emptyMap(),
         followedPubkeys: Set<String> = emptySet(),
-    ): Boolean = hideReason(event, blockedPubkeys, nsfwMode, hideWords, referencedEvents, followedPubkeys) != null
+        lookalikeFilterOn: Boolean = false,
+        templateFilterOn: Boolean = false,
+        ownPubkey: String? = null,
+    ): Boolean = hideReason(
+        event, blockedPubkeys, nsfwMode, hideWords, referencedEvents, followedPubkeys,
+        lookalikeFilterOn, templateFilterOn, ownPubkey,
+    ) != null
 
     /** The reason [event] is hidden, or null when it stays visible (veiled notes stay visible). */
     fun hideReason(
@@ -85,10 +109,20 @@ object ContentFilter {
         /**
          * Accounts the user follows. Passed in so a block on *someone else* can
          * never hide a followed author's own note (see [isBlockedByReference]).
+         * Also exempts follows — and [ownPubkey] — from the spam signals.
          */
         followedPubkeys: Set<String> = emptySet(),
+        /** Opt-in mixed-script lookalike check (Settings → Content filters). */
+        lookalikeFilterOn: Boolean = false,
+        /** Opt-in multi-account template check (Settings → Content filters). */
+        templateFilterOn: Boolean = false,
+        /** The signed-in user, never judged by the spam signals. */
+        ownPubkey: String? = null,
     ): HideReason? {
-        directHideReason(event, blockedPubkeys, nsfwMode, hideWords)?.let { return it }
+        directHideReason(
+            event, blockedPubkeys, nsfwMode, hideWords,
+            lookalikeFilterOn, templateFilterOn, followedPubkeys, ownPubkey,
+        )?.let { return it }
         if (blockedPubkeys.isEmpty()) return null
         // Only blocking a person inherits through the reference graph; word
         // and content-warning rules judge each note on its own text.
@@ -109,11 +143,28 @@ object ContentFilter {
         blockedPubkeys: Set<String>,
         nsfwMode: NsfwMode,
         hideWords: Set<FilterWord>,
+        lookalikeFilterOn: Boolean = false,
+        templateFilterOn: Boolean = false,
+        followedPubkeys: Set<String> = emptySet(),
+        ownPubkey: String? = null,
     ): HideReason? {
         if (note.pubkey in blockedPubkeys) return HideReason.BlockedAuthor(direct = true)
         if (nsfwMode == NsfwMode.HIDE && hasContentWarning(note)) return HideReason.ContentWarning
         if (hideWords.isNotEmpty()) {
             matchedHideWord(note.content, hideWords)?.let { return HideReason.HideWord(it) }
+        }
+        // Opt-in spam signals (Satori's lookalike / template checks): only
+        // ever judge authors outside your own account and follows.
+        if (lookalikeFilterOn || templateFilterOn) {
+            val exempt = note.pubkey == ownPubkey || note.pubkey in followedPubkeys
+            if (!exempt) {
+                if (lookalikeFilterOn && LookalikeFilter.isLookalike(note.content)) {
+                    return HideReason.Lookalike
+                }
+                if (templateFilterOn && TemplateLedger.isFlaggedContent(note.content)) {
+                    return HideReason.Template
+                }
+            }
         }
         return null
     }
@@ -198,11 +249,22 @@ object ContentFilter {
     fun hasContentWarning(event: Event): Boolean =
         event.parsedTags.any { it.name == "content-warning" }
 
-    private fun matchedHideWord(text: String, words: Set<FilterWord>): String? =
+    private fun matchedHideWord(text: String, words: Set<FilterWord>): String? {
         words.firstOrNull { filterWord ->
             val word = filterWord.word.trim()
             word.isNotEmpty() && matchRanges(text, word, filterWord.mode).any()
+        }?.word?.trim()?.lowercase(Locale.ROOT)?.let { return it }
+        // Lookalike-proofing: "cash" written with a Cyrillic с must still
+        // match the hidden word "cash". Folding is 1:1 per character and
+        // only used for this boolean decision (bleep keeps original ranges).
+        if (!text.any { LookalikeFilter.foldChar(it) != it }) return null
+        val foldedText = LookalikeFilter.fold(text)
+        return words.firstOrNull { filterWord ->
+            val word = filterWord.word.trim()
+            word.isNotEmpty() &&
+                matchRanges(foldedText, LookalikeFilter.fold(word), filterWord.mode).any()
         }?.word?.trim()?.lowercase(Locale.ROOT)
+    }
 
     private fun matchRanges(text: String, word: String, mode: WordMatchMode): List<IntRange> =
         when (mode) {

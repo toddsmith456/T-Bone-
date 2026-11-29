@@ -163,6 +163,12 @@ class ProfileViewModel @Inject constructor(
             .map { it?.follows?.toSet().orEmpty() }
             .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptySet())
 
+    /** The signed-in user — exempt from the spam signals in [ContentFilter]. */
+    private val ownPubkey: kotlinx.coroutines.flow.StateFlow<String?> =
+        accountRepository.activeAccount
+            .map { it?.pubkey }
+            .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, null)
+
     /**
      * Pinned notes in pin-list order, lifted to the top of the feed the way
      * every other client does it. [pinnedFirst] is what the NOTES and ALL tabs
@@ -191,6 +197,9 @@ class ProfileViewModel @Inject constructor(
                 appSettings.hideWords.value,
                 byId,
                 followedPubkeys.value,
+                lookalikeFilterOn = appSettings.lookalikeFilterOn.value,
+                templateFilterOn = appSettings.templateFilterOn.value,
+                ownPubkey = ownPubkey.value,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -424,6 +433,9 @@ class ProfileViewModel @Inject constructor(
                 appSettings.hideWords.value,
                 contextEvents,
                 followedPubkeys.value,
+                lookalikeFilterOn = appSettings.lookalikeFilterOn.value,
+                templateFilterOn = appSettings.templateFilterOn.value,
+                ownPubkey = ownPubkey.value,
             )
         }
         val replies = visible.filter { event -> isReply(event) }

@@ -9,6 +9,19 @@ All notable changes to this fork are documented here. Format follows
 - **Expand all / compact all for notifications.** A toggle in the middle of
   the notifications top bar opens every row at once; it starts off, so the
   list stays compact by default.
+- **Spam signals in Settings → Content filters** (both off by default,
+  ported from Satori v0.14.0). *Lookalike characters* hides notes that mix
+  alphabets inside a single word (Latin + Cyrillic/Greek/etc. — "ReΑl-time"
+  style camouflage); *same message from many accounts* hides a message once
+  3+ distinct accounts outside your follows post it (URLs reduced to their
+  host, short greetings ignored). You and the accounts you follow are never
+  judged by either check; they apply everywhere the content filters do —
+  feed, search results, notifications (dot included) and reply counts.
+- **Spam-flagged replies collapse in threads.** When a spam signal catches a
+  reply, the thread sinks it to the bottom behind a "show" button instead of
+  deleting it, and the reply count skips it while collapsed — revealed
+  replies render inline for the session. Ordinary content rules keep their
+  existing thread behaviour; only the two new spam signals collapse.
 
 ### Improved
 - **The bell dot obeys the filters.** An unread reply that is hidden by a
@@ -26,6 +39,9 @@ All notable changes to this fork are documented here. Format follows
 - **Parent note preview in the reply/quote composer** collapses to two lines
   before "See more" (was ~4–6), with truncation detected by the real text
   layout so the button never goes missing.
+- **Hide words are lookalike-proof.** Word matching folds homoglyph
+  spellings first, so "cash" written with Cyrillic letters no longer slips
+  past a hidden word of the same name.
 
 ### Fixed
 - **Links open again when tapped.** External-link launching can no longer
