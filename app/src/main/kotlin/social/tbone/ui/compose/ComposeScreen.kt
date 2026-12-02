@@ -52,6 +52,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Poll
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Image
@@ -680,15 +681,14 @@ fun ComposeScreen(
                 Text("#", style = BonyType.meta.copy(color = BonyColors.TextMute),
                     modifier = Modifier.clickable { insertCharAtCaret("#") })
                 Spacer(Modifier.width(10.dp))
-                // NIP-88 poll toggle — highlighted when active.
-                Text(
-                    text = "▭",
-                    style = BonyType.meta.copy(
-                        color = if (uiState.pollEnabled) BonyColors.Accent else BonyColors.TextMute,
-                    ),
-                    modifier = Modifier.clickable { viewModel.togglePoll() },
+                // Use a vector poll/chart symbol, with a real touch target and counter gutter.
+                Icon(
+                    imageVector = Icons.Outlined.Poll,
+                    contentDescription = if (uiState.pollEnabled) "Remove poll" else "Add poll",
+                    tint = if (uiState.pollEnabled) BonyColors.Accent else BonyColors.TextMute,
+                    modifier = Modifier.size(40.dp).clickable { viewModel.togglePoll() }.padding(8.dp),
                 )
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.weight(1f).widthIn(min = 16.dp))
                 Text(
                     text = "${fieldValue.text.length} / ∞",
                     style = BonyType.metaDim.copy(color = BonyColors.TextMute),
@@ -995,7 +995,7 @@ private fun PollBuilder(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "▭ poll",
+                text = "poll",
                 style = BonyType.tag.copy(color = BonyColors.Accent),
                 modifier = Modifier.weight(1f),
             )

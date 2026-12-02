@@ -15,143 +15,23 @@ All notable changes to this fork are documented here. Format follows
 
 ## [Unreleased]
 
-### Offline mode, new-account defaults and outbox visibility fixes
-- Enable offline follows and mutes without requiring relay connectivity or an initial sync.
-  Atomically reuse stored local lists (including empty/imported lists); otherwise start from
-  cached contacts/mutes. Do not overwrite local edits or publish list events. Keep manual sync explicit.
-- Let the follow switch work while a relay read is pending; cancel that read when switching
-  offline. Avoid refresh loops on account cache/profile changes. Wire the explicit follow sync
-  to an additive offline merge rather than an online refresh with no visible effect.
-- Seed all newly added identities with the 17-relay snapshot unless supplied preferences exist,
-  even on existing installs. Preserve stored accounts, legacy fallbacks and explicit empty lists.
-- Discover existing kind-10002 lists across all safe configured seeds, not only the first three.
-  Show live Home outbox status/verified note counts; retain account-scoped last results in Relay
-  settings, with selected URLs, answered seeds, connection/restriction counters and a read-only
-  "Check existing published lists now" action. Remains off by default; no posting/DM routing changes.
-
-
-### Relay defaults and optional inbox/outbox discovery
-- Fresh-install personal defaults now contain 17 URLs: add Primus, nos.lol, Coinos,
-  Offchain, PurpleRelay, Snort, Satlantis, Wirednet and nostr.mom; omit the Primal,
-  Damus and Wellorder starter endpoints. Existing accounts and legacy fallback stay unchanged.
-- Add an off-by-default Relay settings switch for experimental following-feed outbox
-  reads using only existing, signature-verified kind-10002 lists. Preserve inbox/write
-  markers and latest-event semantics; never create/publish/import lists automatically.
-- Isolate discovery from normal publishing with a dedicated read-only, Tor-aware pool.
-  Scope author filters to their advertised outboxes; retain personal reads as fallback.
-  Clean up on disable, account/feed changes, leaving Home and ViewModel teardown.
-- Remove the unused total-eight-relay constant and dormant misleading outbox code.
-  A separate seven-outbox discovery budget does not limit saved/personal relays.
-- Add default-list, persistence, signed-list validation, read-only wire-protocol,
-  slow-seed EOSE, subscription scoping and connection-cleanup regression coverage.
-
-### Christmas themes and snowy launcher icon
-- Five reversible Level 3 seasonal overlays: Evergreen Terminal, Candlelit Christmas,
-  Retro Christmas, Silent Night and Nordic Knit. Works with Classic and Youniversal;
-  preserve regular theme, font and corner preferences, including high-contrast styling.
-- One-time, dismissible welcome on the unlocked real feed. Its action opens Settings
-  at the expanded Christmas theme chooser; normal Settings visits show a collapsed drawer.
-- Distinct header ornaments, gentle motion, optional edge snow (off initially), local
-  empty-state artwork and brief sparkle after a successful steak claim. No effects over
-  note media, the image viewer, PIN/decoy UI or editing/signing screens. Separate motion,
-  snow and celebration controls; stop decorative motion for pause, battery saver or
-  system animation scale zero. No remote assets or theme-generated network requests.
-- Snowy T-Bone launcher option, bundled density/adaptive resources, bitmap previews,
-  startup artwork and safe restoration when leaving Notepad disguise. Icon selection
-  remains independent from Christmas theme selection.
-- Add palette contrast, theme bridge, style round-trip, motion gating and icon regression tests.
-
-### Steak storage, streaks and navigation follow-up
-- Store verified steak receipts and counts atomically. Guard newer ledger snapshots against
-  stale writes; preserve cached evidence when relay events or archive shards are missing.
-  Full snapshots prune correctly even beyond the old 800-row bind-argument workaround.
-- Remove the leaderboard's 60-pair-per-owner and 1,200-ID truncation; fetch missing pairs in
-  bounded three-request waves. Query Follows before limiting the global ranking, observe Room
-  updates, coalesce profile refreshes, and label cached/network-incomplete rankings honestly.
-- Compact mutual steak streak on profiles: two or more consecutive UTC acceptance days with
-  verified receipts in both directions; today has a completion grace, unclaimed offers don't count.
-- Keep searched nevents in chronological feed placement, without persistent top pinning.
-- Keep Blossom upload spinner square under both theme engines, including the publish indicator.
-- Fix escaped Lightning-address validation; accept bare website domains as HTTPS, allow clear,
-  preserve untouched website metadata and don't block website edits on legacy image URLs.
-
-### Profile and filtering follow-up
-- Full staged profile editor: names, bio, two NIP-05 addresses, Lightning address/LNURL,
-  website, avatar and banner. Refreshes raw metadata, preserves unknown/untouched fields,
-  supports removing images, guards account changes and requires relay acceptance before success.
-- Independently verify NIP-05 identities; discover same-domain Posterchan registry aliases.
-  Keep standard `nip05` primary and optional `nip05s` extras; never badge unverified claims.
-- Open profile avatar/banner in the shared image viewer with the correct scan surface.
-- Restyle collapsed advanced filtering with themed Content filters controls and readable dark text.
-  Add opt-in disguised URL destinations, conservative invisible-character obfuscation and
-  repeated messages from one author. All start disabled; no WOT or shortener blocking.
-- Cache advanced decisions and coalesce profile-feed rebuilds off the UI thread; cache parsed media.
-- Exclude own thread replies from Home; explicitly decode still avatars when Play GIF avatars is off.
-- Add profile metadata preservation/identity and advanced-signal regression tests.
-
-### Added
-- **Advanced filtering drawer** at the bottom of Content filters (collapsed by
-  default): per-author HTTP(S)/www-link rules; separate display-name, username
-  and bio keywords with exact-word/anywhere modes; opt-in instant replies with
-  a 1–30 second threshold (starts at 2). No WOT. Own notes are exempt; missing
-  metadata/parents never imply spam, and negative timestamp skew is ignored.
-- **Expand all / compact all for notifications.** A toggle in the middle of
-  the notifications top bar opens every row at once; it starts off, so the
-  list stays compact by default.
-- **Spam signals in Settings → Content filters** (both off by default,
-  ported from Satori v0.14.0). *Lookalike characters* hides notes that mix
-  alphabets inside a single word (Latin + Cyrillic/Greek/etc. — "ReΑl-time"
-  style camouflage); *same message from many accounts* hides a message once
-  3+ distinct accounts outside your follows post it (URLs reduced to their
-  host, short greetings ignored). You and the accounts you follow are never
-  judged by either check; they apply everywhere the content filters do —
-  feed, search results, notifications (dot included) and reply counts.
-- **One “see likely spam replies” drawer at the bottom of threads.** Expanding
-  it shows all matched reply cards together, with their filter reasons; it can
-  be closed again. There are no per-reply show placeholders. Only the spam
-  heuristics (lookalike/template/instant) enter this drawer; ordinary explicit
-  rules and mutes keep their existing hiding behaviour.
-
-### Improved
-- **Mute-list reliability:** explicitly acquire relays for the live subscription;
-  accept a verified mute-list event even if another relay times out (an absent
-  partial read is never an empty list); read public and encrypted private NIP-51
-  mutes in both NIP-04 and NIP-44 formats. Preserve unknown/private tags while
-  editing and re-encrypt private tags when unmuting. Online edits require a
-  positive relay publish acknowledgement. Amber requests are serialized so
-  background decryption cannot overwrite a foreground signing request, and
-  signer-returned payloads are no longer logged. Offline sync unions atomically with
-  local entries and keeps local labels. Locked/cancelled private-list reads
-  leave the offline list unchanged. Correct NIP-46 encryption argument order.
-- **Live reclassification:** metadata, parent arrival and advanced-rule changes
-  refresh feed, profile, notification and reply-count filtering.
-- **The bell dot obeys the filters.** An unread reply that is hidden by a
-  muted word (or a block / NSFW rule / disabled notification type) no longer
-  lights the notification dot — the dot now counts only rows the list would
-  actually show.
-- **Reply counts skip hidden replies.** The "N replies" figure on a note card
-  excludes replies your word list hides, so the count matches what the thread
-  will actually reveal; changing the word list re-classifies already-seen
-  replies.
-- **Nevent search works again.** Note/nevent lookup asks every connected relay
-  plus the relay hints embedded in the nevent instead of a single search
-  relay that rarely stores arbitrary notes, waits for all relays to answer,
-  and accepts bech32 tokens pasted inside links (e.g. `njump.me/nevent1…`).
-- **Parent note preview in the reply/quote composer** collapses to two lines
-  before "See more" (was ~4–6), with truncation detected by the real text
-  layout so the button never goes missing.
-- **Hide words are lookalike-proof.** Word matching folds homoglyph
-  spellings first, so "cash" written with Cyrillic letters no longer slips
-  past a hidden word of the same name.
+## [0.6.5]
 
 ### Fixed
-- **Links open again when tapped.** External-link launching can no longer
-  hang forever waiting on preferences, direct browser launches fall back to a
-  chooser and finally to a visible error instead of failing silently, and
-  profile bios render through the link-aware text so URLs in an about
-  section are actually tappable.
-- **Plain-heart reactions no longer show as a plus** in notifications: the
-  classic NIP-25 `"+"` like is drawn as ♥ exactly like the feed does.
+- Collapse login Tor / Orbot setup by default, while retaining the saved-mode summary and pre-connection transport guard.
+- Use a proper monochrome vector poll icon and add a minimum gutter before the compose character count.
+- Stabilize shared Home/profile media geometry: latch the first valid aspect ratio, preserve it across lazy row recycling, and reserve one frame across video loading, playback, placeholder and error states. Decoder rounding and player track changes no longer repeatedly resize cards.
+- Keep AI-hidden media inside its reserved frame so cached scanner results cannot alternate tall loading rows and short hidden rows at a scroll boundary.
+- Consume pending Home navigation before scrolling; engagement and relay updates cannot repeatedly restart a pending scroll animation.
+
+### Included from beta
+- Remove inbox/outbox discovery; preserve account-specific relay choices and 17 starter relays for newly added accounts.
+- Prevent background private-mute loading from invoking Amber; explicit mute sync/edit can still request consent.
+- Add notification-only profile mutes without hiding notes, improve verified steak recovery and offline-follow ranking, nest Christmas themes under Theme Engine, and offer Tor setup before signup.
+
+### Validation
+- Automated privacy, version, beta and production unit-test/build checks gate delivery. Added geometry policy tests and a Compose row-recycling regression test; no physical-device verification is claimed.
+
 
 ## [0.6.4]
 

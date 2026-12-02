@@ -167,7 +167,10 @@ fun FeedScreen(
             }
         }
     }
-    LaunchedEffect(pendingEventScroll, uiState.feedItems) {
+    val pendingScrollIndex = remember(pendingEventScroll, uiState.feedItems) {
+        uiState.feedItems.indexOfFirst { it is FeedListItem.Note && it.event.id == pendingEventScroll }
+    }
+    LaunchedEffect(pendingEventScroll, pendingScrollIndex >= 0) {
         val eventId = pendingEventScroll ?: return@LaunchedEffect
         val index = uiState.feedItems.indexOfFirst {
             it is FeedListItem.Note && it.event.id == eventId
@@ -175,8 +178,10 @@ fun FeedScreen(
         if (index >= 0) {
             // +1 for the geohash home strip, which is always the first item.
             // The old hidden-count header that used to add a second offset is gone.
-            listState.animateScrollToItem(index + 1)
+            // Consume before suspending: subsequent relay updates cannot restart
+            // an animation that the user's drag has already interrupted.
             viewModel.consumePendingEventScroll(eventId)
+            listState.scrollToItem(index + 1)
         }
     }
 

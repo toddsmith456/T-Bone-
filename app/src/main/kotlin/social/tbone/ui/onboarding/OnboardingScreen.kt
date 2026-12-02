@@ -100,8 +100,13 @@ fun OnboardingScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 32.dp),
         ) {
+            var torExpanded by rememberSaveable { mutableStateOf(false) }
             Column(Modifier.fillMaxWidth().appBorder(1.dp, BonyColors.Rule).padding(12.dp)) {
-                Text("Set up Tor before connecting", style = BonyType.body.copy(color = BonyColors.Text))
+                Row(Modifier.fillMaxWidth().clickable { torExpanded = !torExpanded }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Tor / Orbot · ${if (torEnabled) "on" else "off"}", modifier = Modifier.weight(1f), style = BonyType.body.copy(color = BonyColors.Text))
+                    Text(if (torExpanded) "−" else "+", style = BonyType.body.copy(color = BonyColors.Accent))
+                }
+                if (torExpanded) {
                 Text("Enable before choosing an account method. Remote relays use Orbot only, with no direct fallback. If Orbot is unavailable, connections stay blocked. This applies app-wide, including existing accounts.", style = BonyType.meta.copy(color = BonyColors.TextMute))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (torEnabled) "Tor only" else "Direct connections", style = BonyType.meta.copy(color = BonyColors.Text), modifier = Modifier.weight(1f))
@@ -116,6 +121,7 @@ fun OnboardingScreen(
                     Text("GET ORBOT", style = BonyType.tag.copy(color = BonyColors.Accent), modifier = Modifier.clickable { social.tbone.settings.openOrbotInstallPage(context) }.padding(8.dp))
                 }
                 Text("Orbot must be running with its proxy enabled. Opening a download page uses your browser's own network settings.", style = BonyType.meta.copy(color = BonyColors.TextMute))
+            }
             }
             Spacer(Modifier.height(18.dp))
             if (!settingsReady || transportBusy) {

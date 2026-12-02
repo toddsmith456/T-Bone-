@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -337,6 +338,7 @@ fun NoteMediaContent(
                         viewerOpen = viewerOpen,
                         aiRequiresPlaceholder = aiRequiresPlaceholder,
                     )
+                    StableMediaFrame(url = item.url, initialRatio = item.meta?.aspectRatio) { recordRatio ->
                     if (mountPlayer) {
                         val playWhenReady = shouldPlayInlineVideo(
                             mode = videoPlaybackMode,
@@ -348,6 +350,7 @@ fun NoteMediaContent(
                             InlineVideo(
                                 url = item.url,
                                 meta = item.meta,
+                                onAspectRatio = recordRatio,
                                 quality = if (videoQuality == VideoQuality.OFF) VideoQuality.REGULAR else videoQuality,
                                 playWhenReady = playWhenReady,
                                 onTogglePlay = {
@@ -381,6 +384,7 @@ fun NoteMediaContent(
                                 videoViewerUrl = item.url
                             },
                         )
+                    }
                     }
                 }
             }
@@ -424,6 +428,7 @@ private fun InlineVideo(
     url: String,
     meta: MediaMeta? = null,
     quality: VideoQuality,
+    onAspectRatio: (Float) -> Unit,
     playWhenReady: Boolean,
     onTogglePlay: () -> Unit,
     onOpen: () -> Unit,
@@ -458,7 +463,6 @@ private fun InlineVideo(
     }
     val playbackFailed = remember(player) { mutableStateOf(false) }
     val isPlaying = remember(player) { mutableStateOf(player.isPlaying) }
-    val videoAspectRatio = remember(player) { mutableStateOf(meta?.aspectRatio) }
 
     // PlayerView reports the actual display dimensions after track selection.
     // Using the ratio lets Youniversal remove only the unused letterbox area;
@@ -471,7 +475,7 @@ private fun InlineVideo(
                 pixelWidthHeightRatio = size.pixelWidthHeightRatio,
                 rotationDegrees = size.unappliedRotationDegrees,
             ) ?: return
-            videoAspectRatio.value = ratio
+            onAspectRatio(ratio)
         }
 
         val listener = object : androidx.media3.common.Player.Listener {
@@ -506,22 +510,9 @@ private fun InlineVideo(
         return
     }
 
-    val fittedEnabled = mediaFittedEnabled()
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center,
-    ) {
-        val fittedSize = if (fittedEnabled) {
-            videoAspectRatio.value?.let { fitMediaFrame(maxWidth, FITTED_MEDIA_MAX_HEIGHT, it) }
-        } else {
-            null
-        }
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val shape = appCornerShape(MaterialTheme.shapes.medium)
-        val frameModifier = if (fittedSize != null) {
-            Modifier.width(fittedSize.width).height(fittedSize.height)
-        } else {
-            Modifier.fillMaxWidth().height(INLINE_IMAGE_HEIGHT)
-        }
+        val frameModifier = Modifier.fillMaxSize()
         Box(
             modifier = frameModifier
                 .clip(shape)
@@ -615,7 +606,6 @@ private fun InlineImage(
     val aiActive = contentFilter.aiScannerActive
     // The note's stated shape sizes the frame before anything downloads;
     // the loaded image's real shape refines it afterwards.
-    var aspectRatio by remember(url, lowQuality) { mutableStateOf(meta?.aspectRatio) }
     var blockedVerdict by remember(url, aiRevealed, aiConfig, contentFilter.aiHasInstalledModel) {
         mutableStateOf<ScanVerdict?>(null)
     }
@@ -663,31 +653,19 @@ private fun InlineImage(
     // In HIDE mode, once the offline AI scanner flags this media item, collapse the tall box
     // to a compact muted strip (no tap-to-open or reveal).
     val hideVerdict = blockedVerdict?.takeIf { it.decision == ScanDecision.HIDE }
-    if (hideVerdict != null) {
-        AiNsfwMediaVeil(verdict = hideVerdict, onReveal = {})
-        return
-    }
 
     val suppressBlur = aiActive && !aiRevealed && (aiConfig.action == NsfwMode.HIDE || aiConfig.parentalPinActive)
 
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Fitted layout: size the rounded surface to the image itself,
-        // removing empty letterbox area without cropping the content.
-        val fittedSize = if (fittedEnabled) {
-            aspectRatio?.let { fitMediaFrame(maxWidth, FITTED_MEDIA_MAX_HEIGHT, it) }
-        } else {
-            null
+    StableMediaFrame(url = url, initialRatio = meta?.aspectRatio) { recordRatio ->
+        if (hideVerdict != null) {
+            // Keep the reserved frame: recycling a blocked row must not toggle
+            // tall loading media and a short hidden strip at the viewport edge.
+            AiNsfwMediaVeil(verdict = hideVerdict, onReveal = {})
+            return@StableMediaFrame
         }
         val blurPainter = if (fittedEnabled && !suppressBlur) rememberBlurPainter(meta) else null
         val shape = appCornerShape(MaterialTheme.shapes.medium)
-        val frameModifier = if (fittedSize != null) {
-            Modifier.width(fittedSize.width).height(fittedSize.height)
-        } else {
-            Modifier.fillMaxWidth().height(INLINE_IMAGE_HEIGHT)
-        }
+        val frameModifier = Modifier.fillMaxSize()
         val interactiveModifier = if (blockedVerdict == null) {
             Modifier.combinedClickable(onClick = onOpen, onLongClick = { copyNoteLink(context, url) })
         } else {
@@ -716,7 +694,7 @@ private fun InlineImage(
                     val size = state.painter.intrinsicSize
                     if (size.width > 0f && size.height > 0f) {
                         val ratio = size.width / size.height
-                        if (ratio.isFinite() && ratio > 0f) aspectRatio = ratio
+                        recordRatio(ratio)
                     }
                 },
                 onError = { state ->
@@ -808,17 +786,8 @@ private fun VideoPlaceholder(
         }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val fittedSize = if (fittedEnabled) {
-            meta?.aspectRatio?.let { fitMediaFrame(maxWidth, FITTED_MEDIA_MAX_HEIGHT, it) }
-        } else {
-            null
-        }
-        val frameModifier = if (fittedSize != null) {
-            Modifier.width(fittedSize.width).height(fittedSize.height)
-        } else {
-            Modifier.fillMaxWidth().height(PLACEHOLDER_HEIGHT)
-        }
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val frameModifier = Modifier.fillMaxSize()
         Box(
             modifier = Modifier.testTag("video-placeholder").then(frameModifier).clip(shape)
                 .background(BonyColors.SurfaceAlt, shape).border(1.dp, BonyColors.Rule, shape)
@@ -1006,4 +975,27 @@ internal fun fitMediaFrame(
     val fittedWidth = minOf(width, height * aspectRatio)
     val fittedHeight = minOf(height, width / aspectRatio)
     return MediaFrameSize(fittedWidth.dp, fittedHeight.dp)
+}
+
+/**
+ * One geometry owner across loading, decoding, player replacement and errors.
+ * A keyed lazy row saves this nullable ratio when it leaves composition. Never
+ * feed rounded decode sizes back into Coil's next measure/decode cycle.
+ */
+@Composable
+internal fun StableMediaFrame(
+    url: String,
+    initialRatio: Float?,
+    content: @Composable (recordRatio: (Float) -> Unit) -> Unit,
+) {
+    var ratio by rememberSaveable(url) { mutableStateOf(settleMediaAspectRatio(null, initialRatio)) }
+    val fitted = mediaFittedEnabled()
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val frame = if (fitted) ratio?.let { fitMediaFrame(maxWidth, FITTED_MEDIA_MAX_HEIGHT, it) } else null
+        val bounds = if (frame != null) Modifier.width(frame.width).height(frame.height)
+            else Modifier.fillMaxWidth().height(INLINE_IMAGE_HEIGHT)
+        Box(bounds.testTag("stable-media-frame"), contentAlignment = Alignment.Center) {
+            content { candidate -> ratio = settleMediaAspectRatio(ratio, candidate) }
+        }
+    }
 }
