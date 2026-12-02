@@ -1,0 +1,145 @@
+Downloading https://services.gradle.org/distributions/gradle-8.7-bin.zip
+............10%.............20%.............30%.............40%............50%.............60%.............70%.............80%.............90%............100%
+
+Welcome to Gradle 8.7!
+
+Here are the highlights of this release:
+ - Compiling and testing with Java 22
+ - Cacheable Groovy script compilation
+ - New methods in lazy collection properties
+
+For more details see https://docs.gradle.org/8.7/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+
+> Configure project :app
+[fork] No release keystore configured (KEYSTORE_PATH/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD). Release builds will fall back to the debug key. For Play-store-quality releases set up a keystore — see docs/RELEASE.md.
+
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :app:checkDebugAarMetadata
+> Task :app:generateDebugResValues
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:mergeDebugResources
+> Task :app:packageDebugResources
+> Task :app:parseDebugLocalResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+
+> Task :app:processDebugMainManifest
+/home/runner/work/T-Bone-/T-Bone-/app/src/debug/AndroidManifest.xml Warning:
+	uses-permission#android.permission.BLUETOOTH_SCAN was tagged at AndroidManifest.xml:0 to remove other declarations but no other declaration present
+/home/runner/work/T-Bone-/T-Bone-/app/src/debug/AndroidManifest.xml Warning:
+	uses-permission#android.permission.BLUETOOTH_CONNECT was tagged at AndroidManifest.xml:0 to remove other declarations but no other declaration present
+/home/runner/work/T-Bone-/T-Bone-/app/src/debug/AndroidManifest.xml Warning:
+	uses-permission#android.permission.BLUETOOTH_ADVERTISE was tagged at AndroidManifest.xml:0 to remove other declarations but no other declaration present
+/home/runner/work/T-Bone-/T-Bone-/app/src/debug/AndroidManifest.xml Warning:
+	uses-permission#android.permission.NEARBY_WIFI_DEVICES was tagged at AndroidManifest.xml:0 to remove other declarations but no other declaration present
+/home/runner/work/T-Bone-/T-Bone-/app/src/debug/AndroidManifest.xml Warning:
+	uses-permission#android.permission.UWB_RANGING was tagged at AndroidManifest.xml:0 to remove other declarations but no other declaration present
+
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:processDebugResources
+> Task :app:kspDebugKotlin
+w: [ksp] /home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/db/AppDatabase.kt:31: Schema export directory was not provided to the annotation processor so Room cannot export the schema. You can either provide `room.schemaLocation` annotation processor argument by applying the Room Gradle plugin (id 'androidx.room') OR set exportSchema to false.
+
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/calendar/CalendarCrypto.kt:83:14 'val isInsideSecureHardware: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/media/MediaProcessor.kt:449:5 Annotation 'androidx.media3.common.util.UnstableApi' is not an opt-in requirement marker; therefore, its usage in @OptIn is ignored.
+w: file:///home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/media/playback/PlaybackService.kt:147:40 Condition is always 'false'.
+w: file:///home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/nostr/geohash/GeohashKeyDerivation.kt:76:42 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'java.security.SecureRandom?'.
+w: file:///home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/notes/NotesCrypto.kt:101:14 'val isInsideSecureHardware: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/tokens/SteakRepository.kt:249:31 Condition is always 'true'.
+w: file:///home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/ui/feed/NoteActionsMenu.kt:94:5 This declaration needs opt-in. Its usage should be marked with '@kotlinx.serialization.ExperimentalSerializationApi' or '@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)'
+w: file:///home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/ui/feed/NoteActionsMenu.kt:300:51 '@property:Deprecated(...) val Icons.Outlined.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.OpenInNew.
+w: file:///home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/ui/toolbox/UpdateCenterScreen.kt:205:21 '@Deprecated(...) @Composable() @ComposableTarget(...) fun LinearProgressIndicator(progress: Float, modifier: Modifier = ..., color: Color = ..., trackColor: Color = ..., strokeCap: StrokeCap = ...): Unit' is deprecated. Use the overload that takes `progress` as a lambda.
+w: file:///home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/ui/toolbox/WalletToolScreen.kt:92:9 '@Deprecated(...) @Composable() @ComposableTarget(...) fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/updates/UpdateManager.kt:102:114 '@Deprecated(...) static field GET_SIGNATURES: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/updates/UpdateManager.kt:384:21 '@Deprecated(...) field versionCode: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/updates/UpdateManager.kt:385:62 '@Deprecated(...) field versionCode: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/updates/UpdateManager.kt:466:40 '@Deprecated(...) static field ACTION_INSTALL_PACKAGE: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/T-Bone-/T-Bone-/app/src/main/kotlin/social/tbone/updates/UpdateManager.kt:514:61 '@Deprecated(...) static field ACTION_MEDIA_SCANNER_SCAN_FILE: String' is deprecated. Deprecated in Java.
+
+> Task :app:javaPreCompileDebug
+> Task :app:compileDebugJavaWithJavac
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:compressDebugAssets
+> Task :app:l8DexDesugarLibDebug
+> Task :app:desugarDebugFileDependencies
+> Task :app:hiltAggregateDepsDebug
+> Task :app:hiltJavaCompileDebug
+> Task :app:transformDebugClassesWithAsm
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugGlobalSynthetics
+> Task :app:processDebugJavaRes
+> Task :app:mergeDebugJavaResource
+> Task :app:checkDebugDuplicateClasses
+> Task :app:mergeExtDexDebug
+> Task :app:mergeLibDexDebug
+> Task :app:mergeProjectDexDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeDebugNativeLibs
+
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so, libsecp256k1-jni.so, libtensorflowlite_jni.so.
+
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :app:processDebugAndroidTestManifest
+> Task :app:generateDebugAndroidTestBuildConfig
+> Task :app:checkDebugAndroidTestAarMetadata
+> Task :app:generateDebugAndroidTestResValues
+> Task :app:mapDebugAndroidTestSourceSetPaths
+> Task :app:generateDebugAndroidTestResources
+> Task :app:mergeDebugAndroidTestResources
+> Task :app:processDebugAndroidTestResources
+> Task :app:kspDebugAndroidTestKotlin
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:javaPreCompileDebugAndroidTest
+> Task :app:compileDebugAndroidTestJavaWithJavac
+> Task :app:mergeDebugAndroidTestShaders
+> Task :app:compileDebugAndroidTestShaders NO-SOURCE
+> Task :app:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :app:mergeDebugAndroidTestAssets
+> Task :app:compressDebugAndroidTestAssets
+> Task :app:desugarDebugAndroidTestFileDependencies
+> Task :app:hiltAggregateDepsDebugAndroidTest
+> Task :app:hiltJavaCompileDebugAndroidTest NO-SOURCE
+> Task :app:transformDebugAndroidTestClassesWithAsm
+> Task :app:dexBuilderDebugAndroidTest
+> Task :app:mergeDebugAndroidTestGlobalSynthetics
+> Task :app:processDebugAndroidTestJavaRes
+> Task :app:mergeDebugAndroidTestJavaResource
+> Task :app:checkDebugAndroidTestDuplicateClasses
+> Task :app:mergeExtDexDebugAndroidTest
+> Task :app:mergeLibDexDebugAndroidTest
+> Task :app:mergeProjectDexDebugAndroidTest
+> Task :app:mergeDebugAndroidTestJniLibFolders
+> Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
+> Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :app:validateSigningDebugAndroidTest
+> Task :app:writeDebugAndroidTestSigningConfigVersions
+> Task :app:packageDebugAndroidTest
+> Task :app:createDebugAndroidTestApkListingFileRedirect
+[EmulatorConsole]: Failed to start Emulator console for 5554
+
+> Task :app:connectedDebugAndroidTest
+Starting 9 tests on emulator-5554 - 10
+
+emulator-5554 - 10 Tests 5/9 completed. (0 skipped) (0 failed)
+Finished 9 tests on emulator-5554 - 10
+
+BUILD SUCCESSFUL in 6m 58s
+75 actionable tasks: 75 executed

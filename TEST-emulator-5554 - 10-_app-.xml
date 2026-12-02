@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="social.tbone.ui.feed.FeedScrollTest" tests="9" failures="0" errors="0" skipped="0" time="12.008" timestamp="2026-12-02T05:26:03" hostname="localhost">
+  <properties>
+    <property name="device" value="emulator-5554 - 10" />
+    <property name="flavor" value="" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="selfReferentialInlineQuoteDoesNotRecurse" classname="social.tbone.ui.feed.FeedScrollTest" time="1.612" />
+  <testcase name="longPressCopiesEmbeddedQuoteReference" classname="social.tbone.ui.feed.FeedScrollTest" time="0.775" />
+  <testcase name="scrollAcrossNormalMediaAndMalformedEvents" classname="social.tbone.ui.feed.FeedScrollTest" time="5.642" />
+  <testcase name="videoPlaceholdersLoadOnlyOnTapAndOnlyOneIsSelected" classname="social.tbone.ui.feed.FeedScrollTest" time="0.791" />
+  <testcase name="repostAndQuoteShareOneMenu" classname="social.tbone.ui.feed.FeedScrollTest" time="0.881" />
+  <testcase name="quoteAfterProfileMentionIsRendered" classname="social.tbone.ui.feed.FeedScrollTest" time="0.305" />
+  <testcase name="longInlineQuoteChainIsBounded" classname="social.tbone.ui.feed.FeedScrollTest" time="0.282" />
+  <testcase name="longPressCopiesOriginalLink" classname="social.tbone.ui.feed.FeedScrollTest" time="0.281" />
+  <testcase name="decodeTrackChangesAndRecycledRowsKeepTheirFrame" classname="social.tbone.ui.feed.StableMediaFrameTest" time="0.506" />
+</testsuite>
