@@ -40,7 +40,7 @@ import social.tbone.nostr.Nip19
 import social.tbone.ui.StartupGate
 import social.tbone.ui.media.InlineAudioPlayer
 import social.tbone.ui.media.pauseAudioOnStop
-import social.tbone.ui.media.rememberAudioPlayer
+import social.tbone.ui.media.rememberVideoPlayer
 import social.tbone.ui.settings.IconSettings
 import social.tbone.ui.theme.BonyTheme
 
@@ -124,12 +124,12 @@ class RemainingAuditUiTest {
         compose.onNodeWithContentDescription("Play audio").assertExists()
     }
 
-    @Test fun inlinePlayerIsReleasedWhenCompositionIsRemoved() {
+    @Test fun inlineVideoPlayerIsReleasedWhenCompositionIsRemoved() {
         val shown = mutableStateOf(true)
         var instance: androidx.media3.exoplayer.ExoPlayer? = null
         compose.setContent {
             if (shown.value) {
-                val (player, _) = rememberAudioPlayer("file:///dev/null", 0)
+                val player = rememberVideoPlayer("file:///dev/null", social.tbone.settings.VideoQuality.REGULAR, false).player
                 SideEffect { if (player != null) instance = player }
             }
         }

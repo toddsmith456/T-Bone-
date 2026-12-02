@@ -32,7 +32,7 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash -o pipefail -c './gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=social.tbone.ui.feed.StableMediaFrameTest,social.tbone.ui.feed.FeedScrollTest --stacktrace --no-configuration-cache 2>&1 | tee /tmp/feed-test.log' 
+          script: bash -o pipefail -c './gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=social.tbone.ui.feed.StableMediaFrameTest,social.tbone.ui.feed.FeedScrollTest --stacktrace --no-configuration-cache 2>&1 | tee /tmp/feed-test.log'
         env:
           GRADLE_OPTS: -Xmx3g -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx1536m"
       - name: Test reports
