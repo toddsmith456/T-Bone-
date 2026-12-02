@@ -4,7 +4,7 @@ on:
     branches: [beta]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   media-frame:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[feed regression]')
@@ -32,7 +32,7 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=social.tbone.ui.feed.StableMediaFrameTest,social.tbone.ui.feed.FeedScrollTest --stacktrace --no-configuration-cache
+          script: bash -o pipefail -c './gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=social.tbone.ui.feed.StableMediaFrameTest,social.tbone.ui.feed.FeedScrollTest --stacktrace --no-configuration-cache 2>&1 | tee /tmp/feed-test.log' 
         env:
           GRADLE_OPTS: -Xmx3g -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx1536m"
       - name: Test reports
@@ -43,3 +43,17 @@ jobs:
           path: |
             app/build/reports/androidTests
             app/build/outputs/androidTest-results
+      - name: Preserve regression diagnostics
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/feed-diag"
+          cp /tmp/feed-test.log "$RUNNER_TEMP/feed-diag/test.log" || true
+          find app/build/outputs/androidTest-results -name '*.xml' -exec cp {} "$RUNNER_TEMP/feed-diag/" \; || true
+          cd "$RUNNER_TEMP/feed-diag"
+          echo '${{ github.sha }}' > sha.txt
+          git init -q
+          git config user.name 'CI Logger'
+          git config user.email 'ci@tbone.local'
+          git add .
+          git commit -qm 'Feed regression diagnostics'
+          git push --force 'https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git' HEAD:ci-feed-log
