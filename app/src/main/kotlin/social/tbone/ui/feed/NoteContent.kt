@@ -650,8 +650,8 @@ private fun InlineImage(
             .build()
     }
 
-    // In HIDE mode, once the offline AI scanner flags this media item, collapse the tall box
-    // to a compact muted strip (no tap-to-open or reveal).
+    // HIDE never reveals or opens flagged media. Reserve its frame so scanner
+    // completion and lazy recycling cannot repeatedly change the row height.
     val hideVerdict = blockedVerdict?.takeIf { it.decision == ScanDecision.HIDE }
 
     val suppressBlur = aiActive && !aiRevealed && (aiConfig.action == NsfwMode.HIDE || aiConfig.parentalPinActive)
