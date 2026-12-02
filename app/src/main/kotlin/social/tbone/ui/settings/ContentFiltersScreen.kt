@@ -1138,6 +1138,27 @@ private fun AdvancedFiltersSection(
             Spacer(Modifier.height(12.dp))
             Text("off until enabled or configured. your own notes are exempt. explicit author / profile rules also apply to follows.", style = BonyType.metaDim.copy(color = BonyColors.TextMute))
             Spacer(Modifier.height(16.dp))
+            Text("Mute Profile Notifications", style = BonyType.caption.copy(color = BonyColors.Accent))
+            Text("Mute all notification types from an npub. Their notes remain visible in feeds and profiles. Device-local; remove below to undo.", style = BonyType.metaDim.copy(color = BonyColors.TextMute))
+            var notificationAuthor by remember { mutableStateOf("") }
+            var invalidNotificationAuthor by remember { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                social.tbone.ui.components.BonyTextField(notificationAuthor, { notificationAuthor = it; invalidNotificationAuthor = false }, "npub or hex public key", Modifier.weight(1f), isError = invalidNotificationAuthor)
+                Spacer(Modifier.width(8.dp))
+                AdvancedAction("ADD", notificationAuthor.isNotBlank()) {
+                    val pk = social.tbone.lists.ListFileFormat.normalise(notificationAuthor)
+                    if (pk == null) invalidNotificationAuthor = true
+                    else { onChange(config.copy(notificationMutedAuthors = config.notificationMutedAuthors + pk)); notificationAuthor = "" }
+                }
+            }
+            if (invalidNotificationAuthor) Text("Enter a valid npub or hex public key", style = BonyType.meta.copy(color = BonyColors.Danger))
+            config.notificationMutedAuthors.sorted().forEach { pk ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    Text(social.tbone.nostr.Nip19.hexToNpub(pk), style = BonyType.meta.copy(color = BonyColors.Text), modifier = Modifier.weight(1f))
+                    AdvancedAction("REMOVE") { onChange(config.copy(notificationMutedAuthors = config.notificationMutedAuthors - pk)) }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
             Text("hide link notes from selected people", style = BonyType.caption.copy(color = BonyColors.Accent))
             Text("HTTP(S) and www links, including media URLs. other notes stay visible.", style = BonyType.metaDim.copy(color = BonyColors.TextMute))
             var author by remember { mutableStateOf("") }

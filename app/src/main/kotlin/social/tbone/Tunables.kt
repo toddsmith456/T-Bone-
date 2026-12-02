@@ -19,9 +19,6 @@ object Tunables {
 
     // ── Relay selection ───────────────────────────────────────────────────────
 
-    /** Discovery-only connection budget for optional follow outbox reads; never caps personal relays. */
-    const val MAX_OUTBOX_RELAYS = 7
-
     /**
      * Starter snapshot for each newly added account without supplied relay
      * preferences. Existing accounts are never reseeded; legacy empty accounts

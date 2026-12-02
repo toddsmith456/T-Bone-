@@ -1,3 +1,13 @@
+## Beta 156
+
+- Remove inbox/outbox discovery, controls, subscriptions and preferences.
+- Prevent background private-mute subscriptions from launching Amber; explicit sync/edit can unlock private mutes.
+- Add device-local notification-only profile mutes in Advanced Content Filters; note visibility is unchanged.
+- Match compose poll controls to the app’s monochrome poll glyph.
+- Make steak Follows react to enabled offline follows, retain self, update own verified count from Room, retry missing evidence and consult bounded safe receipt hints through a read-only Tor-aware pool.
+- Nest Christmas options inside Theme Engine, including Declutter mode.
+- Put Tor setup before signup methods and block account setup until transport preferences are committed; fence stale direct clients before proceeding.
+
 # Changelog
 
 All notable changes to this fork are documented here. Format follows

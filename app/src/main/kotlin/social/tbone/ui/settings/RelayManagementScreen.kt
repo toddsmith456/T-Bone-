@@ -89,25 +89,10 @@ fun RelayManagementScreen(
     val relayStatuses by viewModel.relayStatuses.collectAsStateWithLifecycle()
     val syncState by viewModel.syncState.collectAsStateWithLifecycle()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
-    val relayAccount by viewModel.activeAccount.collectAsStateWithLifecycle()
-    val inboxOutboxEnabled by viewModel.inboxOutboxReadsEnabled.collectAsStateWithLifecycle()
-    val outboxStatus by viewModel.outboxReadStatus.collectAsStateWithLifecycle()
     val fediverseBridgesEnabled by viewModel.fediverseBridgeRelaysEnabled.collectAsStateWithLifecycle()
     val followRelayHintsEnabled by viewModel.followRelayHintsForMissingNotes.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
-
-    val outboxLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    androidx.compose.runtime.DisposableEffect(outboxLifecycle, viewModel) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) viewModel.cancelOutboxCheck()
-        }
-        outboxLifecycle.lifecycle.addObserver(observer)
-        onDispose {
-            outboxLifecycle.lifecycle.removeObserver(observer)
-            viewModel.cancelOutboxCheck()
-        }
-    }
 
     // Global relays
     val globalRelays by globalViewModel.globalRelays.collectAsStateWithLifecycle()
@@ -222,48 +207,6 @@ fun RelayManagementScreen(
             }
 
             // ── Missing notes & Fediverse bridges ─────────────────────────
-            item(key = "relay_inbox_outbox_reads") {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-                        .appBorder(1.dp, BonyColors.Rule)
-                        .background(BonyColors.Surface).padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text("Inbox / outbox discovery", style = MaterialTheme.typography.titleSmall.copy(color = BonyColors.Text))
-                            Text("Experimental · following-feed reads only", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                        }
-                        Switch(checked = inboxOutboxEnabled, onCheckedChange = viewModel::setInboxOutboxReadsEnabled)
-                    }
-                    Text(
-                        "Off by default. While Home is visible, look for existing published relay lists and read followed authors from their advertised outboxes. Your personal relays stay as fallback. No lists are created, published or saved; public posting and private messages are unchanged.",
-                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                    )
-                    Text(
-                        "Connects to additional operators, who can see your IP and the authors queried (or your Tor exit when Tor is enabled). Up to 7 discovered outboxes per Home session; this is not a cap on your personal relays. Missing, paid or restricted outboxes may not respond. Results are kept for this account while the app is open. Check below or refresh Home to rediscover lists.",
-                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                    )
-                    if (inboxOutboxEnabled) {
-                        val status = outboxStatus.takeIf { it.owner == relayAccount?.pubkey }
-                            ?: social.tbone.nostr.relay.OutboxReadStatus()
-                        Text(status.phase, style = MaterialTheme.typography.bodySmall.copy(color = BonyColors.Text))
-                        Text(
-                            "${status.publishedLists} lists · ${status.answeredSeeds}/${status.seedRelays} seeds answered · ${status.coveredAuthors}/${status.totalAuthors} authors covered\n${status.selectedRelays} selected outboxes · ${status.connectedRelays} connected · ${status.verifiedNotes} verified outbox notes · ${status.restrictedRelays} restricted",
-                            style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                        )
-                        if (status.selectedUrls.isNotEmpty()) Text(
-                            status.selectedUrls.joinToString("\n"),
-                            style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                        )
-                        TextButton(onClick = viewModel::checkOutboxDiscovery, enabled = !status.running) {
-                            Text("Check existing published lists now")
-                        }
-                        if (status.running) TextButton(onClick = viewModel::cancelOutboxCheck) { Text("Cancel check") }
-                    }
-                }
-            }
-
             item(key = "relay_missing_notes_bridges") {
                 val personalLower = remember(relayStatuses) {
                     relayStatuses.keys.map { RelayPool.normalize(it).lowercase() }.toSet()

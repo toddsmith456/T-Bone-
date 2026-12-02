@@ -190,7 +190,6 @@ class AppSettings @Inject constructor(
         private val FOLLOWERS_DISCLAIMER_SHOWN = booleanPreferencesKey("followers_disclaimer_shown")
 
         // ── Missing notes & Fediverse bridge fallback (Relay Settings) ─────────
-        private val INBOX_OUTBOX_READS_ENABLED = booleanPreferencesKey("inbox_outbox_reads_enabled")
         private val FOLLOW_RELAY_HINTS_MISSING_NOTES = booleanPreferencesKey("follow_relay_hints_missing_notes")
         private val FEDIVERSE_BRIDGE_RELAYS_ENABLED = booleanPreferencesKey("fediverse_bridge_relays_enabled")
 
@@ -362,9 +361,6 @@ class AppSettings @Inject constructor(
     private val _clientTagEnabled = MutableStateFlow(true)
     val clientTagEnabled = _clientTagEnabled.asStateFlow()
 
-    /** Opt-in existing NIP-65 discovery for Home reads; never modifies published lists. */
-    private val _inboxOutboxReadsEnabled = MutableStateFlow(false)
-    val inboxOutboxReadsEnabled = _inboxOutboxReadsEnabled.asStateFlow()
 
     /**
      * When true, missing quoted/reposted/addressed/referenced notes may
@@ -668,7 +664,6 @@ class AppSettings @Inject constructor(
                 _blockedPubkeys.value = prefs[BLOCKED_PUBKEYS] ?: emptySet()
                 _noteMenuModerationEnabled.value = prefs[NOTE_MENU_MODERATION] ?: false
                 _clientTagEnabled.value = prefs[CLIENT_TAG_ENABLED] ?: true
-                _inboxOutboxReadsEnabled.value = prefs[INBOX_OUTBOX_READS_ENABLED] ?: false
                 _followRelayHintsForMissingNotes.value = prefs[FOLLOW_RELAY_HINTS_MISSING_NOTES] ?: true
                 _fediverseBridgeRelaysEnabled.value = prefs[FEDIVERSE_BRIDGE_RELAYS_ENABLED] ?: true
                 _nsfwMode.value = prefs[NSFW_MODE]?.let { stored ->
@@ -1416,10 +1411,6 @@ class AppSettings @Inject constructor(
             prefs[GLOBAL_RELAYS] = GLOBAL_RELAY_DEFAULTS
             prefs[GLOBAL_ACTIVE_RELAYS] = GLOBAL_RELAY_DEFAULTS
         }
-    }
-
-    suspend fun setInboxOutboxReadsEnabled(enabled: Boolean) {
-        dataStore.edit { it[INBOX_OUTBOX_READS_ENABLED] = enabled }
     }
 
     suspend fun setFollowRelayHintsForMissingNotes(enabled: Boolean) {

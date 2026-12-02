@@ -13,10 +13,12 @@ import javax.inject.Singleton
 class MuteListCodec @Inject constructor(private val signerFactory: NostrSignerFactory) {
     data class Decoded(val entries: List<ListEntry>, val privateTags: List<JsonArray>)
 
-    suspend fun decode(event: Event): Result<Decoded> = decodeMuteList(
-        event,
-        if (event.content.isBlank()) null else signerFactory.forActiveAccount(),
-    )
+    suspend fun decode(event: Event, allowInteractive: Boolean = true): Result<Decoded> {
+        if (event.content.isNotBlank() && !allowInteractive) {
+            return Result.failure(IllegalStateException("Private mutes require explicit user unlock"))
+        }
+        return decodeMuteList(event, if (requestPrivateMuteSigner(event, allowInteractive)) signerFactory.forActiveAccount() else null)
+    }
 
     suspend fun encodePrivate(event: Event, tags: List<JsonArray>): Result<String> {
         val signer = signerFactory.forActiveAccount() ?: return Result.failure(IllegalStateException("No signer"))
@@ -41,3 +43,7 @@ internal suspend fun decodeMuteList(event: Event, signer: social.tbone.account.s
     ))
 } catch (e: CancellationException) { throw e }
   catch (e: Exception) { Result.failure(e) }
+
+/** Background subscriptions may never launch an interactive signer. */
+internal fun requestPrivateMuteSigner(event: Event, allowInteractive: Boolean): Boolean =
+    allowInteractive && event.content.isNotBlank()

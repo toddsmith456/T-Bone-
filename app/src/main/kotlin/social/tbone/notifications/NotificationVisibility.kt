@@ -14,6 +14,7 @@ import social.tbone.settings.NsfwMode
  * must not light the bell, because opening the tab cannot reveal it.
  */
 internal data class NotificationVisibilityConfig(
+    val notificationMutedAuthors: Set<String> = emptySet(),
     val revision: Int = 0,
     val enabledTypes: Set<NotifFilter>,
     val blockedPubkeys: Set<String>,
@@ -54,6 +55,7 @@ internal fun isNotificationVisible(
     referencedEvents: Map<String, Event>,
 ): Boolean {
     if (item.type.toFilter()?.let { it in config.enabledTypes } != true) return false
+    if (item.actorPubkey in config.notificationMutedAuthors) return false
     if (item.actorPubkey in config.blockedPubkeys) return false
     val note = item.note ?: return true
     return !ContentFilter.shouldHide(

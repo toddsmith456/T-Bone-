@@ -281,9 +281,6 @@ fun SettingsScreen(
             SettingsThemeEngineSection(viewModel, uiTheme, compact = declutterMode, expanded = sectionExpanded("theme_engine"), onToggle = { toggleSection("theme_engine") })
         }
         SettingsSectionAnchor("set_appearance") {
-            SettingsAnchor("christmas_themes") {
-                ChristmasThemeSettings(initiallyExpanded = initialSearch.contains("christmas", ignoreCase = true))
-            }
             SettingsAppearanceSection(viewModel, uiTheme, themeMode, accentColor, youniversalState, onChooseAccent = { showAccentSheet = true }, compact = declutterMode, expanded = sectionExpanded("appearance"), onToggle = { toggleSection("appearance") })
         }
         SettingsSectionAnchor("set_privacy") {
@@ -1107,6 +1104,9 @@ private fun SettingsThemeEngineSection(viewModel: SettingsViewModel, uiTheme: Ui
     // ── Theme engine (Bony vs Youniversal) ──────────────────────────────
     SettingsCategoryHeader("THEME ENGINE", compact, expanded, onToggle)
     if (compact && !expanded) return
+    SettingsAnchor("christmas_themes") {
+        ChristmasThemeSettings(initiallyExpanded = LocalSettingsJumpAnchor.current == "christmas_themes")
+    }
 SettingsAnchor("ui_theme") {
     Column(
         modifier = searchRowHighlight(Modifier

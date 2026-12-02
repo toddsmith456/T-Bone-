@@ -199,7 +199,9 @@ class NotificationsRepository @Inject constructor(
      */
     private val visibilityConfig: Flow<NotificationVisibilityConfig> = combine(
         appSettings.notificationEnabledTypes,
-        muteRepository.effectiveMuted,
+        combine(muteRepository.effectiveMuted, appSettings.advancedFilters) { blocked, advanced ->
+            blocked to advanced.notificationMutedAuthors
+        },
         appSettings.nsfwMode,
         appSettings.hideWords,
         combine(accountRepository.activeAccount, spamSignals) { account, spam -> account to spam },
@@ -211,7 +213,8 @@ class NotificationsRepository @Inject constructor(
                 // silently disable everything else; an empty set means the
                 // user turned every filter off.
                 .ifEmpty { if (names.isEmpty()) emptySet() else NotifFilter.entries.toSet() },
-            blockedPubkeys = blocked,
+            blockedPubkeys = blocked.first,
+            notificationMutedAuthors = blocked.second,
             nsfwMode = nsfwMode,
             hideWords = hideWords,
             followedPubkeys = account?.follows?.toSet().orEmpty(),

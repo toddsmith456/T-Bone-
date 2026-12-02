@@ -58,6 +58,21 @@ class NotificationVisibilityTest {
         followedPubkeys = followed,
     )
 
+    @Test fun `notification-only mute hides every type including followed actors without note bodies`() {
+        val muted = config(followed = setOf(other)).copy(notificationMutedAuthors = setOf(other))
+        for (type in NotifType.entries) {
+            val row = FlatNotifItem(id = "muted-$type", type = type, actorPubkey = other, timestamp = 1000L)
+            assertFalse("$type must be muted", isNotificationVisible(row, muted, emptyMap()))
+            assertTrue("$type must restore on remove", isNotificationVisible(row, muted.copy(notificationMutedAuthors = emptySet()), emptyMap()))
+        }
+        assertTrue(isNotificationVisible(reply("visible", me), muted, emptyMap()))
+    }
+
+    @Test fun `notification-only mute matches the actor not the referenced author`() {
+        val row = reply("hello", me).copy(note = note("referenced note", other))
+        assertTrue(isNotificationVisible(row, config().copy(notificationMutedAuthors = setOf(other)), emptyMap()))
+    }
+
     @Test
     fun `an ordinary reply is visible`() {
         assertTrue(isNotificationVisible(reply("hello there"), config(), emptyMap()))

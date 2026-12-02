@@ -29,6 +29,13 @@ class MuteListCodecTest {
         private fun answer(fail: Boolean): Result<String> = if (fail) Result.failure(IllegalStateException("cancelled")) else
             Result.success(JsonArray(listOf(tag("p", privateMute), tag("p", publicMute), tag("p", owner), tag("word", "secret"))).toString())
     }
+    @Test fun `startup private mute loading never requests signer while explicit sync can`() {
+        val encrypted = social.tbone.nostr.Event("id", "owner", 1L, 10000, emptyList(), "encrypted?iv=content", "sig")
+        assertFalse(requestPrivateMuteSigner(encrypted, allowInteractive = false))
+        assertTrue(requestPrivateMuteSigner(encrypted, allowInteractive = true))
+        assertFalse(requestPrivateMuteSigner(encrypted.copy(content = ""), allowInteractive = true))
+    }
+
     @Test fun publicListNeedsNoSigner() = runBlocking {
         assertEquals(listOf(publicMute), decodeMuteList(event(), null).getOrThrow().entries.map { it.pubkey })
     }

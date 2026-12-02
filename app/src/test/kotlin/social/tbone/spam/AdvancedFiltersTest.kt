@@ -15,6 +15,14 @@ class AdvancedFiltersTest {
         tags = parent?.let { listOf(JsonArray(listOf("e", it, "", "reply").map(::JsonPrimitive))) }.orEmpty(),
         content = text, sig = "",
     )
+    @Test fun `notification-only authors never activate or hide feed notes`() {
+        val config = AdvancedFilterConfig(notificationMutedAuthors = setOf("a"))
+        assertFalse(config.active)
+        assertNull(AdvancedFilters.reason(note("ordinary visible note"), config, null, null, null))
+        val raw = social.tbone.nostr.NostrJson.encodeToString(AdvancedFilterConfig.serializer(), config)
+        assertEquals(config, social.tbone.nostr.NostrJson.decodeFromString(AdvancedFilterConfig.serializer(), raw))
+    }
+
     @Test fun defaultsAreInactive() {
         assertFalse(AdvancedFilterConfig().active)
         assertNull(AdvancedFilters.reason(note("https://spam.test"), AdvancedFilterConfig(), null, null, null))

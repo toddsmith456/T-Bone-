@@ -682,7 +682,7 @@ fun ComposeScreen(
                 Spacer(Modifier.width(10.dp))
                 // NIP-88 poll toggle — highlighted when active.
                 Text(
-                    text = "📊",
+                    text = "▭",
                     style = BonyType.meta.copy(
                         color = if (uiState.pollEnabled) BonyColors.Accent else BonyColors.TextMute,
                     ),
@@ -995,7 +995,7 @@ private fun PollBuilder(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "📊 poll",
+                text = "▭ poll",
                 style = BonyType.tag.copy(color = BonyColors.Accent),
                 modifier = Modifier.weight(1f),
             )

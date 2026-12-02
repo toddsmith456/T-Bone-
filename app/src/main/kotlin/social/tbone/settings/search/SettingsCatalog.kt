@@ -62,7 +62,7 @@ object SettingsCatalog {
     )
 
     val entries: List<SettingsEntry> = listOf(
-        e("settings.christmas_themes", SettingsGroup.SETTINGS, "set_appearance", "christmas_themes",
+        e("settings.christmas_themes", SettingsGroup.SETTINGS, "set_theme_engine", "christmas_themes",
             "Christmas themes", "Five Level 3 styles, lights, snow and steak sparkle", "christmas,holiday,themes,evergreen,candlelit,retro,silent,night,nordic,snow,lights"),
         // ── Settings: top level ───────────────────────────────────────────
         e(

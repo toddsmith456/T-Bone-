@@ -54,60 +54,11 @@ data class RelayManagementUi(
 @HiltViewModel
 class RelayManagementViewModel @Inject constructor(
     private val pool: RelayPool,
-    private val followingOutboxReader: social.tbone.nostr.relay.FollowingOutboxReader,
     private val accountRepository: AccountRepository,
     private val relayListFetcher: RelayListFetcher,
-    private val offlineLists: social.tbone.lists.OfflineListRepository,
     private val appSettings: AppSettings,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
-
-    val inboxOutboxReadsEnabled = appSettings.inboxOutboxReadsEnabled
-    val outboxReadStatus = followingOutboxReader.status
-    private var outboxCheckJob: kotlinx.coroutines.Job? = null
-
-    init {
-        viewModelScope.launch {
-            combine(
-                accountRepository.activeAccount.map { it?.pubkey }.distinctUntilChanged(),
-                appSettings.torEnabled, appSettings.inboxOutboxReadsEnabled,
-            ) { account, tor, enabled -> Triple(account, tor, enabled) }.distinctUntilChanged()
-                .collect { cancelOutboxCheck() }
-        }
-    }
-
-    fun cancelOutboxCheck() { outboxCheckJob?.cancel(); outboxCheckJob = null }
-
-    fun setInboxOutboxReadsEnabled(enabled: Boolean) {
-        if (!enabled) cancelOutboxCheck()
-        viewModelScope.launch { appSettings.setInboxOutboxReadsEnabled(enabled) }
-    }
-
-    /** Explicit read-only preview from Settings; no notes or relay-list events are published. */
-    fun checkOutboxDiscovery() {
-        cancelOutboxCheck()
-        outboxCheckJob = viewModelScope.launch {
-            if (!appSettings.inboxOutboxReadsEnabled.value) return@launch
-            val account = accountRepository.activeAccount.first() ?: return@launch
-            try {
-                val local = offlineLists.snapshot(social.tbone.lists.ListType.FOLLOWS, account.pubkey)
-                var follows = if (local.enabled) local.pubkeySet() else account.follows.toSet()
-                if (!local.enabled && follows.isEmpty() && account.effectiveRelays().isNotEmpty()) {
-                    val found = relayListFetcher.fetchLatest(account.pubkey, EventKind.FOLLOW_LIST, account.effectiveRelays(), timeoutMs = 3_000L)
-                    follows = found.event?.let { social.tbone.lists.OfflineListRepository.entriesFromEvent(it, account.pubkey).map { e -> e.pubkey }.toSet() }.orEmpty()
-                }
-                if (accountRepository.activeAccount.first()?.pubkey != account.pubkey || !appSettings.inboxOutboxReadsEnabled.value) return@launch
-                followingOutboxReader.run(social.tbone.nostr.relay.FollowingOutboxRequest(
-                    self = account.pubkey, follows = follows, seeds = account.effectiveRelays(),
-                    torEnabled = appSettings.torEnabled.value, readNotes = false,
-                )) { /* Preview only; Home owns note delivery. */ }
-            } catch (error: Exception) {
-                if (error is kotlinx.coroutines.CancellationException) throw error
-                Timber.w(error, "Outbox discovery check failed")
-                say("Could not check published lists. Your relay settings were kept.")
-            }
-        }
-    }
 
     val fediverseBridgeRelaysEnabled: StateFlow<Boolean> = appSettings.fediverseBridgeRelaysEnabled
     val followRelayHintsForMissingNotes: StateFlow<Boolean> = appSettings.followRelayHintsForMissingNotes

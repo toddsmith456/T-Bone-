@@ -32,7 +32,7 @@ annotation class GlobalFeedPool
 
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
-annotation class OutboxReadPool
+annotation class SteakEvidencePool
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -83,18 +83,9 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    @OutboxReadPool
-    fun provideOutboxReadPool(
-        scope: CoroutineScope,
-        appSettings: AppSettings,
-        @ApplicationContext context: Context,
-    ): RelayPool = createPool(scope, appSettings, context, readOnly = true)
-
-    private fun discoveryClient(client: OkHttpClient, readOnly: Boolean, tor: Boolean): OkHttpClient =
-        // Do not resolve onion/proxied names locally. Tor's existing fail-closed guard stays in place.
-        if (readOnly && !tor) client.newBuilder()
-            .dns(social.tbone.nostr.relay.PublicRelayDns(client.dns)).build()
-        else client
+    @SteakEvidencePool
+    fun provideSteakEvidencePool(scope: CoroutineScope, appSettings: AppSettings,
+        @ApplicationContext context: Context): RelayPool = createPool(scope, appSettings, context, readOnly = true)
 
     private fun createPool(
         scope: CoroutineScope,
@@ -113,7 +104,7 @@ object NetworkModule {
                     useTor = tor,
                     bypassProxy = RelayConnection.isLocalRelayUrl(url),
                 )
-                RelayConnection(url, discoveryClient(client, readOnly, tor)).guardedBy(TorCallPolicy.guard, tor)
+                RelayConnection(url, if (readOnly && !RelayConnection.isLocalRelayUrl(url) && !tor) client.newBuilder().dns(social.tbone.nostr.relay.PublicRelayDns(client.dns)).build() else client).guardedBy(TorCallPolicy.guard, tor)
             },
         )
         // Android 8 (API 26) Fix: startup Tor-guard race.
@@ -151,7 +142,7 @@ object NetworkModule {
                     )
                     pool.updateConnectionFactory { url ->
                         val client = if (RelayConnection.isLocalRelayUrl(url)) localClient else remoteClient
-                        RelayConnection(url, discoveryClient(client, readOnly, useTor)).guardedBy(TorCallPolicy.guard, useTor)
+                        RelayConnection(url, if (readOnly && !RelayConnection.isLocalRelayUrl(url) && !useTor) client.newBuilder().dns(social.tbone.nostr.relay.PublicRelayDns(client.dns)).build() else client).guardedBy(TorCallPolicy.guard, useTor)
                     }
                 }
         }

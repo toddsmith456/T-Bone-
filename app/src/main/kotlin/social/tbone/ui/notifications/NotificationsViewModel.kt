@@ -67,7 +67,9 @@ class NotificationsViewModel @Inject constructor(
 
     private val filterConfig = combine(
         _enabledFilters,
-        muteRepository.effectiveMuted,
+        combine(muteRepository.effectiveMuted, appSettings.advancedFilters) { blocked, advanced ->
+            blocked to advanced.notificationMutedAuthors
+        },
         appSettings.nsfwMode,
         appSettings.hideWords,
         combine(accountRepository.activeAccount, spamSignals) { account, spam -> account to spam },
@@ -75,7 +77,8 @@ class NotificationsViewModel @Inject constructor(
         val (account, spam) = accountAndSpam
         NotificationVisibilityConfig(
             enabledTypes = enabled,
-            blockedPubkeys = blocked,
+            blockedPubkeys = blocked.first,
+            notificationMutedAuthors = blocked.second,
             nsfwMode = nsfwMode,
             hideWords = hideWords,
             // A followed author's notification stays visible even when the note

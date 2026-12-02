@@ -177,7 +177,9 @@ class MuteListRepository @Inject constructor(
     private suspend fun acceptRelayEvent(pk: String, e: Event) {
         val existing = _relay.value?.takeIf { it.pubkey == pk }
         if (existing?.event != null && newestListEvent(existing.event, e).id == existing.event.id) return
-        val decoded = muteCodec.decode(e).getOrNull()
+        // Background startup must never launch Amber to decrypt private tags.
+        // Explicit Sync / mute editing still requests signer consent through the codec.
+        val decoded = muteCodec.decode(e, allowInteractive = false).getOrNull()
         // Never drop previously known private mutes when a signer is locked/cancelled.
         val muted = decoded?.entries?.mapTo(LinkedHashSet()) { it.pubkey }
             ?: (publicMuted(e, pk) + (_relay.value?.takeIf { it.pubkey == pk }?.muted.orEmpty()))

@@ -10,6 +10,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -96,12 +100,17 @@ data class SteakLeaderboardEntry(
  *  - Cryptographically verifying profile ledgers & building Follows / Global leaderboards
  *  - Caching verified receipts in Room so counts load instantly on cold start
  */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @Singleton
 class SteakRepository @Inject constructor(
     private val pool: RelayPool,
+    @social.tbone.di.SteakEvidencePool private val evidencePool: RelayPool,
     private val accountRepository: AccountRepository,
     private val signerFactory: NostrSignerFactory,
     private val profileRepository: ProfileRepository,
+    private val eventRepository: social.tbone.db.EventRepository,
+    private val offlineLists: social.tbone.lists.OfflineListRepository,
+    private val appSettings: social.tbone.settings.AppSettings,
     private val tokenCacheDao: TokenCacheDao,
 ) {
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
@@ -184,13 +193,38 @@ class SteakRepository @Inject constructor(
         else follows.chunked(400).flatMap { tokenCacheDao.getLeaderboardForAuthors(DailyTokens.STEAK_SLUG, it) }
 
 
+    private val effectiveFollowSet = accountRepository.activeAccount.flatMapLatest { account ->
+        if (account == null) flowOf(emptySet<String>())
+        else offlineLists.state(social.tbone.lists.ListType.FOLLOWS, account.pubkey).map { local ->
+            effectiveSteakFollows(account, local)
+        }
+    }.distinctUntilChanged()
+
+    private suspend fun currentFollowSet(): Set<String> = effectiveFollowSet.first()
+
     init {
         scope.launch {
-            tokenCacheDao.observeLeaderboard(DailyTokens.STEAK_SLUG).collect {
-                val account = accountRepository.activeAccount.first()
-                val follows = account?.follows.orEmpty().toSet() + listOfNotNull(account?.pubkey)
-                emitLeaderboard(LeaderboardScope.GLOBAL, it, follows)
-                emitLeaderboard(LeaderboardScope.FOLLOWS, leaderboardRows(LeaderboardScope.FOLLOWS, follows), follows)
+            combine(tokenCacheDao.observeLeaderboard(DailyTokens.STEAK_SLUG), effectiveFollowSet) { rows, follows -> rows to follows }
+                .collect { (rows, follows) ->
+                    emitLeaderboard(LeaderboardScope.GLOBAL, rows, follows)
+                    emitLeaderboard(LeaderboardScope.FOLLOWS, leaderboardRows(LeaderboardScope.FOLLOWS, follows), follows)
+                    // Keep the user's header synchronized with verified DB receipts,
+                    // including receipts recovered by leaderboard rather than profile refresh.
+                    accountRepository.activeAccount.first()?.pubkey?.let { me ->
+                        val receipts = tokenCacheDao.getVerifiedForRecipient(DailyTokens.STEAK_SLUG, me).map { it.toReceipt() }
+                        _profileSummaries.update { current ->
+                            val old = current[me] ?: ProfileSteakSummary(me)
+                            current + (me to old.copy(receipts = receipts))
+                        }
+                    }
+                }
+        }
+        scope.launch {
+            effectiveFollowSet.collect {
+                if (surfaces.isHeld() && leaderboardScope == LeaderboardScope.FOLLOWS) {
+                    leaderboardJob?.cancel()
+                    refreshLeaderboard(LeaderboardScope.FOLLOWS)
+                }
             }
         }
         scope.launch {
@@ -206,6 +240,8 @@ class SteakRepository @Inject constructor(
 
     private suspend fun switchAccount(account: Account?) {
         val pubkey = account?.pubkey
+        leaderboardJob?.cancel()
+        _followsLeaderboard.value = emptyList()
         synchronized(liveLock) {
             liveSubId?.let { pool.unsubscribe(it) }
             liveSubId = null
@@ -926,10 +962,9 @@ class SteakRepository @Inject constructor(
             _leaderboardLoading.value = true
             try {
                 val account = accountRepository.activeAccount.first()
-                val followSet = buildSet {
-                    account?.pubkey?.let(::add)
-                    account?.follows?.let(::addAll)
-                }
+                val ownerAtStart = account?.pubkey
+                val followSet = currentFollowSet()
+                account?.let { cachedAccountRelays[it.pubkey] = it.effectiveRelays() }
 
                 // 1. Instant seed from Room verified cache.
                 val cachedRows = runCatching {
@@ -937,11 +972,12 @@ class SteakRepository @Inject constructor(
                 }.getOrDefault(emptyList())
                 emitLeaderboard(scopeType, cachedRows, followSet)
 
-                if (!hasConnectedRelay()) {
-                    _leaderboardNote.value = "Offline · showing cached verified receipts, not a complete network ranking."
+                if (account == null || account.effectiveRelays().isEmpty()) {
+                    _leaderboardNote.value = "No configured relays · showing cached verified receipts."
                     return@launch
                 }
-                _leaderboardNote.value = "Syncing verified receipts · ranks may change as relays answer."
+                account.pubkey.let { loadProfileSteaks(it, forceRefresh = true) }
+                _leaderboardNote.value = "Syncing verified receipts · partial counts may rise as missing evidence arrives."
 
                 // 2. Discover Profile Token Ledgers (`kind: 38701`, `#d = ["steak"]`) on relays.
                 val ledgerEvents = when (scopeType) {
@@ -958,7 +994,7 @@ class SteakRepository @Inject constructor(
                                     ),
                                 ),
                                 label = "steak-lb-follows",
-                                timeoutMs = 4_000L,
+                                timeoutMs = 8_000L,
                             )
                         }
                     }
@@ -972,7 +1008,7 @@ class SteakRepository @Inject constructor(
                                 ),
                             ),
                             label = "steak-lb-global",
-                            timeoutMs = 4_500L,
+                            timeoutMs = 8_000L,
                         )
                     }
                 }
@@ -989,7 +1025,11 @@ class SteakRepository @Inject constructor(
                         latestByAuthor[parsed.ownerPubkey] = parsed
                     }
                 }
-                if (latestByAuthor.isEmpty()) return@launch
+                if (latestByAuthor.isEmpty()) {
+                    _leaderboardNote.value = "No ledgers returned this time · cached counts were kept. Pull to retry."
+                    return@launch
+                }
+                if (accountRepository.activeAccount.first()?.pubkey != ownerAtStart) return@launch
 
                 // 3. Batch-verify all discovered ledgers (reusing Room verified cache first!).
                 verificationMutex.withLock { verifyLedgersBatch(latestByAuthor.values.toList()) }
@@ -999,7 +1039,10 @@ class SteakRepository @Inject constructor(
                 val updatedRows = runCatching {
                     leaderboardRows(scopeType, followSet)
                 }.getOrDefault(emptyList())
-                emitLeaderboard(scopeType, updatedRows, followSet)
+                if (accountRepository.activeAccount.first()?.pubkey == ownerAtStart) {
+                    val current = currentFollowSet()
+                    emitLeaderboard(scopeType, if (scopeType == LeaderboardScope.FOLLOWS) leaderboardRows(scopeType, current) else updatedRows, current)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1066,7 +1109,7 @@ class SteakRepository @Inject constructor(
             emptyMap()
         } else {
             val neededIds = uncachedEntries.flatMap { listOf(it.offerId, it.claimId) }.distinct()
-            fetchEventsByIds(neededIds)
+            fetchEventsByIds(neededIds, allEntries.values.mapNotNull { it.relayHint }.toSet())
         }
 
         if (primary.shardAddresses.all { it in shards } && uncachedEntries.all { it.offerId in fetchedEvents && it.claimId in fetchedEvents }) {
@@ -1144,7 +1187,8 @@ class SteakRepository @Inject constructor(
                 }
             }
         }
-        val fetchedEvents = fetchEventsByIds(neededIds.toList())
+        val receiptHints = entriesByOwner.values.flatMap { it.values }.mapNotNull { it.relayHint }.toSet()
+        val fetchedEvents = fetchEventsByIds(neededIds.toList(), receiptHints)
 
         val offersById = HashMap<String, DailyTokens.ParsedTokenOffer>()
         val claimsById = HashMap<String, DailyTokens.ParsedTokenClaim>()
@@ -1309,17 +1353,25 @@ class SteakRepository @Inject constructor(
         return out
     }
 
-    private suspend fun fetchEventsByIds(ids: List<String>): Map<String, Event> {
+    private suspend fun fetchEventsByIds(ids: List<String>, relayHints: Set<String> = emptySet()): Map<String, Event> {
         if (ids.isEmpty()) return emptyMap()
         val out = HashMap<String, Event>(ids.size)
+        for (chunk in ids.distinct().chunked(400)) {
+            eventRepository.getByIds(chunk).filter { it.id in chunk && it.verify() }.forEach { out[it.id] = it }
+        }
         // Three bounded ID requests at a time; don't serialize every relay timeout.
-        for (wave in ids.distinct().chunked(ID_QUERY_CHUNK).chunked(3)) {
+        for (wave in ids.distinct().filterNot(out::containsKey).chunked(ID_QUERY_CHUNK).chunked(3)) {
             val results = kotlinx.coroutines.coroutineScope {
                 wave.map { chunk -> async {
-                    queryOnce(listOf(Filter(ids = chunk, limit = chunk.size)), "steak-verify-ids", 4_000L)
+                    queryOnce(listOf(Filter(ids = chunk, limit = chunk.size)), "steak-verify-ids", 8_000L, relayHints)
                 } }.awaitAll()
             }
-            results.flatten().forEach { out[it.id] = it }
+            results.flatten().filter { it.id in ids }.forEach { out[it.id] = it }
+        }
+        val missing = ids.distinct().filterNot(out::containsKey)
+        for (chunk in missing.chunked(ID_QUERY_CHUNK)) {
+            queryOnce(listOf(Filter(ids = chunk, limit = chunk.size)), "steak-missing-retry", 8_000L, relayHints)
+                .filter { it.id in chunk }.forEach { out[it.id] = it }
         }
         return out
     }
@@ -1367,13 +1419,18 @@ class SteakRepository @Inject constructor(
         filters: List<Filter>,
         label: String,
         timeoutMs: Long,
+        relayHints: Set<String> = emptySet(),
     ): List<Event> {
-        val connectedRelays = pool.relayStatuses.value
-            .filterValues { it == RelayStatus.CONNECTED }
-            .keys
-            .map(RelayPool::normalize)
-            .toSet()
+        val account = accountRepository.activeAccount.first() ?: return emptyList()
+        // Evidence uses a dedicated read-only pool. Remote hints never become
+        // publishing destinations or modify the user's relay preferences.
+        val connectedRelays = (account.effectiveRelays() + relayHints.mapNotNull {
+            social.tbone.nostr.relay.RelayHintPolicy.sanitizeHintUrl(it, appSettings.torEnabled.value)
+        }.take(6)).map(RelayPool::normalize)
+            .filter(RelayPool::isValidRelayUrl)
+            .filterNot(social.tbone.nostr.relay.RelayHintPolicy::isMetadataOnlyRelay).toSet()
         if (connectedRelays.isEmpty()) return emptyList()
+        connectedRelays.forEach(evidencePool::acquireRelay)
 
         val subId = "stk-${UUID.randomUUID().toString().take(8)}"
         val collected = LinkedHashMap<String, Event>()
@@ -1381,7 +1438,7 @@ class SteakRepository @Inject constructor(
 
         // Launch collector BEFORE subscribing so fast relays cannot beat subscription setup.
         val collectJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            pool.messages.collect { poolMessage ->
+            evidencePool.messages.collect { poolMessage ->
                 when (val msg = poolMessage.message) {
                     is RelayMessage.EventMessage -> {
                         if (msg.subscriptionId == subId && msg.event.verify()) {
@@ -1403,7 +1460,7 @@ class SteakRepository @Inject constructor(
         }
 
         try {
-            pool.subscribe(filters, id = subId, label = label)
+            evidencePool.subscribeTo(filters, id = subId, label = label, relays = connectedRelays)
             withTimeoutOrNull(timeoutMs) {
                 while (true) {
                     val done = synchronized(eoseRelays) {
@@ -1414,7 +1471,8 @@ class SteakRepository @Inject constructor(
                 }
             }
         } finally {
-            pool.unsubscribe(subId)
+            evidencePool.unsubscribe(subId)
+            connectedRelays.forEach(evidencePool::releaseRelay)
             collectJob.cancel()
         }
         return synchronized(collected) { collected.values.toList() }
@@ -1480,7 +1538,7 @@ class SteakRepository @Inject constructor(
     companion object {
         private const val PROFILE_FRESH_SECONDS = 45L
         private const val LEADERBOARD_LIMIT = 200
-        private const val AUTHOR_QUERY_CHUNK = 120
+        private const val AUTHOR_QUERY_CHUNK = 40
         private const val ID_QUERY_CHUNK = 80
         /**
          * Upper bound on relays the live steak subscription talks to. Without a
@@ -1491,3 +1549,7 @@ class SteakRepository @Inject constructor(
         private const val MAX_LIVE_RELAYS = 6
     }
 }
+
+/** Follows ranking must use the same account-local mode as Home, including self. */
+internal fun effectiveSteakFollows(account: Account, local: social.tbone.lists.LocalListState): Set<String> =
+    (if (local.enabled) local.pubkeySet() else (account.follows + account.followEntries.map { it.pubkey }).toSet()) + account.pubkey

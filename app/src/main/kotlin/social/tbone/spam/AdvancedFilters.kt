@@ -10,6 +10,7 @@ import social.tbone.settings.HideReason
 
 @Serializable
 data class AdvancedFilterConfig(
+    val notificationMutedAuthors: Set<String> = emptySet(),
     val linkAuthors: Set<String> = emptySet(),
     val displayWords: Set<FilterWord> = emptySet(),
     val usernameWords: Set<FilterWord> = emptySet(),

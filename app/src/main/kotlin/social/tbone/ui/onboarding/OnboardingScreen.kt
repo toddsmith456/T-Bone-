@@ -64,6 +64,9 @@ fun OnboardingScreen(
     onAccountAdded: () -> Unit,
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
+    val torEnabled by viewModel.torEnabled.collectAsStateWithLifecycle()
+    val transportBusy by viewModel.transportBusy.collectAsStateWithLifecycle()
+    val settingsReady by viewModel.settingsReady.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val amberInstallState by viewModel.amberInstallState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -97,6 +100,28 @@ fun OnboardingScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 32.dp),
         ) {
+            Column(Modifier.fillMaxWidth().appBorder(1.dp, BonyColors.Rule).padding(12.dp)) {
+                Text("Set up Tor before connecting", style = BonyType.body.copy(color = BonyColors.Text))
+                Text("Enable before choosing an account method. Remote relays use Orbot only, with no direct fallback. If Orbot is unavailable, connections stay blocked. This applies app-wide, including existing accounts.", style = BonyType.meta.copy(color = BonyColors.TextMute))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (torEnabled) "Tor only" else "Direct connections", style = BonyType.meta.copy(color = BonyColors.Text), modifier = Modifier.weight(1f))
+                    androidx.compose.material3.Switch(checked = torEnabled, enabled = settingsReady && !transportBusy && !uiState.isLoading, onCheckedChange = viewModel::setTorBeforeConnect)
+                }
+                Row {
+                    Text("OPEN ORBOT", style = BonyType.tag.copy(color = BonyColors.Accent), modifier = Modifier.clickable {
+                        val intent = context.packageManager.getLaunchIntentForPackage(social.tbone.settings.ORBOT_PACKAGE)
+                        if (intent != null) runCatching { context.startActivity(intent) }
+                        else social.tbone.settings.openOrbotInstallPage(context)
+                    }.padding(8.dp))
+                    Text("GET ORBOT", style = BonyType.tag.copy(color = BonyColors.Accent), modifier = Modifier.clickable { social.tbone.settings.openOrbotInstallPage(context) }.padding(8.dp))
+                }
+                Text("Orbot must be running with its proxy enabled. Opening a download page uses your browser's own network settings.", style = BonyType.meta.copy(color = BonyColors.TextMute))
+            }
+            Spacer(Modifier.height(18.dp))
+            if (!settingsReady || transportBusy) {
+                CircularProgressIndicator(color = BonyColors.Accent)
+                return@Column
+            }
             if (uiState.showNsecBunkerForm) {
                 NsecBunkerForm(
                     isLoading = uiState.isLoading,

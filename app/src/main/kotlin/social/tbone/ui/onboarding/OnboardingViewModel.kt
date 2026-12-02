@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import social.tbone.account.Account
 import social.tbone.account.AccountRepository
@@ -34,6 +35,7 @@ data class OnboardingUiState(
 
 @HiltViewModel
 class OnboardingViewModel @Inject constructor(
+    private val appSettings: social.tbone.settings.AppSettings,
     private val accountRepository: AccountRepository,
     private val amberBridge: AmberSignerBridge,
     private val signingIndicator: SigningIndicator,
@@ -44,13 +46,36 @@ class OnboardingViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(OnboardingUiState())
     val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
+    val torEnabled = appSettings.torEnabled
+    val settingsReady = appSettings.initialized
+    private val _transportBusy = MutableStateFlow(false)
+    val transportBusy = _transportBusy.asStateFlow()
+
+    fun setTorBeforeConnect(enabled: Boolean) {
+        if (_uiState.value.isLoading || _transportBusy.value) return
+        _transportBusy.value = true
+        viewModelScope.launch {
+            try {
+                appSettings.setTorEnabled(enabled)
+                appSettings.torEnabled.first { it == enabled }
+                // Fence old direct clients synchronously before account creation can run.
+                social.tbone.di.TorCallPolicy.guard.update(enabled)
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _uiState.update { it.copy(error = "Could not save Tor mode; account setup was not started.") }
+            } finally { _transportBusy.value = false }
+        }
+    }
+
+    private fun transportReady(): Boolean = onboardingTransportReady(appSettings.initialized.value, _transportBusy.value)
+
     val amberInstallState: StateFlow<AmberInstallState> = amberInstallManager.state
 
     fun refreshAmberInstallState() = amberInstallManager.refreshInstalled()
 
     /** NIP-55: ask Amber for the user's public key. */
     fun addAccountWithAmber(callerPackage: String) {
-        if (_uiState.value.isLoading) return
+        if (_uiState.value.isLoading || !transportReady()) return
         val epoch = noteWrites.currentWipeEpoch()
         if (!amberInstallManager.isAmberInstalled()) {
             _uiState.update { it.copy(error = "Amber isn't installed yet. Tap GET AMBER to install it, then try again.") }
@@ -80,7 +105,7 @@ class OnboardingViewModel @Inject constructor(
 
     /** NIP-46: connect to an nsecBunker via a bunker:// URI. */
     fun addAccountWithNsecBunker(bunkerUrl: String) {
-        if (_uiState.value.isLoading) return
+        if (_uiState.value.isLoading || !transportReady()) return
         val epoch = noteWrites.currentWipeEpoch()
         _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
@@ -124,7 +149,7 @@ class OnboardingViewModel @Inject constructor(
 
     /** Last resort: generate a local secp256k1 keypair stored in Android Keystore. */
     fun addLocalKeyAccount() {
-        if (_uiState.value.isLoading) return
+        if (_uiState.value.isLoading || !transportReady()) return
         val epoch = noteWrites.currentWipeEpoch()
         _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
@@ -152,3 +177,7 @@ class OnboardingViewModel @Inject constructor(
         _uiState.update { it.copy(error = null) }
     }
 }
+
+/** Account methods stay inert until persisted transport mode is known and committed. */
+internal fun onboardingTransportReady(settingsLoaded: Boolean, transportChangePending: Boolean): Boolean =
+    settingsLoaded && !transportChangePending

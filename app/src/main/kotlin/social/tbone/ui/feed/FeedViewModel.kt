@@ -83,9 +83,6 @@ import social.tbone.home.HomeLayoutRepository
 import social.tbone.home.PoolChoice
 import social.tbone.home.SlotChange
 import social.tbone.home.SlotRuntime
-import kotlinx.coroutines.flow.collectLatest
-import social.tbone.nostr.relay.FollowingOutboxReader
-import social.tbone.nostr.relay.FollowingOutboxRequest
 import kotlinx.coroutines.flow.drop
 
 /**
@@ -162,7 +159,6 @@ private class GlobalPageRequest(
 @HiltViewModel
 class FeedViewModel @Inject constructor(
     private val pool: RelayPool,
-    private val followingOutboxReader: FollowingOutboxReader,
     @GlobalFeedPool private val globalPool: RelayPool,
     private val accountRepository: AccountRepository,
     private val profileRepository: ProfileRepository,
@@ -244,7 +240,6 @@ class FeedViewModel @Inject constructor(
 
     /** Moves the mirror whenever the active slot changes. */
     private fun setActiveSlot(slot: FeedSlot?) {
-        if (_activeSlot.value?.id != slot?.id || slot?.source !is FeedSource.Follows) stopOutboxReads()
         _activeSlot.value = slot
         _currentFeed.value = slot?.let { legacyTabFor(it.source) } ?: FeedTab.HOME
     }
@@ -292,8 +287,6 @@ class FeedViewModel @Inject constructor(
         .map { it.updateAvailable }
         .stateIn(viewModelScope, SharingStarted.Eagerly, updateManager.state.value.updateAvailable)
 
-    val inboxOutboxReadsEnabled = appSettings.inboxOutboxReadsEnabled
-    val outboxReadStatus = followingOutboxReader.status
 
     val torEnabled: StateFlow<Boolean> = appSettings.torEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
@@ -368,7 +361,6 @@ class FeedViewModel @Inject constructor(
     @Volatile private var pendingGlobalLoadOnVisible = false
     @Volatile private var globalFeedLoaded = false
     @Volatile private var globalFeedRelays: Set<String> = emptySet()
-    @Volatile private var outboxFollowOwner: String? = null
     @Volatile private var subscribedFollowSet: Set<String>? = null
 
     private var collectJob: Job? = null
@@ -416,25 +408,6 @@ class FeedViewModel @Inject constructor(
 
     @Volatile private var appliedForPubkey: String? = null
     private var loadJob: Job? = null
-
-    private val outboxRequest = MutableStateFlow<FollowingOutboxRequest?>(null)
-
-    private fun stopOutboxReads() { outboxRequest.value = null }
-
-    private fun reconcileOutboxReads() {
-        val account = currentAccount()
-        val follows = subscribedFollowSet
-        outboxRequest.value = if (social.tbone.nostr.relay.followingOutboxReadsAllowed(
-            ready = appSettings.initialized.value,
-            enabled = appSettings.inboxOutboxReadsEnabled.value,
-            visible = feedVisible,
-            followingSlot = _activeSlot.value?.source is FeedSource.Follows,
-            activeAccount = account?.pubkey,
-            followOwner = outboxFollowOwner,
-        ) && account != null && follows != null
-        ) FollowingOutboxRequest(account.pubkey, follows.toSet(), account.effectiveRelays().toList(), appSettings.torEnabled.value)
-        else null
-    }
 
     // Only process events belonging to current subscriptions — prevents stale events
     // from old subscriptions bleeding into a newly loaded feed.
@@ -488,30 +461,6 @@ class FeedViewModel @Inject constructor(
 
     init {
         viewModelScope.launch(Dispatchers.Default) {
-            outboxRequest.collectLatest { request ->
-                if (request != null) try {
-                    followingOutboxReader.run(request) { event ->
-                        // Ignore callbacks queued before a settings/account/slot change.
-                        if (outboxRequest.value == request && appSettings.inboxOutboxReadsEnabled.value &&
-                            currentAccount()?.pubkey == request.self &&
-                            _activeSlot.value?.source is FeedSource.Follows && feedVisible
-                        ) handleEvent(event)
-                    }
-                } catch (error: Exception) {
-                    if (error is kotlinx.coroutines.CancellationException) throw error
-                    Timber.w(error, "Optional outbox reads failed; personal feed remains active")
-                }
-            }
-        }
-        viewModelScope.launch {
-            combine(
-                appSettings.inboxOutboxReadsEnabled,
-                appSettings.initialized,
-                appSettings.torEnabled,
-                accountRepository.activeAccount.map { it?.let { a -> a.pubkey to a.effectiveRelays() } }.distinctUntilChanged(),
-            ) { _, _, _, _ -> Unit }.collect { reconcileOutboxReads() }
-        }
-        viewModelScope.launch(Dispatchers.Default) {
             for (signal in liveFeedDirty) {
                 delay(Tunables.UI_BATCH_WINDOW_MS)
                 flushLiveFeedBatch()
@@ -527,9 +476,7 @@ class FeedViewModel @Inject constructor(
         // without restarting the active feed.
         viewModelScope.launch {
             accountRepository.activeAccount.collect {
-                if (latestAccount?.pubkey != it?.pubkey) stopOutboxReads()
                 latestAccount = it
-                reconcileOutboxReads()
             }
         }
 
@@ -642,7 +589,6 @@ class FeedViewModel @Inject constructor(
     fun setFeedVisible(visible: Boolean) {
         if (feedVisible == visible) return
         feedVisible = visible
-        reconcileOutboxReads()
         if (!visible) {
             globalSession.reconcile(false, emptySet())
         } else if (_currentFeed.value == FeedTab.GLOBAL) {
@@ -661,7 +607,6 @@ class FeedViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        stopOutboxReads()
         quoteLookup.close()
         releaseSlotRelays()
         globalSession.reconcile(false, emptySet())
@@ -747,7 +692,6 @@ class FeedViewModel @Inject constructor(
 
     /** Releases any temporary relays leased for a custom Relay slot. */
     private fun releaseSlotRelays() {
-        stopOutboxReads()
         val toRelease = acquiredSlotRelays.toList()
         acquiredSlotRelays.clear()
         toRelease.forEach { pool.releaseRelay(it) }
@@ -1420,7 +1364,6 @@ class FeedViewModel @Inject constructor(
         unsub(metadataSubId); metadataSubId = null
         unsub(relayListSubId); relayListSubId = null
         subscribedFollowSet = null
-        outboxFollowOwner = null
 
         feedSettled = false
         followsReceived = false
@@ -1625,7 +1568,6 @@ class FeedViewModel @Inject constructor(
         unsub(metadataSubId); metadataSubId = null
         unsub(relayListSubId); relayListSubId = null
         subscribedFollowSet = null
-        outboxFollowOwner = null
 
         feedSettled = false
         pendingBuffer.clear()
@@ -1736,7 +1678,6 @@ class FeedViewModel @Inject constructor(
         unsub(metadataSubId); metadataSubId = null
         unsub(relayListSubId); relayListSubId = null
         subscribedFollowSet = null
-        outboxFollowOwner = null
 
         clockAuthors = emptyList()
 
@@ -2170,7 +2111,7 @@ class FeedViewModel @Inject constructor(
             EventKind.RELAY_LIST  -> {
                 val selfPubkey = currentAccount()?.pubkey ?: return
                 if (event.pubkey == selfPubkey) handleRelayList(event)
-                // Follow relay lists are handled only by the isolated opt-in reader.
+                // Remote relay lists never change local preferences.
             }
             EventKind.TEXT_NOTE   -> {
                 if (isReplyEvent(event)) return
@@ -2243,7 +2184,7 @@ class FeedViewModel @Inject constructor(
 
     /**
      * Builds the full home feed for [followed] (+ yourself): replaces the narrow
-     * own-notes subscription, prefetches profiles, and reconciles opt-in outbox reads.
+     * own-notes subscription, prefetches profiles, and uses personal relays.
      *
      * Source-agnostic: the follow set comes either from the relay kind-3 event
      * ([expandFeedToFollows]) or from the account's offline list (see [loadFeed]).
@@ -2255,7 +2196,6 @@ class FeedViewModel @Inject constructor(
         // Follow list known — expand to full feed and wait for its EOSE.
         followsReceived = true
         subscribedFollowSet = followed.toSet()
-        outboxFollowOwner = selfPubkey
         unsub(feedSubId)
         feedSettled = false
         val relayCount = maxOf(
@@ -2276,8 +2216,7 @@ class FeedViewModel @Inject constructor(
         fetchMetadataForAuthors(allPubkeys)
         mediaPrefetcher.prefetchFollowAvatars(allPubkeys)
 
-        // Personal reads always remain the fallback; optional outbox reads are isolated.
-        reconcileOutboxReads()
+        // Home reads only configured personal relays.
     }
 
     /**
@@ -2520,7 +2459,6 @@ class FeedViewModel @Inject constructor(
         appliedFollowMode = null
         appliedForPubkey = null
         subscribedFollowSet = null
-        outboxFollowOwner = null
         collectJob?.cancel()
         activeSubIds.clear()
         unsub(feedSubId); feedSubId = null
