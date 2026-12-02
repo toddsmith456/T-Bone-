@@ -688,7 +688,10 @@ fun ComposeScreen(
                     tint = if (uiState.pollEnabled) BonyColors.Accent else BonyColors.TextMute,
                     modifier = Modifier.size(40.dp).clickable { viewModel.togglePoll() }.padding(8.dp),
                 )
-                Spacer(Modifier.weight(1f).widthIn(min = 16.dp))
+                // This toolbar scrolls horizontally (unbounded width), where
+                // Row weights are ignored. Reserve the gutter explicitly.
+                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.weight(1f))
                 Text(
                     text = "${fieldValue.text.length} / ∞",
                     style = BonyType.metaDim.copy(color = BonyColors.TextMute),
