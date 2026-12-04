@@ -27,3 +27,10 @@ Branch: `meadowmark` · Package: `social.tbone.fork.meadowmark` · Never merged 
 - Settings → Appearance: Meadowmark controls (time of day, ambient motion, reduce motion, accent).
 
 No existing in-app text was changed.
+
+**Build:** CI run 47250376685 — assemble ✅ · unit tests ✅ · privacy gate ✅ · signature verified.
+Artifact `T-Bone-Meadowmark-phase-1-2be0ebfee7` (Actions → Meadowmark Beta APK → run → Artifacts).
+
+Notes vs. blueprint: engine settings use SharedPreferences (synchronous first read → no palette
+flash at launch) instead of DataStore. Icon art review uses the generator's SVG/PNG previews;
+Roborazzi screen screenshots arrive with Phase 2, where the scene needs them.
