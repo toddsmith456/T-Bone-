@@ -1,11 +1,12 @@
 package social.tbone.ui.meadowmark
 
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import dev.meadowmark.theme.Meadowmark
 import dev.meadowmark.theme.MeadowmarkFonts
 import dev.meadowmark.theme.MeadowmarkTheme
 import dev.meadowmark.theme.MeadowmarkThemeState
@@ -28,6 +29,10 @@ val MeadowmarkContentFont: FontFamily = FontFamily(
     Font(R.font.nunito_sans_variable, weight = FontWeight.Bold),
 )
 
+/** Greentext (lines starting with `>`): legible on cloud and stone by day and by night. */
+private val GreenTextDay = Color(0xFF1E5C2C)
+private val GreenTextNight = Color(0xFF86D894)
+
 /** Reading face for content, JetBrains Mono for technical strings and the wordmark. */
 val MeadowmarkAppFonts: MeadowmarkFonts = MeadowmarkFonts(
     content = MeadowmarkContentFont,
@@ -45,11 +50,25 @@ val MeadowmarkAppFonts: MeadowmarkFonts = MeadowmarkFonts(
 @Composable
 fun MeadowmarkHost(state: MeadowmarkThemeState, content: @Composable () -> Unit) {
     MeadowmarkTheme(state = state, fonts = MeadowmarkAppFonts) {
-        val scheme = MaterialTheme.colorScheme
+        val c = Meadowmark.colors
         SideEffect {
-            // Generic Material-scheme → BonyColors mapping (it was written for
-            // Youniversal, but it only reads standard M3 roles).
-            BonyColors.applyYouniversal(scheme)
+            // Explicit role mapping: muted and dim text use the note-ink family,
+            // which is contrast-tested on page, surface, cloud and stone alike.
+            BonyColors.applyPalette(
+                bg = c.page,
+                surface = c.surface,
+                surfaceAlt = c.surfaceAlt,
+                rule = c.rule,
+                ruleStrong = c.ruleStrong,
+                text = c.text,
+                textDim = c.inkDim,
+                textMute = c.inkMute,
+                accent = c.accent,
+                danger = c.danger,
+                link = c.link,
+                warn = c.warn,
+                greenText = if (c.isNight) GreenTextNight else GreenTextDay,
+            )
         }
         content()
     }

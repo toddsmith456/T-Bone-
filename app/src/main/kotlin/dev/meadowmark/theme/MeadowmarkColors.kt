@@ -14,8 +14,10 @@ import androidx.compose.ui.graphics.lerp
  *
  *  - **Sky / meadow** — the feed scene (top half sky, bottom half meadow).
  *  - **Cloud / stone** — note surfaces above and below the horizon.
- *  - **Ink** — text. One ink family is used on cloud, stone and birch alike,
- *    so text never changes colour as a note crosses the horizon.
+ *  - **Ink** — note text. One ink family is used on cloud and stone alike,
+ *    so text never changes colour as a note crosses the horizon. Ink is the
+ *    same family as interface [text] (dark by day, moonlight by night), so
+ *    legacy screens that read one global text colour stay legible on notes.
  *  - **Birch & ivy / brass** — the material of Settings and the Toolbox.
  *  - **Page / surface / rule** — neutral interface roles for every other screen.
  *
@@ -63,7 +65,7 @@ public class MeadowmarkColors(
     public val surfaceHigh: Color,
     public val rule: Color,
     public val ruleStrong: Color,
-    /** Interface text on page/surface (light at night, unlike [ink], which sits on cloud/stone). */
+    /** Interface text on page/surface. Same family as [ink]. */
     public val text: Color,
     public val textDim: Color,
     public val textMute: Color,
@@ -76,10 +78,13 @@ public class MeadowmarkColors(
 ) {
     public val isNight: Boolean get() = night >= 0.5f
 
-    /** Returns a copy with a different accent family (the user's swatch choice). */
-    public fun withAccent(base: Color): MeadowmarkColors {
-        // Night lifts the swatch toward moonlight so it stays legible on indigo.
-        val a = if (night <= 0f) base else lerp(base, Color.White, 0.38f * night)
+    /** Returns a copy with the user's accent swatch, in its tone for this time of day. */
+    public fun withAccent(swatch: MeadowmarkAccent): MeadowmarkColors {
+        val a = when {
+            night <= 0f -> swatch.color
+            night >= 1f -> swatch.nightColor
+            else -> lerp(swatch.color, swatch.nightColor, night)
+        }
         val container = lerp(a, if (night >= 0.5f) Color.Black else Color.White, 0.82f)
         return copy(accent = a, accentContainer = container, link = a)
     }
@@ -102,7 +107,7 @@ public class MeadowmarkColors(
     public companion object {
         /** Morning Azure day. */
         public val Day: MeadowmarkColors = MeadowmarkColors(
-            skyHigh = Color(0xFF6FBDF2),
+            skyHigh = Color(0xFF86C9F4),
             skyLow = Color(0xFFCFEAFB),
             horizonHaze = Color(0xFFEAF6E2),
             meadowLight = Color(0xFF9CCB5A),
@@ -110,16 +115,16 @@ public class MeadowmarkColors(
             meadowDeep = Color(0xFF4C8A2A),
             sun = Color(0xFFFFE9A8),
             cloud = Color(0xFFFFFFFF),
-            cloudShade = Color(0xFFE3EEF9),
-            stone = Color(0xFFC9C2B3),
-            stoneMid = Color(0xFFA79F8E),
-            stoneDeep = Color(0xFF7A7263),
+            cloudShade = Color(0xFFE8F1FA),
+            stone = Color(0xFFD8D2C5),
+            stoneMid = Color(0xFFB5AD9C),
+            stoneDeep = Color(0xFF8A8272),
             moss = Color(0xFF6FA34B),
             lichen = Color(0xFFC9D6A3),
             ink = Color(0xFF1F2B1B),
             inkDim = Color(0xFF3E4C38),
             inkMute = Color(0xFF44523E),
-            accent = Color(0xFF287A3A),
+            accent = Color(0xFF1E5C2C),
             onAccent = Color(0xFFFFFFFF),
             accentContainer = Color(0xFFDDF1DF),
             birch = Color(0xFFF1EADC),
@@ -137,31 +142,31 @@ public class MeadowmarkColors(
             text = Color(0xFF1F2B1B),
             textDim = Color(0xFF3E4C38),
             textMute = Color(0xFF5E6B58),
-            danger = Color(0xFFB83A2A),
-            warn = Color(0xFFA35F12),
-            link = Color(0xFF287A3A),
+            danger = Color(0xFF952A1C),
+            warn = Color(0xFF774407),
+            link = Color(0xFF1E5C2C),
             night = 0f,
         )
 
         /** Spring Night. */
         public val Night: MeadowmarkColors = MeadowmarkColors(
-            skyHigh = Color(0xFF0C1330),
-            skyLow = Color(0xFF2A3466),
-            horizonHaze = Color(0xFF3A4470),
-            meadowLight = Color(0xFF2F5A3A),
-            meadowMid = Color(0xFF22462C),
-            meadowDeep = Color(0xFF15301E),
+            skyHigh = Color(0xFF0A0F26),
+            skyLow = Color(0xFF1B2452),
+            horizonHaze = Color(0xFF2B3563),
+            meadowLight = Color(0xFF25462F),
+            meadowMid = Color(0xFF1B3824),
+            meadowDeep = Color(0xFF10261A),
             sun = Color(0xFFE8EEFF),
-            cloud = Color(0xFFE9EEF8),
-            cloudShade = Color(0xFFC9D3E6),
-            stone = Color(0xFFC4C8D2),
-            stoneMid = Color(0xFF9FA5B3),
-            stoneDeep = Color(0xFF6E7586),
+            cloud = Color(0xFF333D6B),
+            cloudShade = Color(0xFF262F58),
+            stone = Color(0xFF3A4050),
+            stoneMid = Color(0xFF2D3240),
+            stoneDeep = Color(0xFF222633),
             moss = Color(0xFF7FCB8C),
-            lichen = Color(0xFFB9D7C2),
-            ink = Color(0xFF151B2C),
-            inkDim = Color(0xFF323B52),
-            inkMute = Color(0xFF3E4760),
+            lichen = Color(0xFF9FC3AA),
+            ink = Color(0xFFE8EDF8),
+            inkDim = Color(0xFFBCC6DC),
+            inkMute = Color(0xFFA6B1CB),
             accent = Color(0xFF86D894),
             onAccent = Color(0xFF0D2414),
             accentContainer = Color(0xFF1C3A26),
@@ -177,8 +182,8 @@ public class MeadowmarkColors(
             surfaceHigh = Color(0xFF243052),
             rule = Color(0xFF2A3556),
             ruleStrong = Color(0xFF3D4B78),
-            text = Color(0xFFE6ECF7),
-            textDim = Color(0xFFB4BFD6),
+            text = Color(0xFFE8EDF8),
+            textDim = Color(0xFFBCC6DC),
             textMute = Color(0xFF8E9AB6),
             danger = Color(0xFFFF8A78),
             warn = Color(0xFFF2B45A),
@@ -214,13 +219,19 @@ public class MeadowmarkColors(
  * The accent swatches offered in Settings. Names are plain colour names —
  * shown as the swatch's accessibility label, never as decorative copy.
  */
-public enum class MeadowmarkAccent(public val label: String, public val color: Color) {
-    MEADOW("Green", Color(0xFF287A3A)),
-    CORNFLOWER("Blue", Color(0xFF2F6DB5)),
-    VIOLET("Violet", Color(0xFF6A4FB0)),
-    ROSE("Rose", Color(0xFFB8406E)),
-    POPPY("Red", Color(0xFFB8442F)),
-    AMBER("Amber", Color(0xFF8F5C0E)),
+public enum class MeadowmarkAccent(
+    public val label: String,
+    /** Day tone; deep enough for ≥ 4.5:1 on page, surface, cloud and stone. */
+    public val color: Color,
+    /** Night tone; a luminous variant for ≥ 4.5:1 on the moonlit surfaces. */
+    public val nightColor: Color,
+) {
+    MEADOW("Green", Color(0xFF1E5C2C), Color(0xFF86D894)),
+    CORNFLOWER("Blue", Color(0xFF235288), Color(0xFF8EBBF2)),
+    VIOLET("Violet", Color(0xFF594294), Color(0xFFBBA8F5)),
+    ROSE("Rose", Color(0xFF8A3052), Color(0xFFF2A0C0)),
+    POPPY("Red", Color(0xFF8C3424), Color(0xFFF5A08C)),
+    AMBER("Amber", Color(0xFF70480B), Color(0xFFEBC07A)),
     ;
 
     public companion object {

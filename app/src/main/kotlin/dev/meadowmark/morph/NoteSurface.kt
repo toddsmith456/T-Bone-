@@ -1,0 +1,376 @@
+// SPDX-License-Identifier: MIT
+package dev.meadowmark.morph
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import dev.meadowmark.scene.LocalMeadowmarkHorizon
+import dev.meadowmark.scene.MeadowmarkHorizon
+import dev.meadowmark.scene.SceneRandom
+import dev.meadowmark.theme.Meadowmark
+import dev.meadowmark.theme.MeadowmarkColors
+
+/**
+ * Paints a note's backing surface: a cloud above the horizon, a river stone
+ * below it, and a true point-by-point morph while the note crosses the line.
+ *
+ * Only the surface changes — the card's bounds, padding and text are never
+ * touched, so scrolling stays perfectly stable. The card's content is moved to
+ * its own layer, so when the surface re-draws during a crossing the text is
+ * not re-recorded. Cards entirely above or entirely below the seam do no work
+ * at all while scrolling.
+ *
+ * @param key a stable id for the note (its event id); seeds its lobe and stone pattern.
+ */
+@Composable
+public fun Modifier.meadowmarkNoteSurface(key: String): Modifier {
+    val horizon = LocalMeadowmarkHorizon.current
+    val colors = Meadowmark.colors
+    val density = LocalDensity.current.density
+    val material = remember(colors, density) { NoteMaterial(colors, density) }
+    val seed = remember(key) { SceneRandom.seedOf(key) }
+    return this then NoteSurfaceElement(seed, material, horizon)
+}
+
+/**
+ * The note's inner core (where every cloud valley and stone edge stays clear of):
+ * use it to clip press feedback so ripples stay inside the surface.
+ */
+public val MeadowmarkNoteCoreShape: Shape = object : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val d = density.density
+        return Outline.Rounded(
+            RoundRect(
+                left = NoteContour.SIDE_INSET * d,
+                top = NoteContour.TOP_INSET * d,
+                right = size.width - NoteContour.SIDE_INSET * d,
+                bottom = size.height - NoteContour.BOTTOM_INSET * d,
+                cornerRadius = CornerRadius(16f * d),
+            ),
+        )
+    }
+}
+
+/** Palette-derived paint shared by every note surface (one instance per palette). */
+@Immutable
+public class NoteMaterial(colors: MeadowmarkColors, public val density: Float) {
+    public val seamHalf: Float = MeadowmarkHorizon.SEAM_HALF_DP * density
+    internal val night = colors.night
+    internal val cloudTop = colors.cloud
+    internal val cloudBottom = colors.cloudShade
+    internal val stoneTop: Color = lerp(colors.stone, Color.White, 0.14f - 0.1f * night)
+    internal val stoneBody: Color = colors.stone
+    internal val stoneBottom: Color = stoneShade(colors)
+    internal val stoneEdge: Color = colors.stoneDeep
+    internal val cloudEdge: Color = lerp(colors.cloudShade, colors.skyHigh, 0.35f)
+    internal val rim: Color = lerp(Color.White, MOONLIGHT, night)
+    internal val rimAlpha: Float = 0.42f * night
+    internal val stoneGlint: Color = lerp(Color.White, MOONLIGHT, night)
+    internal val stoneGlintAlpha: Float = 0.34f - 0.2f * night
+    internal val shadowAlpha: Float = 0.22f + 0.18f * night
+
+    /** In horizon space (0 = horizon): transparent above the seam, opaque below. */
+    internal val stoneMask: Brush = Brush.verticalGradient(
+        0f to Color.Transparent, 1f to Color.Black,
+        startY = -seamHalf, endY = seamHalf,
+    )
+    internal val contactShadow: Brush = Brush.radialGradient(
+        0f to SHADOW, 0.5f to SHADOW.copy(alpha = 0.55f), 1f to SHADOW.copy(alpha = 0f),
+        center = Offset.Zero, radius = UNIT,
+    )
+    internal val glint: Brush = Brush.radialGradient(
+        0f to stoneGlint, 0.5f to stoneGlint.copy(alpha = 0.45f), 1f to stoneGlint.copy(alpha = 0f),
+        center = Offset.Zero, radius = UNIT,
+    )
+    internal val rimStroke = Stroke(width = 1.2f * density)
+    internal val edgeStroke = Stroke(width = 1f * density)
+
+    public companion object {
+        internal const val UNIT = 64f
+        private val SHADOW = Color(0xFF14200F)
+        private val MOONLIGHT = Color(0xFFD9E2FF)
+
+        /** The darkest tone the stone gradient reaches (text contrast is tested against it). */
+        public fun stoneShade(colors: MeadowmarkColors): Color = lerp(colors.stone, colors.stoneMid, 0.35f)
+    }
+}
+
+/**
+ * Per-note surface state: the contour, cached paths and size-dependent brushes.
+ * Usable directly from any [DrawScope] (the screenshot tests do exactly that).
+ */
+public class NoteSurfacePainter {
+    public val contour: NoteContour = NoteContour()
+    private val cloudPath = Path()
+    private val stonePath = Path()
+    private val morphPath = Path()
+    private val morph = FloatArray(NoteContour.MAX_POINTS * 2)
+    private var builtW = -1f
+    private var builtH = -1f
+    private var builtSeed = 0L
+    private var brushFor: NoteMaterial? = null
+    private var brushH = -1f
+    private lateinit var cloudBrush: Brush
+    private lateinit var stoneBrush: Brush
+    private lateinit var rimBrush: Brush
+    private lateinit var edgeBrush: Brush
+    private lateinit var stoneEdge: Brush
+
+    public fun ensure(w: Float, h: Float, density: Float, seed: Long) {
+        if (w == builtW && h == builtH && seed == builtSeed) return
+        builtW = w
+        builtH = h
+        builtSeed = seed
+        contour.build(w, h, density, seed)
+        cloudPath.catmullRom(contour.cloud, contour.count)
+        stonePath.catmullRom(contour.stone, contour.count)
+        brushFor = null
+    }
+
+    /** Which material a card of height [h] shows when the horizon is at [hz] (card-local). */
+    public fun phase(h: Float, hz: Float, seamHalf: Float): Int = when {
+        hz.isNaN() -> PHASE_CLOUD
+        h + OVERSHOOT_PX <= hz - seamHalf -> PHASE_CLOUD
+        -contour.overshootTop - OVERSHOOT_PX >= hz + seamHalf -> PHASE_STONE
+        else -> PHASE_MORPH
+    }
+
+    /**
+     * Draws the surface for a card whose local horizon is [hz] px below its top
+     * (negative = horizon above the card; NaN = no landscape, always cloud).
+     */
+    public fun DrawScope.drawSurface(m: NoteMaterial, hz: Float) {
+        val w = size.width
+        val h = size.height
+        ensureBrushes(m, h)
+        val seam = m.seamHalf
+        val phase = phase(h, hz, seam)
+        val path = when (phase) {
+            PHASE_CLOUD -> cloudPath
+            PHASE_STONE -> stonePath
+            else -> buildMorph(hz, seam)
+        }
+
+        // Contact shadow where the bottom of the note rests on the meadow.
+        val grounded = if (phase == PHASE_CLOUD) 0f else NoteContour.smoothstep(hz - seam, hz + seam, h)
+        if (grounded > 0.01f) {
+            withTransform({
+                translate(w * 0.5f, h - 1.5f * m.density)
+                scale(w * 0.5f / NoteMaterial.UNIT, 9f * m.density / NoteMaterial.UNIT, Offset.Zero)
+            }) {
+                drawCircle(m.contactShadow, NoteMaterial.UNIT, Offset.Zero, alpha = m.shadowAlpha * grounded)
+            }
+        }
+
+        if (phase != PHASE_STONE) {
+            drawPath(path, cloudBrush)
+            if (m.night < 0.5f) drawPath(path, edgeBrush, alpha = 0.55f * (1f - m.night * 2f), style = m.edgeStroke)
+        }
+        if (phase == PHASE_STONE) {
+            drawStone(path, m)
+        } else if (phase == PHASE_MORPH) {
+            // Stone fades in across the seam, in screen space, at every pixel.
+            val top = (hz - seam).coerceAtLeast(-contour.overshootTop - OVERSHOOT_PX)
+            val canvas = drawContext.canvas.nativeCanvas
+            val save = canvas.saveLayer(-OVERSHOOT_PX, top, w + OVERSHOOT_PX, h + OVERSHOOT_PX, null)
+            drawStone(path, m)
+            translate(top = hz) {
+                drawRect(
+                    m.stoneMask,
+                    // Start a few px above the layer: its bounds are rounded out to whole
+                    // pixels, and the mask is fully transparent up there anyway.
+                    topLeft = Offset(-OVERSHOOT_PX - 4f, top - hz - 4f),
+                    size = Size(w + 2f * OVERSHOOT_PX + 8f, h + OVERSHOOT_PX - top + 8f),
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+            canvas.restoreToCount(save)
+        }
+        // Light from the top-left: a soft rim (moonlight at night, barely-there by day).
+        if (m.rimAlpha > 0.01f) drawPath(path, rimBrush, alpha = m.rimAlpha, style = m.rimStroke)
+    }
+
+    private fun DrawScope.drawStone(path: Path, m: NoteMaterial) {
+        drawPath(path, stoneBrush)
+        // A soft sheen toward the light (top-left), kept well inside the outline.
+        val w = size.width
+        val h = size.height
+        withTransform({
+            translate(w * 0.3f, minOf(h * 0.24f, 60f * m.density))
+            scale(w * 0.26f / NoteMaterial.UNIT, minOf(h * 0.2f, 46f * m.density) / NoteMaterial.UNIT, Offset.Zero)
+        }) {
+            drawCircle(m.glint, NoteMaterial.UNIT, Offset.Zero, alpha = m.stoneGlintAlpha)
+        }
+        drawPath(path, stoneEdge, alpha = 0.5f, style = m.edgeStroke)
+    }
+
+    private fun ensureBrushes(m: NoteMaterial, h: Float) {
+        if (m === brushFor && h == brushH) return
+        brushFor = m
+        brushH = h
+        val top = -contour.overshootTop
+        cloudBrush = Brush.verticalGradient(
+            0f to m.cloudTop, 0.5f to m.cloudTop, 1f to m.cloudBottom,
+            startY = top, endY = h,
+        )
+        stoneBrush = Brush.verticalGradient(
+            0f to m.stoneTop, 0.4f to m.stoneBody, 1f to m.stoneBottom,
+            startY = 0f, endY = h,
+        )
+        rimBrush = Brush.verticalGradient(
+            0f to m.rim, 0.3f to m.rim.copy(alpha = 0.35f), 0.6f to m.rim.copy(alpha = 0f),
+            startY = top, endY = minOf(h, top + 90f * m.density),
+        )
+        edgeBrush = Brush.verticalGradient(
+            0f to m.cloudEdge.copy(alpha = 0f), 0.55f to m.cloudEdge.copy(alpha = 0.25f), 1f to m.cloudEdge,
+            startY = top, endY = h,
+        )
+        stoneEdge = Brush.verticalGradient(
+            0f to m.stoneEdge.copy(alpha = 0f), 0.6f to m.stoneEdge.copy(alpha = 0.25f), 1f to m.stoneEdge,
+            startY = 0f, endY = h,
+        )
+    }
+
+    private fun buildMorph(hz: Float, seam: Float): Path {
+        val n = contour.count
+        val c = contour.cloud
+        val s = contour.stone
+        val lo = hz - seam
+        val hi = hz + seam
+        for (i in 0 until n) {
+            val x = i * 2
+            val y = x + 1
+            val t = NoteContour.smoothstep(lo, hi, (c[y] + s[y]) * 0.5f)
+            morph[x] = c[x] + (s[x] - c[x]) * t
+            morph[y] = c[y] + (s[y] - c[y]) * t
+        }
+        morphPath.catmullRom(morph, n)
+        return morphPath
+    }
+
+    public companion object {
+        public const val PHASE_CLOUD: Int = 0
+        public const val PHASE_MORPH: Int = 1
+        public const val PHASE_STONE: Int = 2
+        private const val OVERSHOOT_PX = 48f
+
+        /** Closed uniform Catmull-Rom spline through [n] interleaved points. */
+        internal fun Path.catmullRom(p: FloatArray, n: Int) {
+            rewind()
+            if (n < 3) return
+            moveTo(p[0], p[1])
+            for (i in 0 until n) {
+                val i0 = ((i - 1 + n) % n) * 2
+                val i1 = i * 2
+                val i2 = ((i + 1) % n) * 2
+                val i3 = ((i + 2) % n) * 2
+                cubicTo(
+                    p[i1] + (p[i2] - p[i0]) / 6f, p[i1 + 1] + (p[i2 + 1] - p[i0 + 1]) / 6f,
+                    p[i2] - (p[i3] - p[i1]) / 6f, p[i2 + 1] - (p[i3 + 1] - p[i1 + 1]) / 6f,
+                    p[i2], p[i2 + 1],
+                )
+            }
+            close()
+        }
+    }
+}
+
+private class NoteSurfaceElement(
+    val seed: Long,
+    val material: NoteMaterial,
+    val horizon: MeadowmarkHorizon?,
+) : ModifierNodeElement<NoteSurfaceNode>() {
+    override fun create() = NoteSurfaceNode(seed, material, horizon)
+
+    override fun update(node: NoteSurfaceNode) {
+        node.seed = seed
+        node.material = material
+        node.horizon = horizon
+        node.invalidateDraw()
+    }
+
+    override fun equals(other: Any?): Boolean =
+        other is NoteSurfaceElement && other.seed == seed && other.material === material && other.horizon === horizon
+
+    override fun hashCode(): Int = (seed.hashCode() * 31 + material.hashCode()) * 31 + (horizon?.hashCode() ?: 0)
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "meadowmarkNoteSurface"
+    }
+}
+
+private class NoteSurfaceNode(
+    var seed: Long,
+    var material: NoteMaterial,
+    var horizon: MeadowmarkHorizon?,
+) : Modifier.Node(), LayoutModifierNode, DrawModifierNode, GlobalPositionAwareModifierNode {
+
+    private val painter = NoteSurfacePainter()
+    private var rootY = Float.NaN
+    private var height = 0f
+
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        // The content gets its own layer, so re-drawing the surface during a
+        // crossing never re-records the note's text and media.
+        return layout(placeable.width, placeable.height) { placeable.placeWithLayer(0, 0) }
+    }
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        val y = coordinates.positionInRoot().y
+        val h = coordinates.size.height.toFloat()
+        if (y == rootY && h == height) return
+        val oldY = rootY
+        rootY = y
+        height = h
+        val hz = horizon?.yInRoot ?: return
+        if (hz.isNaN()) return
+        // Only a change of phase (or any movement while crossing) changes pixels.
+        val seam = material.seamHalf
+        val before = if (oldY.isNaN()) -1 else painter.phase(h, hz - oldY, seam)
+        val after = painter.phase(h, hz - y, seam)
+        if (before != after || after == NoteSurfacePainter.PHASE_MORPH) invalidateDraw()
+    }
+
+    override fun ContentDrawScope.draw() {
+        val hzRoot = horizon?.yInRoot ?: Float.NaN // observed: a horizon move re-draws
+        painter.ensure(size.width, size.height, density, seed)
+        val local = if (hzRoot.isNaN() || rootY.isNaN()) Float.NaN else hzRoot - rootY
+        with(painter) { drawSurface(material, local) }
+        drawContent()
+    }
+}

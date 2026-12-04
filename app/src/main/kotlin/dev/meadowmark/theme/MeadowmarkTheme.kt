@@ -45,6 +45,10 @@ private val InactiveEnvironment = MeadowmarkEnvironment(
 )
 
 private val LocalMeadowmarkColors = compositionLocalOf { MeadowmarkColors.Day }
+
+/** The engine's persisted state, for engine components that adjust it (the scene governor). */
+public val LocalMeadowmarkState: androidx.compose.runtime.ProvidableCompositionLocal<MeadowmarkThemeState?> =
+    staticCompositionLocalOf { null }
 private val LocalMeadowmarkEnvironment = staticCompositionLocalOf { InactiveEnvironment }
 
 /** Composition-time access to the active Meadowmark theme. */
@@ -89,7 +93,7 @@ public fun MeadowmarkTheme(
     val accent = state.accent
     // Settled values hit the cache; only an in-flight transition allocates.
     val colors = remember(nightFraction, accent) {
-        MeadowmarkColors.lerp(MeadowmarkColors.Day, MeadowmarkColors.Night, nightFraction).withAccent(accent.color)
+        MeadowmarkColors.lerp(MeadowmarkColors.Day, MeadowmarkColors.Night, nightFraction).withAccent(accent)
     }
     val scheme = remember(colors) { colors.toMaterialScheme() }
     val typography = remember(fonts) { meadowmarkTypography(fonts) }
@@ -102,6 +106,7 @@ public fun MeadowmarkTheme(
     CompositionLocalProvider(
         LocalMeadowmarkColors provides colors,
         LocalMeadowmarkEnvironment provides environment,
+        LocalMeadowmarkState provides state,
     ) {
         MaterialTheme(
             colorScheme = scheme,

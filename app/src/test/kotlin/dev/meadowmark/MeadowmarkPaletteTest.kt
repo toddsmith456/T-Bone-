@@ -38,6 +38,24 @@ class MeadowmarkPaletteTest {
         assertContrast("$name ink/stone", p.ink, p.stone, 7.0)
         assertContrast("$name inkMute/cloud", p.inkMute, p.cloud, 4.5)
         assertContrast("$name inkMute/stone", p.inkMute, p.stone, 4.5)
+        // Legacy screens read one global text colour (BonyColors), so the
+        // interface text family must also hold on every note surface, including
+        // the darkest point of each surface's gradient.
+        val stoneShade = dev.meadowmark.morph.NoteMaterial.stoneShade(p)
+        for ((label, bg) in listOf("cloud" to p.cloud, "cloudShade" to p.cloudShade, "stone" to p.stone, "stoneShade" to stoneShade)) {
+            assertContrast("$name text/$label", p.text, bg, 7.0)
+            assertContrast("$name ink/$label", p.ink, bg, 7.0)
+            assertContrast("$name inkDim/$label", p.inkDim, bg, 4.5)
+            assertContrast("$name inkMute/$label", p.inkMute, bg, 4.5)
+            assertContrast("$name danger/$label", p.danger, bg, 4.5)
+            assertContrast("$name warn/$label", p.warn, bg, 4.5)
+            MeadowmarkAccent.entries.forEach { swatch ->
+                assertContrast("$name ${swatch.name}/$label", p.withAccent(swatch).accent, bg, 4.5)
+            }
+        }
+        // Captions that sit directly on the sky (list header/footer rows).
+        assertContrast("$name inkMute/skyHigh", p.inkMute, p.skyHigh, 4.5)
+        assertContrast("$name inkMute/skyLow", p.inkMute, p.skyLow, 4.5)
         // Interface text.
         assertContrast("$name text/page", p.text, p.page, 7.0)
         assertContrast("$name text/surface", p.text, p.surface, 7.0)
@@ -49,7 +67,7 @@ class MeadowmarkPaletteTest {
         assertContrast("$name warn/surface", p.warn, p.surface, 4.5)
         // Every accent swatch, as it is actually applied for this time of day.
         MeadowmarkAccent.entries.forEach { swatch ->
-            val applied = p.withAccent(swatch.color)
+            val applied = p.withAccent(swatch)
             assertContrast("$name ${swatch.name}/page", applied.accent, p.page, 4.5)
             assertContrast("$name ${swatch.name}/surface", applied.accent, p.surface, 4.5)
         }

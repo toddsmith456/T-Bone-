@@ -78,6 +78,8 @@ import social.tbone.ui.components.UserAvatar
 import social.tbone.settings.ContentFilter
 import social.tbone.settings.LocalContentFilter
 import social.tbone.ui.theme.BonyColors
+import social.tbone.ui.meadowmark.meadowmarkInLandscape
+import social.tbone.ui.meadowmark.meadowmarkNoteContainer
 import social.tbone.ui.theme.BonyType
 import social.tbone.ui.theme.appCornerShape
 import social.tbone.ui.theme.appClip
@@ -180,6 +182,10 @@ fun NoteCard(
     }
     if (hidden) return
 
+    // Inside the Meadowmark feed landscape every card sits on its own cloud /
+    // stone surface (null everywhere else, including Meadowmark's other screens).
+    val meadowmarkContainer = meadowmarkNoteContainer(event.id)
+
     // Content-warning veil: in COVER mode a labelled note stays in the
     // timeline behind a tap-to-reveal cover (text and media alike).
     var cwRevealed by remember(event.id) { mutableStateOf(false) }
@@ -188,7 +194,7 @@ fun NoteCard(
             reason = ContentFilter.contentWarningReason(event),
             authorLabel = profile?.bestName ?: event.pubkey.phraseHandle(),
             onReveal = { cwRevealed = true },
-            modifier = modifier,
+            modifier = if (meadowmarkContainer != null) modifier.then(meadowmarkContainer) else modifier,
         )
         return
     }
@@ -203,7 +209,9 @@ fun NoteCard(
     // The classic feed remains edge-to-edge and square. Youniversal turns each
     // note into a softly inset, adjustable-radius surface for clearer grouping,
     // with a small vertical gap so cards float instead of tiling.
-    val cardContainerModifier = if (youniversal) {
+    val cardContainerModifier = if (meadowmarkContainer != null) {
+        meadowmarkContainer
+    } else if (youniversal) {
         Modifier
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .clip(cardShape)
@@ -619,6 +627,8 @@ fun NoteCard(
 /** Between-posts hairline: hidden under Youniversal cards, kept at High contrast. */
 @Composable
 private fun PostCardDivider() {
+    // Meadowmark notes are separated by open sky and meadow, not hairlines.
+    if (meadowmarkInLandscape()) return
     if (showPostDividers(YouniversalTheme.enabled, YouniversalTheme.contrast)) {
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
     }
@@ -931,7 +941,7 @@ private fun ContentWarningVeil(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(BonyColors.Bg)
+            .then(if (meadowmarkInLandscape()) Modifier else Modifier.background(BonyColors.Bg))
             .clickable { onReveal() }
             .padding(horizontal = 14.dp, vertical = 14.dp),
     ) {

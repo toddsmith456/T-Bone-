@@ -34,3 +34,13 @@ Artifact `T-Bone-Meadowmark-phase-1-2be0ebfee7` (Actions → Meadowmark Beta APK
 Notes vs. blueprint: engine settings use SharedPreferences (synchronous first read → no palette
 flash at launch) instead of DataStore. Icon art review uses the generator's SVG/PNG previews;
 Roborazzi screen screenshots arrive with Phase 2, where the scene needs them.
+
+## Phase 2 — Landscape
+
+- **Feed landscape**: Morning Azure sky over a layered meadow, with the horizon at the viewport's centre. The sky is an AGSL shader on Android 13+, with dithered gradients below that. A far-cloud layer drifts by translation only. A recorded backdrop plus a light ambient pass add motes, a butterfly, a bird and cloud shadows by day, and stars and fireflies by night.
+- **Horizon morph**: each note is a Classic Puffy cloud above the horizon and smoothly becomes a Mossy River Stone as it crosses the ±60 dp seam. Outlines are seeded by event id, so a note keeps its shape. There is zero layout shift: the morph only paints.
+- **Spacing**: 18 dp side gutters and 20 dp between notes. Press ripples are clipped to the note core. Dividers and hairlines are hidden inside the landscape.
+- **Scene governor**: watches frame pacing. Two bad 5 s windows step the scene down one level (Full → Light → Still), followed by a 30 s cooldown.
+- **Palette**: night surfaces are now dark with light ink. Accents have separate day and night tones. Muted text, dim text, danger, warn and greentext all reach ≥ 4.5:1 on cloud and stone (test-enforced). BonyColors are now mirrored with an explicit role map instead of the Material scheme.
+- **Art gate**: a Robolectric screenshot test renders day and night landscapes at mdpi, xhdpi and xxhdpi. The renders are published to `ci-log-meadowmark/shots/`.
+- Classic and Youniversal are unchanged: every adapter is a pass-through when Meadowmark is off.

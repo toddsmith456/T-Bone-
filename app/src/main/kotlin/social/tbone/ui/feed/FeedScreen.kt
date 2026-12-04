@@ -83,6 +83,9 @@ import social.tbone.ui.components.RelayHealthDot
 import social.tbone.ui.components.UserAvatar
 import social.tbone.ui.components.BottomTab
 import social.tbone.ui.theme.BonyColors
+import social.tbone.ui.meadowmark.MeadowmarkFeedViewport
+import social.tbone.ui.meadowmark.meadowmarkInLandscape
+import social.tbone.ui.meadowmark.meadowmarkNoteContainer
 import social.tbone.ui.theme.BonyType
 import dev.youniversal.theme.YouniversalEmptyState
 import social.tbone.ui.theme.appCornerShape
@@ -396,10 +399,13 @@ fun FeedScreen(
         }
 
         // ── Feed content ─────────────────────────────────────────────────────
+        // Meadowmark places the viewport inside its landscape; other engines
+        // get the same modifier back untouched.
+        MeadowmarkFeedViewport(modifier = Modifier.weight(1f)) { viewportModifier ->
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { isRefreshing = true; viewModel.refresh() },
-            modifier = Modifier.weight(1f),
+            modifier = viewportModifier,
         ) {
             when {
                 uiState.isLoading && uiState.events.isEmpty() -> {
@@ -545,6 +551,7 @@ fun FeedScreen(
                           }
                         }
                         item(key = "feed_paging", contentType = "feed_paging") {
+                            Box(Modifier.then(meadowmarkNoteContainer("feed_paging") ?: Modifier)) {
                             if (currentFeed == FeedTab.SUGGESTED) {
                                 Text(
                                     text = "─── the end · pull to refresh ───",
@@ -592,10 +599,12 @@ fun FeedScreen(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                                 )
                             }
+                            }
                         }
                     }
                 }
             }
+        }
         }
 
         // ── Bottom tab bar ───────────────────────────────────────────────────
@@ -1343,7 +1352,7 @@ private fun HiddenGroupRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(BonyColors.Bg)
+            .then(meadowmarkNoteContainer(group.key) ?: Modifier.background(BonyColors.Bg))
             .clickable { expanded = !expanded }
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
@@ -1381,5 +1390,7 @@ private fun HiddenGroupRow(
             }
         }
     }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    if (!meadowmarkInLandscape()) {
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    }
 }

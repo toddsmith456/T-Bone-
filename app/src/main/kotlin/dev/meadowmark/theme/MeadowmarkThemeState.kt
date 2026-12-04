@@ -31,6 +31,22 @@ public enum class MeadowmarkAmbient(public val label: String) {
 }
 
 /**
+ * How much of the living scene the device is asked to render. Stepped down
+ * automatically (never up) by the scene governor after sustained jank, and
+ * reset to [FULL] whenever the user changes the ambient level themselves.
+ */
+public enum class MeadowmarkSceneLevel {
+    /** Everything the chosen ambient level allows. */
+    FULL,
+
+    /** Half the particles, no butterfly. */
+    LIGHT,
+
+    /** A still landscape: no drift, no particles. */
+    STILL,
+}
+
+/**
  * Meadowmark's own persisted settings — completely separate from every other
  * theme engine's storage.
  *
@@ -59,6 +75,21 @@ public class MeadowmarkThemeState(context: Context) {
     public var accent: MeadowmarkAccent by mutableStateOf(MeadowmarkAccent.fromKey(prefs.getString(KEY_ACCENT, null)))
         private set
 
+    /** Scene quality for this device (see [MeadowmarkSceneLevel]). */
+    public var sceneLevel: MeadowmarkSceneLevel by mutableStateOf(readEnum(KEY_SCENE_LEVEL, MeadowmarkSceneLevel.FULL))
+        private set
+
+    /** Called by the scene governor after sustained jank. Persisted for this device. */
+    public fun stepDownScene() {
+        val next = when (sceneLevel) {
+            MeadowmarkSceneLevel.FULL -> MeadowmarkSceneLevel.LIGHT
+            MeadowmarkSceneLevel.LIGHT, MeadowmarkSceneLevel.STILL -> MeadowmarkSceneLevel.STILL
+        }
+        if (next == sceneLevel) return
+        sceneLevel = next
+        prefs.edit().putString(KEY_SCENE_LEVEL, next.name).apply()
+    }
+
     public fun updateMode(value: MeadowmarkMode) {
         mode = value
         prefs.edit().putString(KEY_MODE, value.name).apply()
@@ -66,7 +97,12 @@ public class MeadowmarkThemeState(context: Context) {
 
     public fun updateAmbient(value: MeadowmarkAmbient) {
         ambient = value
-        prefs.edit().putString(KEY_AMBIENT, value.name).apply()
+        // A deliberate choice by the user re-arms the full scene.
+        sceneLevel = MeadowmarkSceneLevel.FULL
+        prefs.edit()
+            .putString(KEY_AMBIENT, value.name)
+            .putString(KEY_SCENE_LEVEL, MeadowmarkSceneLevel.FULL.name)
+            .apply()
     }
 
     public fun updateReduceMotion(value: Boolean) {
@@ -90,5 +126,6 @@ public class MeadowmarkThemeState(context: Context) {
         private const val KEY_AMBIENT = "ambient"
         private const val KEY_REDUCE_MOTION = "reduce_motion"
         private const val KEY_ACCENT = "accent"
+        private const val KEY_SCENE_LEVEL = "scene_level"
     }
 }

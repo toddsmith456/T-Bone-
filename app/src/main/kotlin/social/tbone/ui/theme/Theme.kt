@@ -145,6 +145,43 @@ object BonyColors {
         Accent = color ?: DefaultAccent
     }
 
+    /**
+     * Mirrors an explicit palette into the Bony roles. Used by engines (Meadowmark)
+     * whose roles do not map one-to-one onto a Material scheme — notably muted
+     * text, which must stay legible on note surfaces as well as on the page.
+     */
+    fun applyPalette(
+        bg: Color,
+        surface: Color,
+        surfaceAlt: Color,
+        rule: Color,
+        ruleStrong: Color,
+        text: Color,
+        textDim: Color,
+        textMute: Color,
+        accent: Color,
+        danger: Color,
+        link: Color,
+        warn: Color,
+        greenText: Color,
+    ) {
+        Bg = bg
+        Surface = surface
+        SurfaceAlt = surfaceAlt
+        Rule = rule
+        RuleStrong = ruleStrong
+        Text = text
+        TextDim = textDim
+        TextMute = textMute
+        Accent = accent
+        Danger = danger
+        Link = link
+        Warn = warn
+        WarnDim = warn
+        WarnBg = warn.copy(alpha = 0.12f)
+        GreenText = greenText
+    }
+
     /** Mirrors a Material3 [ColorScheme] (e.g. Youniversal) into the Bony palette so legacy screens
      *  that read `BonyColors.*` still look correct when the Youniversal engine is active. */
     fun applyYouniversal(scheme: ColorScheme) {

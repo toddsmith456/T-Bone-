@@ -114,6 +114,10 @@ jobs:
             rm -f test.log
           fi
           [ -f privacy.log ] && mv privacy.log privacy.txt || true
+          # Art-gate renders from the Robolectric screenshot test.
+          if [ -d "$GITHUB_WORKSPACE/app/build/meadowmark-shots" ]; then
+            cp -r "$GITHUB_WORKSPACE/app/build/meadowmark-shots" shots || true
+          fi
           {
             echo "sha=${{ github.sha }}"
             echo "run=${{ github.run_id }} attempt=${{ github.run_attempt }}"

@@ -164,6 +164,9 @@ android {
     testOptions {
         // Unit tests run on the plain JVM; let android.* stubs return defaults.
         unitTests.isReturnDefaultValues = true
+        // Meadowmark's art-gate renders run under Robolectric native graphics
+        // and need a little more heap than the plain JVM tests.
+        unitTests.all { it.maxHeapSize = "2g" }
     }
 
     packaging {
@@ -279,6 +282,8 @@ dependencies {
 
     // Unit tests (JVM only — build-time, never shipped in the APK)
     testImplementation("junit:junit:4.13.2")
+    // Meadowmark art-gate screenshots (Robolectric native graphics, JVM only).
+    testImplementation("org.robolectric:robolectric:4.13")
     // Unit-test HTTP against a real socket: verifies the exact bytes/headers
     // an upload sends, which is where the Blossom breakage lived.
     testImplementation(libs.okhttp.mockwebserver)
