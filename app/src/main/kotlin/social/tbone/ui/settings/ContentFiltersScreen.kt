@@ -89,6 +89,9 @@ fun ContentFiltersScreen(
     val nsfwMode by viewModel.nsfwMode.collectAsStateWithLifecycle()
     val bleepWords by viewModel.bleepWords.collectAsStateWithLifecycle()
     val hideWords by viewModel.hideWords.collectAsStateWithLifecycle()
+    val advanced by viewModel.advancedFilters.collectAsStateWithLifecycle()
+    val lookalikeOn by viewModel.lookalikeFilterOn.collectAsStateWithLifecycle()
+    val templateOn by viewModel.templateFilterOn.collectAsStateWithLifecycle()
     val aiConfig by viewModel.aiFilterConfig.collectAsStateWithLifecycle()
     val aiModelStates by viewModel.aiModelStates.collectAsStateWithLifecycle()
     val aiHasInstalledModel by viewModel.aiHasInstalledModel.collectAsStateWithLifecycle()
@@ -370,6 +373,39 @@ fun ContentFiltersScreen(
                 }
             }
 
+            // ── Spam signals (opt-in, default OFF) ─────────────────────────────
+            item {
+                SettingsSectionAnchor("cf_spam_signals") {
+                SettingsAnchor("spam_signals") {
+                FilterSection("spam signals") {
+                    Text(
+                        text = "automatic spam checks for authors outside your follows and your own account. off by default — notes they catch are hidden everywhere your content filters apply, and in threads they go in the expandable likely-spam drawer",
+                        style = BonyType.metaDim.copy(color = BonyColors.TextMute),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SettingsAnchor("spam_lookalike") {
+                            AiToggleRow(
+                                title = "lookalike characters",
+                                subtitle = "hide notes that mix alphabets inside a word (e.g. latin + cyrillic \"ReΑl-time\")",
+                                checked = lookalikeOn,
+                                onToggle = { viewModel.setLookalikeFilterOn(!lookalikeOn) },
+                            )
+                        }
+                        SettingsAnchor("spam_template") {
+                            AiToggleRow(
+                                title = "same message from many accounts",
+                                subtitle = "hide identical posts once 3+ different accounts outside your network send them",
+                                checked = templateOn,
+                                onToggle = { viewModel.setTemplateFilterOn(!templateOn) },
+                            )
+                        }
+                    }
+                }
+                }
+                }
+            }
+
             // ── Parental pin ───────────────────────────────────────────────────
             item {
                 SettingsSectionAnchor("cf_parental_pin") {
@@ -429,6 +465,13 @@ fun ContentFiltersScreen(
                 }
             }
 
+            item {
+                SettingsSectionAnchor("cf_advanced") {
+                    SettingsAnchor("advanced_filters") {
+                        AdvancedFiltersSection(advanced, viewModel::setAdvancedFilters)
+                    }
+                }
+            }
             item { Spacer(Modifier.height(24.dp)) }
         }
         }
@@ -1078,4 +1121,106 @@ private fun AiToggleRow(
             ),
         )
     }
+}
+
+
+@Composable
+private fun AdvancedFiltersSection(
+    config: social.tbone.spam.AdvancedFilterConfig,
+    onChange: (social.tbone.spam.AdvancedFilterConfig) -> Unit,
+) {
+    val jump = LocalSettingsJumpAnchor.current
+    var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(jump) { if (jump == "advanced_filters") expanded = true }
+    FilterSection("advanced filtering") {
+        AiToggleRow("show advanced options", "device-local rules · opening this panel does not enable filters", expanded) { expanded = !expanded }
+        if (expanded) {
+            Spacer(Modifier.height(12.dp))
+            Text("off until enabled or configured. your own notes are exempt. explicit author / profile rules also apply to follows.", style = BonyType.metaDim.copy(color = BonyColors.TextMute))
+            Spacer(Modifier.height(16.dp))
+            Text("Mute Profile Notifications", style = BonyType.caption.copy(color = BonyColors.Accent))
+            Text("Mute all notification types from an npub. Their notes remain visible in feeds and profiles. Device-local; remove below to undo.", style = BonyType.metaDim.copy(color = BonyColors.TextMute))
+            var notificationAuthor by remember { mutableStateOf("") }
+            var invalidNotificationAuthor by remember { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                social.tbone.ui.components.BonyTextField(notificationAuthor, { notificationAuthor = it; invalidNotificationAuthor = false }, "npub or hex public key", Modifier.weight(1f), isError = invalidNotificationAuthor)
+                Spacer(Modifier.width(8.dp))
+                AdvancedAction("ADD", notificationAuthor.isNotBlank()) {
+                    val pk = social.tbone.lists.ListFileFormat.normalise(notificationAuthor)
+                    if (pk == null) invalidNotificationAuthor = true
+                    else { onChange(config.copy(notificationMutedAuthors = config.notificationMutedAuthors + pk)); notificationAuthor = "" }
+                }
+            }
+            if (invalidNotificationAuthor) Text("Enter a valid npub or hex public key", style = BonyType.meta.copy(color = BonyColors.Danger))
+            config.notificationMutedAuthors.sorted().forEach { pk ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    Text(social.tbone.nostr.Nip19.hexToNpub(pk), style = BonyType.meta.copy(color = BonyColors.Text), modifier = Modifier.weight(1f))
+                    AdvancedAction("REMOVE") { onChange(config.copy(notificationMutedAuthors = config.notificationMutedAuthors - pk)) }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Text("hide link notes from selected people", style = BonyType.caption.copy(color = BonyColors.Accent))
+            Text("HTTP(S) and www links, including media URLs. other notes stay visible.", style = BonyType.metaDim.copy(color = BonyColors.TextMute))
+            var author by remember { mutableStateOf("") }
+            var invalid by remember { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                social.tbone.ui.components.BonyTextField(author, { author = it; invalid = false }, "npub or hex public key", Modifier.weight(1f), isError = invalid)
+                Spacer(Modifier.width(8.dp))
+                AdvancedAction("ADD", author.isNotBlank()) {
+                    val pk = social.tbone.lists.ListFileFormat.normalise(author)
+                    if (pk == null) invalid = true else { onChange(config.copy(linkAuthors = config.linkAuthors + pk)); author = "" }
+                }
+            }
+            if (invalid) Text("enter a valid npub or hex public key", style = BonyType.meta.copy(color = BonyColors.Danger))
+            config.linkAuthors.sorted().forEach { pk ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).appBorder(1.dp, BonyColors.Rule).padding(10.dp)) {
+                    Text(pk.take(16) + "…", style = BonyType.meta.copy(color = BonyColors.Text), modifier = Modifier.weight(1f))
+                    AdvancedAction("REMOVE") { onChange(config.copy(linkAuthors = config.linkAuthors - pk)) }
+                }
+            }
+            AdvancedWordEditor("display name", config.displayWords) { onChange(config.copy(displayWords = it)) }
+            AdvancedWordEditor("username", config.usernameWords) { onChange(config.copy(usernameWords = it)) }
+            AdvancedWordEditor("bio", config.bioWords) { onChange(config.copy(bioWords = it)) }
+            Spacer(Modifier.height(16.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AiToggleRow("disguised link destinations", "flag domain-like text before @ in a web link; no links are visited", config.disguisedLinks) { onChange(config.copy(disguisedLinks = !config.disguisedLinks)) }
+                AiToggleRow("invisible-character obfuscation", "conservative hidden separators / overrides; ordinary multilingual text and emoji joiners are allowed", config.invisibleCharacters) { onChange(config.copy(invisibleCharacters = !config.invisibleCharacters)) }
+                AiToggleRow("repeated messages from one author", "collapse the third and later copy within 30 minutes · at least 40 letters · relay duplicates do not count", config.repeatedAuthor) { onChange(config.copy(repeatedAuthor = !config.repeatedAuthor)) }
+                AiToggleRow("hide instant replies", "0–" + config.instantSeconds + " seconds after the immediate parent. fast humans may match; missing parents are not spam.", config.instantReplies) { onChange(config.copy(instantReplies = !config.instantReplies)) }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                AdvancedAction("−", config.instantSeconds > 1) { onChange(config.copy(instantSeconds = (config.instantSeconds - 1).coerceAtLeast(1))) }
+                Text("  " + config.instantSeconds + " seconds (1–30)  ", style = BonyType.meta.copy(color = BonyColors.Text))
+                AdvancedAction("+", config.instantSeconds < 30) { onChange(config.copy(instantSeconds = (config.instantSeconds + 1).coerceAtMost(30))) }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("heuristic replies go in the likely-spam drawer. explicit rules stay hidden. timestamps are author-controlled, not proof of automation.", style = BonyType.metaDim.copy(color = BonyColors.TextMute))
+        }
+    }
+}
+
+@Composable
+private fun AdvancedAction(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Text(label, style = BonyType.tag.copy(color = if (enabled) BonyColors.Accent else BonyColors.TextMute), modifier = Modifier.appBorder(1.dp, if (enabled) BonyColors.AccentDim else BonyColors.Rule).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp))
+}
+
+@Composable
+private fun AdvancedWordEditor(title: String, words: Set<FilterWord>, onChange: (Set<FilterWord>) -> Unit) {
+    var input by remember { mutableStateOf("") }
+    var mode by remember { mutableStateOf(WordMatchMode.WHOLE_WORD) }
+    Spacer(Modifier.height(16.dp))
+    Text("hide users by $title keyword", style = BonyType.caption.copy(color = BonyColors.Accent))
+    Spacer(Modifier.height(6.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        social.tbone.ui.components.BonyTextField(input, { input = it }, "add word", Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        AdvancedAction("ADD", input.isNotBlank()) {
+            val clean = input.trim().lowercase(java.util.Locale.ROOT)
+            onChange(words.filterNot { it.word == clean }.toSet() + FilterWord(clean, mode)); input = ""
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    MatchModeSelector(mode) { mode = it }
+    Spacer(Modifier.height(8.dp))
+    FilterWordChips(words.sortedBy { it.word }, onToggleMode = { word -> onChange(words - word + word.copy(mode = if (word.mode == WordMatchMode.WHOLE_WORD) WordMatchMode.ANYWHERE else WordMatchMode.WHOLE_WORD)) }, onRemove = { onChange(words - it) })
 }

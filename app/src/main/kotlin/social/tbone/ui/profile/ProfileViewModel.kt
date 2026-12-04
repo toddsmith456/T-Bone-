@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -82,6 +83,7 @@ class ProfileViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val pool: RelayPool,
     private val profileRepository: ProfileRepository,
+    private val identitiesRepository: social.tbone.profile.Nip05Identities,
     private val accountRepository: AccountRepository,
     private val signerFactory: NostrSignerFactory,
     private val reactionsRepository: ReactionsRepository,
@@ -103,6 +105,15 @@ class ProfileViewModel @Inject constructor(
     val profile: StateFlow<ProfileContent?> = profileRepository.profiles
         .map { it[pubkey] }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), profileRepository.getProfile(pubkey))
+
+    val nip05Identities = combine(profile, identitiesRepository.verified) { data, verified ->
+        social.tbone.profile.Nip05Identities.display(data, verified[pubkey].orEmpty())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun refreshIdentities() {
+        val data = profile.value ?: return
+        viewModelScope.launch { identitiesRepository.refresh(pubkey, data) }
+    }
 
     /** All known profiles — used to render quoted notes and mention names. */
     val profiles: StateFlow<Map<String, ProfileContent>> = profileRepository.profiles
@@ -127,6 +138,8 @@ class ProfileViewModel @Inject constructor(
     val allNotes: StateFlow<List<Event>> = _allNotes.asStateFlow()
     /** Raw relay events retained so changing filters can update the visible tabs. */
     private val profileEvents = ConcurrentHashMap<String, Event>()
+    private val rebuildRequests = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    private val mediaCache = java.util.concurrent.ConcurrentHashMap<String, List<ProfileMedia>>()
 
     /** Only the profile's replies — every note carrying a NIP-10 reply marker. */
     private val _replyNotes = MutableStateFlow<List<Event>>(emptyList())
@@ -163,6 +176,12 @@ class ProfileViewModel @Inject constructor(
             .map { it?.follows?.toSet().orEmpty() }
             .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptySet())
 
+    /** The signed-in user — exempt from the spam signals in [ContentFilter]. */
+    private val ownPubkey: kotlinx.coroutines.flow.StateFlow<String?> =
+        accountRepository.activeAccount
+            .map { it?.pubkey }
+            .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, null)
+
     /**
      * Pinned notes in pin-list order, lifted to the top of the feed the way
      * every other client does it. [pinnedFirst] is what the NOTES and ALL tabs
@@ -191,6 +210,9 @@ class ProfileViewModel @Inject constructor(
                 appSettings.hideWords.value,
                 byId,
                 followedPubkeys.value,
+                lookalikeFilterOn = appSettings.lookalikeFilterOn.value,
+                templateFilterOn = appSettings.templateFilterOn.value,
+                ownPubkey = ownPubkey.value,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -298,6 +320,15 @@ class ProfileViewModel @Inject constructor(
                 ?: social.tbone.tokens.ProfileSteakSummary(pubkey = pubkey),
         )
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val mutualSteakReceipts = activePubkey.flatMapLatest { me ->
+        if (me == null || me == pubkey) kotlinx.coroutines.flow.flowOf(emptyList<social.tbone.nostr.DailyTokens.VerifiedTokenReceipt>())
+        else {
+            steakRepository.loadProfileSteaks(me)
+            steakRepository.observePair(me, pubkey)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val steakCooldownUntil: StateFlow<Long> = steakRepository.cooldownUntilByRecipient
         .map { it[pubkey] ?: 0L }
         .stateIn(
@@ -317,6 +348,13 @@ class ProfileViewModel @Inject constructor(
     private var notesSubId: String? = null
 
     init {
+        viewModelScope.launch(Dispatchers.Default) {
+            for (signal in rebuildRequests) {
+                delay(75)
+                while (rebuildRequests.tryReceive().isSuccess) { /* coalesce relay burst */ }
+                deriveProfileFeed()
+            }
+        }
         steakRepository.loadProfileSteaks(pubkey)
         // Kind 6 (reposts) included: the "all" feed is supposed to show what the
         // profile amplified, not just what they wrote.
@@ -382,7 +420,9 @@ class ProfileViewModel @Inject constructor(
                 muteRepository.effectiveMuted,
                 appSettings.nsfwMode,
                 appSettings.hideWords,
-            ) { _, _, _ -> Unit }.collect { rebuildProfileFeed() }
+                social.tbone.spam.TemplateLedger.version,
+                combine(appSettings.lookalikeFilterOn, appSettings.templateFilterOn) { a, b -> a to b },
+            ) { _, _, _, _, _ -> Unit }.collect { rebuildProfileFeed() }
         }
         viewModelScope.launch {
             delay(10_000)
@@ -411,7 +451,9 @@ class ProfileViewModel @Inject constructor(
     }
 
     /** Re-derives all visible profile tabs from raw relay events and current rules. */
-    private fun rebuildProfileFeed() {
+    private fun rebuildProfileFeed() { rebuildRequests.trySend(Unit) }
+
+    private fun deriveProfileFeed() {
         val raw = profileEvents.values
             .sortedByDescending { it.createdAt }
             .take(MAX_FEED_EVENTS)
@@ -424,6 +466,9 @@ class ProfileViewModel @Inject constructor(
                 appSettings.hideWords.value,
                 contextEvents,
                 followedPubkeys.value,
+                lookalikeFilterOn = appSettings.lookalikeFilterOn.value,
+                templateFilterOn = appSettings.templateFilterOn.value,
+                ownPubkey = ownPubkey.value,
             )
         }
         val replies = visible.filter { event -> isReply(event) }
@@ -432,23 +477,19 @@ class ProfileViewModel @Inject constructor(
         _replyNotes.value = replies
         _mediaItems.value = visible
             .filter { it.kind == EventKind.TEXT_NOTE || it.kind == EventKind.COMMENT }
-            .flatMap { note ->
-                parseNoteContent(note.content).mediaItems
-                    .filter { it is MediaItem.Image || it is MediaItem.Video }
-                    .map { media ->
-                        ProfileMedia(
-                            url = when (media) {
-                                is MediaItem.Image -> media.url
-                                is MediaItem.Video -> media.url
-                                is MediaItem.Audio -> ""
-                            },
-                            noteId = note.id,
-                            isVideo = media is MediaItem.Video,
-                        )
-                    }
-                    .filter { it.url.isNotBlank() }
-            }
+            .flatMap { mediaFor(it) }
             .distinctBy { it.url }
+    }
+
+    private fun mediaFor(note: Event): List<ProfileMedia> = mediaCache.getOrPut(note.id) {
+        if (mediaCache.size > MAX_FEED_EVENTS) mediaCache.clear()
+        parseNoteContent(note.content).mediaItems.mapNotNull { media ->
+            when (media) {
+                is MediaItem.Image -> ProfileMedia(media.url, note.id, false)
+                is MediaItem.Video -> ProfileMedia(media.url, note.id, true)
+                else -> null
+            }
+        }
     }
 
     private fun fetchQuotesFor(events: List<Event>) {
@@ -490,6 +531,7 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             steakRepository.claimSteak(offerEvent)
                 .onSuccess {
+                    social.tbone.ui.theme.HolidayCelebrations.acceptedSteak()
                     _messages.tryEmit("Steak accepted & added to your profile!")
                 }
                 .onFailure { err ->

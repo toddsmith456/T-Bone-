@@ -54,6 +54,10 @@ class BonyApp : Application() {
     @Inject lateinit var profileRepository: social.tbone.profile.ProfileRepository
     @Inject lateinit var accountRepository: AccountRepository
     @Inject lateinit var engagementCache: EngagementCacheRepository
+    // Feeds the template ledger from the relay pool so the spam signals in
+    // Settings → Content filters have cross-account history the moment they
+    // are switched on. Field injection starts the collector at app launch.
+    @Inject lateinit var spamSignalsCollector: social.tbone.spam.SpamSignalsCollector
 
     override fun onCreate() {
         super.onCreate()

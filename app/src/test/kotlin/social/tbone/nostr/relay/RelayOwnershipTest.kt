@@ -21,6 +21,15 @@ class RelayOwnershipTest {
 
     @After fun close() = scope.cancel()
 
+    @Test fun `all seventeen personal relays connect without a total cap`() {
+        val pool = pool()
+        pool.setPersonalRelays(Tunables.NEW_INSTALL_RELAYS)
+        assertEquals(17, Tunables.NEW_INSTALL_RELAYS.distinct().size)
+        assertEquals(Tunables.NEW_INSTALL_RELAYS.toSet(), pool.relayUrls())
+        assertEquals(false, Tunables.NEW_INSTALL_RELAYS.any { it in setOf("wss://relay.damus.io", "wss://relay.primal.net", "wss://nostr-pub.wellorder.net") })
+        assertEquals(true, Tunables.NEW_INSTALL_RELAYS.containsAll(listOf("wss://primus.nostr1.com", "wss://nos.lol", "wss://relay.coinos.io", "wss://offchain.pub", "wss://purplerelay.com", "wss://relay.snort.social", "wss://relay.satlantis.io", "wss://relay.nostr.wirednet.jp", "wss://nostr.mom")))
+    }
+
     @Test fun `temporary lease cannot remove a configured relay`() {
         val pool = pool()
         pool.setPersonalRelays(listOf(a))

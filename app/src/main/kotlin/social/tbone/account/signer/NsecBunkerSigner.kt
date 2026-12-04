@@ -61,10 +61,16 @@ class NsecBunkerSigner(
     }
 
     override suspend fun nip44Encrypt(plaintext: String, recipientPubkey: String): Result<String> =
-        request("nip44_encrypt", listOf(plaintext, recipientPubkey))
+        request("nip44_encrypt", listOf(recipientPubkey, plaintext))
 
     override suspend fun nip44Decrypt(ciphertext: String, senderPubkey: String): Result<String> =
-        request("nip44_decrypt", listOf(ciphertext, senderPubkey))
+        request("nip44_decrypt", listOf(senderPubkey, ciphertext))
+
+    override suspend fun nip04Encrypt(plaintext: String, recipientPubkey: String): Result<String> =
+        request("nip04_encrypt", listOf(recipientPubkey, plaintext))
+
+    override suspend fun nip04Decrypt(ciphertext: String, senderPubkey: String): Result<String> =
+        request("nip04_decrypt", listOf(senderPubkey, ciphertext))
 
     // ── NIP-46 wire protocol ──────────────────────────────────────────────────
 

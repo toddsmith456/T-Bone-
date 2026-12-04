@@ -3,6 +3,7 @@ package social.tbone.ui.thread
 import social.tbone.nostr.Event
 import social.tbone.nostr.replyEventId
 import social.tbone.nostr.threadRootEventId
+import social.tbone.settings.HideReason
 
 /**
  * One row of a rendered thread.
@@ -56,6 +57,21 @@ sealed interface ThreadItem {
         val hiddenCount: Int,
     ) : ThreadItem {
         override val key: Any get() = "more_$parentId"
+    }
+
+    /**
+     * A reply held by the opt-in spam signals (lookalike letters /
+     * multi-account template), sunk to the bottom of the thread behind a
+     * reveal button instead of being dropped. [reason] is always one of
+     * [HideReason.Lookalike] / [HideReason.Template] — replies hidden by the
+     * user's ordinary content rules never render at all.
+     */
+    data class CollapsedFlagged(
+        val event: Event,
+        val reason: HideReason,
+    ) : ThreadItem {
+        override val depth: Int get() = 0
+        override val key: Any get() = "flagged_${event.id}"
     }
 }
 

@@ -208,6 +208,15 @@ object BonyColors {
         // Youniversal schemes use the deep green instead.
         GreenText = if (scheme.background.luminance() < 0.5f) Color(0xFF33FF66) else Color(0xFF1B7A2E)
     }
+    fun applyHoliday(style: HolidayStyle, scheme: ColorScheme = style.scheme()) {
+        Bg = style.page; Surface = style.card; SurfaceAlt = style.card
+        Rule = scheme.outlineVariant; RuleStrong = scheme.outline
+        Text = scheme.onBackground; TextDim = scheme.onSurfaceVariant; TextMute = scheme.onSurfaceVariant
+        Accent = style.accent; Danger = scheme.error; Link = style.accent
+        Warn = scheme.tertiary; WarnDim = scheme.tertiary; WarnBg = scheme.tertiary.copy(alpha = .12f)
+        GreenText = if (style.dark) Color(0xFF33FF66) else Color(0xFF1B7A2E)
+    }
+
 }
 
 private fun lerpColor(a: Color, b: Color, t: Float): Color =
@@ -308,13 +317,17 @@ object BonyType {
 fun BonyTheme(
     mode: ThemeMode = ThemeMode.DARK,
     accent: Color? = null,
+    holiday: HolidayStyle? = null,
     content: @Composable () -> Unit,
 ) {
     androidx.compose.runtime.SideEffect {
-        BonyColors.applyMode(mode)
-        BonyColors.setAccent(accent)
+        if (holiday != null) BonyColors.applyHoliday(holiday) else {
+            BonyColors.applyMode(mode)
+            BonyColors.setAccent(accent)
+        }
     }
-    val scheme = if (mode.isDark) {
+    dev.youniversal.theme.YouniversalSystemBars(darkIcons = !(holiday?.dark ?: mode.isDark))
+    val scheme = holiday?.scheme() ?: if (mode.isDark) {
         darkColorScheme(
             background = BonyColors.Bg,
             surface = BonyColors.Surface,
@@ -370,13 +383,13 @@ fun showPostDividers(youniversalEnabled: Boolean, contrast: YouniversalContrast)
 /** Page background for the feed — classic keeps [BonyColors.Bg] exactly. */
 @Composable
 fun feedPageBackground(): Color =
-    if (!YouniversalTheme.enabled) BonyColors.Bg
+    LocalHolidayStyle.current?.page ?: if (!YouniversalTheme.enabled) BonyColors.Bg
     else feedPageColor(MaterialTheme.colorScheme, YouniversalTheme.isDark)
 
 /** Card background for feed posts — classic keeps [BonyColors.Bg] exactly. */
 @Composable
 fun feedCardBackground(): Color =
-    if (!YouniversalTheme.enabled) BonyColors.Bg
+    LocalHolidayStyle.current?.card ?: if (!YouniversalTheme.enabled) BonyColors.Bg
     else feedCardColor(MaterialTheme.colorScheme, YouniversalTheme.isDark)
 
 /**

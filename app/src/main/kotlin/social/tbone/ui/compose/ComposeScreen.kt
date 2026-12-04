@@ -52,6 +52,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Poll
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Image
@@ -383,11 +384,7 @@ fun ComposeScreen(
                 ComposeAvatarSwitcher(activeAccount, accounts, profiles, viewModel::switchAccount, accountSwitcherStyle, enabled = !switchingAccount && !uiState.isPublishing)
                 Spacer(Modifier.width(8.dp))
                 if (uiState.isPublishing || switchingAccount) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        color = BonyColors.Accent,
-                        strokeWidth = 1.dp,
-                    )
+                    SquareUploadSpinner()
                 } else {
                     Box(
                         modifier = Modifier
@@ -684,14 +681,16 @@ fun ComposeScreen(
                 Text("#", style = BonyType.meta.copy(color = BonyColors.TextMute),
                     modifier = Modifier.clickable { insertCharAtCaret("#") })
                 Spacer(Modifier.width(10.dp))
-                // NIP-88 poll toggle — highlighted when active.
-                Text(
-                    text = "📊",
-                    style = BonyType.meta.copy(
-                        color = if (uiState.pollEnabled) BonyColors.Accent else BonyColors.TextMute,
-                    ),
-                    modifier = Modifier.clickable { viewModel.togglePoll() },
+                // Use a vector poll/chart symbol, with a real touch target and counter gutter.
+                Icon(
+                    imageVector = Icons.Outlined.Poll,
+                    contentDescription = if (uiState.pollEnabled) "Remove poll" else "Add poll",
+                    tint = if (uiState.pollEnabled) BonyColors.Accent else BonyColors.TextMute,
+                    modifier = Modifier.size(40.dp).clickable { viewModel.togglePoll() }.padding(8.dp),
                 )
+                // This toolbar scrolls horizontally (unbounded width), where
+                // Row weights are ignored. Reserve the gutter explicitly.
+                Spacer(Modifier.width(16.dp))
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = "${fieldValue.text.length} / ∞",
@@ -755,9 +754,9 @@ private fun SquareUploadSpinner() {
         modifier = Modifier
             .size(15.dp)
             .graphicsLayer { rotationZ = rotation }
-            .border(1.5.dp, BonyColors.Accent, appCornerShape(MaterialTheme.shapes.extraSmall, RoundedCornerShape(3.dp)))
+            .border(1.5.dp, BonyColors.Accent, androidx.compose.ui.graphics.RectangleShape)
             .padding(3.dp)
-            .border(1.dp, BonyColors.AccentDim, appCornerShape(MaterialTheme.shapes.extraSmall, RoundedCornerShape(1.dp))),
+            .border(1.dp, BonyColors.AccentDim, androidx.compose.ui.graphics.RectangleShape),
     )
 }
 
@@ -938,6 +937,10 @@ private fun FolderQuoteContextCard(count: Int) {
 private fun ComposeContextCard(event: Event, label: String) {
     val noteId = remember(event.id) { Nip19.hexToNote(event.id) }
     var expanded by remember(event.id) { mutableStateOf(false) }
+    // Truncation is decided by the real text layout, not a character guess:
+    // the old `length > 200 || lines > 4` check hid "See more" whenever a
+    // long single-line paragraph wrapped past the clamp.
+    var truncated by remember(event.id) { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -961,16 +964,20 @@ private fun ComposeContextCard(event: Event, label: String) {
             Text(
                 text = if (expanded) event.content else event.content.take(200),
                 style = BonyType.bodyDim.copy(color = BonyColors.TextDim),
-                maxLines = if (expanded) Int.MAX_VALUE else 4,
+                maxLines = if (expanded) Int.MAX_VALUE else PARENT_PREVIEW_MAX_LINES,
                 overflow = TextOverflow.Ellipsis,
+                onTextLayout = { result -> truncated = result.hasVisualOverflow },
             )
-            if (event.content.length > 200 || event.content.lines().size > 4) {
+            if (expanded || truncated) {
                 Text(if (expanded) "Show less" else "See more", style = BonyType.tag.copy(color = BonyColors.Accent),
                     modifier = Modifier.clickable { expanded = !expanded }.padding(vertical = 4.dp))
             }
         }
     }
 }
+
+/** Collapsed parent-note lines in the reply/quote composer before "See more". */
+private const val PARENT_PREVIEW_MAX_LINES = 2
 
 // ── Poll builder (NIP-88) ────────────────────────────────────────────────────
 
@@ -991,7 +998,7 @@ private fun PollBuilder(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "📊 poll",
+                text = "poll",
                 style = BonyType.tag.copy(color = BonyColors.Accent),
                 modifier = Modifier.weight(1f),
             )

@@ -22,6 +22,7 @@ import javax.inject.Inject
 
 /** Snapshot of the content filters, read anywhere in the UI. */
 data class ContentFilterData(
+    val revision: Int = 0,
     val blockedPubkeys: Set<String> = emptySet(),
     val nsfwMode: NsfwMode = NsfwMode.OFF,
     val bleepWords: Set<FilterWord> = emptySet(),
@@ -33,9 +34,16 @@ data class ContentFilterData(
      * rule as the view models: a block on someone *else* must never hide a
      * followed author's own note. Without it the note view model classified a
      * note as visible and this second pass then drew nothing, leaving a blank gap
-     * in the timeline.
+     * in the timeline. Also exempts follows (and [ownPubkey]) from the spam
+     * signals below.
      */
     val followedPubkeys: Set<String> = emptySet(),
+    /** The signed-in user's pubkey — exempt from the spam signals. */
+    val ownPubkey: String? = null,
+    /** Opt-in mixed-script lookalike check (Settings → Content filters). */
+    val lookalikeFilterOn: Boolean = false,
+    /** Opt-in multi-account template check (Settings → Content filters). */
+    val templateFilterOn: Boolean = false,
     /** Offline on-device AI NSFW scanner preferences. */
     val aiFilterConfig: AiFilterConfig = AiFilterConfig(),
     /** True when at least one verified `.tflite` add-on model is installed on-device. */
@@ -45,7 +53,17 @@ data class ContentFilterData(
     val aiScannerActive: Boolean get() = aiFilterConfig.active && aiHasInstalledModel
 }
 
+val LocalSpamDrawer = staticCompositionLocalOf { false }
+
 val LocalContentFilter = staticCompositionLocalOf { ContentFilterData() }
+
+/** Bundle of the account-derived + spam-toggle inputs inside [ContentFilterViewModel]'s combine. */
+private data class SpamToggleState(
+    val followed: Set<String>,
+    val own: String?,
+    val lookalike: Boolean,
+    val template: Boolean,
+)
 
 /** Verifies a 4-digit Parental PIN attempt from any UI surface (e.g. revealing AI-veiled media). */
 val LocalParentalPinVerifier = staticCompositionLocalOf<suspend (String) -> Boolean> { { false } }
@@ -57,8 +75,8 @@ class ContentFilterViewModel @Inject constructor(
     accountRepository: social.tbone.account.AccountRepository,
     aiModelManager: AiModelManager,
 ) : ViewModel() {
-    private val followedPubkeys = accountRepository.activeAccount
-        .map { it?.follows?.toSet().orEmpty() }
+    private val accountAndFollows = accountRepository.activeAccount
+        .map { it -> (it?.follows?.toSet().orEmpty()) to (it?.pubkey) }
         .distinctUntilChanged()
 
     private val baseData = combine(
@@ -66,8 +84,11 @@ class ContentFilterViewModel @Inject constructor(
         appSettings.nsfwMode,
         appSettings.bleepWords,
         appSettings.hideWords,
-        followedPubkeys,
-    ) { blocked, nsfwMode, bleep, hide, followed ->
+        combine(accountAndFollows, appSettings.lookalikeFilterOn, appSettings.templateFilterOn) {
+                (followed, own), lookalike, template ->
+            SpamToggleState(followed, own, lookalike, template)
+        },
+    ) { blocked, nsfwMode, bleep, hide, spam ->
         ContentFilterData(
             blockedPubkeys = blocked,
             nsfwMode = nsfwMode,
@@ -75,12 +96,15 @@ class ContentFilterViewModel @Inject constructor(
             hideWords = hide,
             // The account's cached follow set is the same source the feed view
             // model uses, so both passes agree on who is followed.
-            followedPubkeys = followed,
+            followedPubkeys = spam.followed,
+            ownPubkey = spam.own,
+            lookalikeFilterOn = spam.lookalike,
+            templateFilterOn = spam.template,
         )
     }
 
     val data: StateFlow<ContentFilterData> = combine(
-        baseData,
+        combine(baseData, social.tbone.spam.TemplateLedger.version) { data, version -> data.copy(revision = version) },
         appSettings.aiFilterConfig,
         aiModelManager.hasAnyInstalled,
     ) { base, aiConfig, hasModel ->

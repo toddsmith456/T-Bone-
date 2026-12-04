@@ -111,6 +111,11 @@ class AppSettings @Inject constructor(
         private val NSFW_MODE = stringPreferencesKey("nsfw_mode")
         private val BLEEP_WORDS = stringSetPreferencesKey("bleep_words")
         private val HIDE_WORDS = stringSetPreferencesKey("hide_words")
+        // Automatic spam signals (both default OFF): mixed-script lookalike
+        // letters and the same message posted by many accounts.
+        private val ADVANCED_FILTERS = stringPreferencesKey("advanced_filters_v1")
+        private val LOOKALIKE_FILTER_ON = booleanPreferencesKey("lookalike_filter_on")
+        private val TEMPLATE_FILTER_ON = booleanPreferencesKey("template_filter_on")
         // Offline AI NSFW media scanner (optional installable add-on models)
         private val AI_NSFW_MODE = stringPreferencesKey("ai_nsfw_mode")
         private val AI_SENSITIVITY = stringPreferencesKey("ai_sensitivity")
@@ -356,6 +361,7 @@ class AppSettings @Inject constructor(
     private val _clientTagEnabled = MutableStateFlow(true)
     val clientTagEnabled = _clientTagEnabled.asStateFlow()
 
+
     /**
      * When true, missing quoted/reposted/addressed/referenced notes may
      * temporarily query read-only relay hints embedded in tags or NIP-19 URIs
@@ -443,6 +449,22 @@ class AppSettings @Inject constructor(
     /** What happens to notes carrying a NIP-36 content-warning tag. */
     private val _nsfwMode = MutableStateFlow(NsfwMode.OFF)
     val nsfwMode = _nsfwMode.asStateFlow()
+
+    /** Mixed-script lookalike-letter spam check (Settings → Content filters, default OFF). */
+    private val _advancedFilters = MutableStateFlow(social.tbone.spam.AdvancedFilterConfig())
+    val advancedFilters = _advancedFilters.asStateFlow()
+
+    suspend fun setAdvancedFilters(config: social.tbone.spam.AdvancedFilterConfig) {
+        val clean = config.copy(instantSeconds = config.instantSeconds.coerceIn(1, 30))
+        dataStore.edit { it[ADVANCED_FILTERS] = social.tbone.nostr.NostrJson.encodeToString(social.tbone.spam.AdvancedFilterConfig.serializer(), clean) }
+    }
+
+    private val _lookalikeFilterOn = MutableStateFlow(false)
+    val lookalikeFilterOn = _lookalikeFilterOn.asStateFlow()
+
+    /** Same-message-from-many-accounts spam check (Settings → Content filters, default OFF). */
+    private val _templateFilterOn = MutableStateFlow(false)
+    val templateFilterOn = _templateFilterOn.asStateFlow()
 
     /** Offline on-device AI NSFW scanner configuration (default OFF until user installs add-on). */
     private val _aiNsfwMode = MutableStateFlow(NsfwMode.OFF)
@@ -649,6 +671,12 @@ class AppSettings @Inject constructor(
                 } ?: if (prefs[HIDE_NSFW] == true) NsfwMode.HIDE else NsfwMode.OFF
                 _bleepWords.value = (prefs[BLEEP_WORDS] ?: emptySet()).map(::decodeFilterWord).toSet()
                 _hideWords.value = (prefs[HIDE_WORDS] ?: emptySet()).map(::decodeFilterWord).toSet()
+                _advancedFilters.value = prefs[ADVANCED_FILTERS]?.let { raw ->
+                    runCatching { social.tbone.nostr.NostrJson.decodeFromString(social.tbone.spam.AdvancedFilterConfig.serializer(), raw) }.getOrNull()
+                } ?: social.tbone.spam.AdvancedFilterConfig()
+                social.tbone.spam.AdvancedFilterRuntime.configure(_advancedFilters.value)
+                _lookalikeFilterOn.value = prefs[LOOKALIKE_FILTER_ON] ?: false
+                _templateFilterOn.value = prefs[TEMPLATE_FILTER_ON] ?: false
                 _followersEnabled.value = prefs[FOLLOWERS_ENABLED] ?: false
                 _followersDisclaimerShown.value = prefs[FOLLOWERS_DISCLAIMER_SHOWN] ?: false
                 _notepadFrontEnabled.value = prefs[NOTEPAD_FRONT_ENABLED] ?: false
@@ -1123,6 +1151,16 @@ class AppSettings @Inject constructor(
     suspend fun setNsfwMode(mode: NsfwMode) {
         _nsfwMode.value = mode
         dataStore.edit { it[NSFW_MODE] = mode.name }
+    }
+
+    suspend fun setLookalikeFilterOn(enabled: Boolean) {
+        _lookalikeFilterOn.value = enabled
+        dataStore.edit { it[LOOKALIKE_FILTER_ON] = enabled }
+    }
+
+    suspend fun setTemplateFilterOn(enabled: Boolean) {
+        _templateFilterOn.value = enabled
+        dataStore.edit { it[TEMPLATE_FILTER_ON] = enabled }
     }
 
     suspend fun setAiNsfwMode(mode: NsfwMode) {

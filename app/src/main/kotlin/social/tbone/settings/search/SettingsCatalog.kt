@@ -62,6 +62,8 @@ object SettingsCatalog {
     )
 
     val entries: List<SettingsEntry> = listOf(
+        e("settings.christmas_themes", SettingsGroup.SETTINGS, "set_theme_engine", "christmas_themes",
+            "Christmas themes", "Five Level 3 styles, lights, snow and steak sparkle", "christmas,holiday,themes,evergreen,candlelit,retro,silent,night,nordic,snow,lights"),
         // ── Settings: top level ───────────────────────────────────────────
         e(
             "settings.ui_declutter", SettingsGroup.SETTINGS, "set_ui_declutter", "ui_declutter",
@@ -125,7 +127,7 @@ object SettingsCatalog {
         ),
         e(
             "settings.profile_picture", SettingsGroup.SETTINGS, "set_media", "profile_picture",
-            "profile picture & banner", "upload or change your avatar and banner",
+            "edit profile", "edit name, bio, NIP-05 addresses, Lightning address, picture and banner",
             "avatar,pfp,banner,image,upload,photo",
         ),
         e(
@@ -171,7 +173,7 @@ object SettingsCatalog {
         e(
             "settings.avatar_animated", SettingsGroup.SETTINGS, "set_avatars", "avatar_animated",
             "animated avatars", "play GIF avatars or show a still picture",
-            "gif,animation,animated,still,avatar",
+            "gif,animation,animated,still,avatar,play",
         ),
         e(
             "settings.cache_preset", SettingsGroup.SETTINGS, "set_storage_cache", "cache_preset",
@@ -398,6 +400,21 @@ object SettingsCatalog {
             "hide,block,word,words,filter,remove",
         ),
         e(
+            "filters.spam_signals", SettingsGroup.CONTENT_FILTERS, "cf_spam_signals", "spam_signals",
+            "spam signals", "opt-in checks for lookalike letters and messages copied across accounts",
+            "spam,bot,lookalike,homoglyph,cyrillic,greek,template,copy,paste,multi account,fake",
+        ),
+        e(
+            "filters.spam_lookalike", SettingsGroup.CONTENT_FILTERS, "cf_spam_signals", "spam_lookalike",
+            "lookalike characters", "hide notes mixing alphabets inside a single word",
+            "spam,lookalike,homoglyph,cyrillic,greek,disguise,scam",
+        ),
+        e(
+            "filters.spam_template", SettingsGroup.CONTENT_FILTERS, "cf_spam_signals", "spam_template",
+            "same message from many accounts", "hide identical posts sent by several accounts",
+            "spam,template,duplicate,copy,same,message,many accounts,key farm",
+        ),
+        e(
             "filters.word_match_mode", SettingsGroup.CONTENT_FILTERS, "cf_bleep_words", "word_match_mode",
             "exact word or anywhere", "whether a filter word matches on its own or inside other words",
             "exact,anywhere,whole,substring,match,mode",
@@ -406,6 +423,12 @@ object SettingsCatalog {
             "filters.parental_pin", SettingsGroup.CONTENT_FILTERS, "cf_parental_pin", "parental_pin",
             "parental pin", "lock these filter settings behind a PIN",
             "pin,parental,child,lock,protect,controls",
+        ),
+
+        e(
+            "filters.advanced", SettingsGroup.CONTENT_FILTERS, "cf_advanced", "advanced_filters",
+            "advanced filtering", "filter author links, display names, usernames, bios and instant replies",
+            "advanced,links,author,profile,display name,username,bio,about,instant,fast,replies,spam,disguised,invisible,repeated,obfuscation",
         ),
 
         // ── Screen time ───────────────────────────────────────────────────

@@ -81,9 +81,9 @@ data class ListEntry(
  * @property enabled          the on/off switch. While true the client uses
  *                            [entries] INSTEAD of the relay-backed list and never
  *                            reads or writes the relay list.
- * @property initialSyncDone  true once the one and only automatic sync has run
- *                            (or the user explicitly started from an empty list).
- *                            After this the list is never synced automatically.
+ * @property initialSyncDone  legacy name: true after choosing local mode or an
+ *                            explicit sync. Enabling never needs a network request.
+ *                            No list is synced automatically.
  * @property lastSyncedAt     epoch seconds of the last online → offline sync (0 = never).
  */
 @Serializable

@@ -11,11 +11,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
@@ -37,6 +40,7 @@ import social.tbone.nostr.relay.RelayPool
 import social.tbone.nostr.replyEventId
 import social.tbone.profile.ProfileRepository
 import social.tbone.settings.AppSettings
+import social.tbone.spam.TemplateLedger
 import social.tbone.ui.feed.QuoteLookupSession
 import timber.log.Timber
 import java.util.concurrent.ConcurrentHashMap
@@ -67,6 +71,7 @@ class NotificationsRepository @Inject constructor(
     private val notificationDao: NotificationDao,
     private val calendarRepository: CalendarRepository,
     private val steakRepository: social.tbone.tokens.SteakRepository,
+    private val muteRepository: social.tbone.lists.MuteListRepository,
 ) {
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
         Timber.e(throwable, "Uncaught exception in NotificationsRepository")
@@ -82,8 +87,6 @@ class NotificationsRepository @Inject constructor(
     private val myOwnEventIds = LinkedHashMap<String, Long>()
 
     @Volatile private var currentPubkey: String? = null
-    @Volatile private var latestNotifTs = 0L
-    @Volatile private var lastReadTs = 0L
     @Volatile private var settled = false
 
     private var notifSubId: String? = null
@@ -155,9 +158,6 @@ class NotificationsRepository @Inject constructor(
     private val _summary = MutableStateFlow(NotifSummary())
     val summary: StateFlow<NotifSummary> = _summary.asStateFlow()
 
-    private val _hasUnread = MutableStateFlow(false)
-    val hasUnread: StateFlow<Boolean> = _hasUnread.asStateFlow()
-
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
@@ -180,6 +180,69 @@ class NotificationsRepository @Inject constructor(
 
     fun retryReferencedNote(id: String) = refLookup.retryId(id)
 
+    /**
+     * Spam-signal toggles + the template ledger's version, so a toggle flip
+     * or a new multi-account template re-runs the dot's gate (the list uses
+     * the same inputs through the view model's config).
+     */
+    private val spamSignals: Flow<Pair<Boolean, Boolean>> = combine(
+        appSettings.lookalikeFilterOn,
+        appSettings.templateFilterOn,
+        TemplateLedger.version,
+    ) { lookalike, template, _ -> lookalike to template }
+
+    /**
+     * Filter inputs for [hasUnread], mirrored from the view model's list
+     * gate: type filters, blocks, NSFW mode, hidden words, the follow set
+     * (a followed author's notification is never hidden by reference) and
+     * the opt-in spam signals (which exempt follows and self).
+     */
+    private val visibilityConfig: Flow<NotificationVisibilityConfig> = combine(
+        appSettings.notificationEnabledTypes,
+        combine(muteRepository.effectiveMuted, appSettings.advancedFilters) { blocked, advanced ->
+            blocked to advanced.notificationMutedAuthors
+        },
+        appSettings.nsfwMode,
+        appSettings.hideWords,
+        combine(accountRepository.activeAccount, spamSignals) { account, spam -> account to spam },
+    ) { names, blocked, nsfwMode, hideWords, accountAndSpam ->
+        val (account, spam) = accountAndSpam
+        NotificationVisibilityConfig(
+            enabledTypes = names.mapNotNull { NotifFilter.fromName(it) }.toSet()
+                // An unknown name (a filter from a newer build) must not
+                // silently disable everything else; an empty set means the
+                // user turned every filter off.
+                .ifEmpty { if (names.isEmpty()) emptySet() else NotifFilter.entries.toSet() },
+            blockedPubkeys = blocked.first,
+            notificationMutedAuthors = blocked.second,
+            nsfwMode = nsfwMode,
+            hideWords = hideWords,
+            followedPubkeys = account?.follows?.toSet().orEmpty(),
+            revision = TemplateLedger.version.value,
+            ownPubkey = account?.pubkey,
+            lookalikeFilterOn = spam.first,
+            templateFilterOn = spam.second,
+        )
+    }
+
+    /**
+     * Unread flag driving the bell dot. TRUE only when at least one row the
+     * user would actually SEE — obeying the same type/block/NSFW/muted-word
+     * rules as the list — is newer than the last visit. A reply hidden by a
+     * muted word must not light the dot: opening the tab cannot reveal it,
+     * so the dot would claim an update that does not exist.
+     */
+    val hasUnread: StateFlow<Boolean> = combine(
+        _flat,
+        visibilityConfig,
+        refLookup.quotedEvents,
+        appSettings.lastViewedNotificationsAt,
+    ) { rows, config, refs, lastReadTs ->
+        rows.any { it.timestamp > lastReadTs && isNotificationVisible(it, config, refs) }
+    }
+        .distinctUntilChanged()
+        .stateIn(scope, SharingStarted.Eagerly, false)
+
     companion object {
         /** Nostr subscriptions and the summary remain scoped to 24 hours. */
         private const val RECENT_WINDOW_SECONDS = 86_400L
@@ -193,12 +256,6 @@ class NotificationsRepository @Inject constructor(
     }
 
     init {
-        scope.launch {
-            appSettings.lastViewedNotificationsAt.collect { ts ->
-                lastReadTs = ts
-                updateUnread()
-            }
-        }
         scope.launch {
             accountRepository.activeAccount
                 .distinctUntilChangedBy { it?.pubkey }
@@ -276,7 +333,6 @@ class NotificationsRepository @Inject constructor(
     private suspend fun start(pubkey: String) {
         stop()
         currentPubkey = pubkey
-        latestNotifTs = 0L
         pagedUntil = 0L
         _hasMore.value = false
         settled = false
@@ -333,7 +389,6 @@ class NotificationsRepository @Inject constructor(
         }
         synchronized(lock) {
             flatItems.sortByDescending { it.timestamp }
-            latestNotifTs = flatItems.maxOfOrNull { it.timestamp } ?: 0L
             rebuildGroupsFromFlatLocked()
         }
         _hasMore.value = synchronized(lock) { flatItems.isNotEmpty() }
@@ -540,12 +595,8 @@ class NotificationsRepository @Inject constructor(
     }
 
     private fun noteSeen(event: Event) {
-        if (event.createdAt > latestNotifTs) {
-            latestNotifTs = event.createdAt
-        }
         _hasMore.value = true
         rebuildSignals.trySend(Unit)
-        updateUnread()
     }
 
     /**
@@ -972,7 +1023,6 @@ class NotificationsRepository @Inject constructor(
             )
             _isLoading.value = false
         }
-        updateUnread()
         val actors = _flat.value.map { it.actorPubkey }.distinct()
         fetchProfiles(actors)
         ensureReferencedNotes()
@@ -1033,10 +1083,6 @@ class NotificationsRepository @Inject constructor(
                 else -> Unit
             }
         }
-    }
-
-    private fun updateUnread() {
-        _hasUnread.value = latestNotifTs > lastReadTs
     }
 
     // ── Own-event tracking + e-tag subscription ───────────────────────────────

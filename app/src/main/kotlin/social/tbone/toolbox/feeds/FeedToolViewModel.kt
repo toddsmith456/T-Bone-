@@ -514,11 +514,29 @@ class FeedToolViewModel @Inject constructor(
         val blocked = muteRepository.effectiveMuted.value
         val nsfwMode = appSettings.nsfwMode.value
         val hideWords = appSettings.hideWords.value
-        if (blocked.isEmpty() && nsfwMode != social.tbone.settings.NsfwMode.HIDE && hideWords.isEmpty()) {
+        val lookalike = appSettings.lookalikeFilterOn.value
+        val template = appSettings.templateFilterOn.value
+        if (
+            blocked.isEmpty() && nsfwMode != social.tbone.settings.NsfwMode.HIDE &&
+            hideWords.isEmpty() && !lookalike && !template
+        ) {
             return events
         }
+        // Follow set doubles as the spam-signal exemption (you and your follows
+        // are never judged) and as the block-inheritance exemption the home
+        // feed already passes — the two feeds read the same account here.
+        val follows = activeAccount.value?.follows?.toSet().orEmpty()
         return events.filterNot { event ->
-            ContentFilter.shouldHide(event, blocked, nsfwMode, hideWords)
+            ContentFilter.shouldHide(
+                event,
+                blocked,
+                nsfwMode,
+                hideWords,
+                followedPubkeys = follows,
+                lookalikeFilterOn = lookalike,
+                templateFilterOn = template,
+                ownPubkey = activeAccount.value?.pubkey,
+            )
         }
     }
 

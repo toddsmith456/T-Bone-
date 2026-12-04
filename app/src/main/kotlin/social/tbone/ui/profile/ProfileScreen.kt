@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +41,8 @@ import dev.youniversal.theme.YouniversalSnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -86,7 +87,10 @@ private fun EmptyTabLabel(text: String) {
         modifier = Modifier.fillMaxWidth().padding(32.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = text, style = BonyType.meta.copy(color = BonyColors.TextMute))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            social.tbone.ui.theme.HolidayEmptyDecoration()
+            Text(text = text, style = BonyType.meta.copy(color = BonyColors.TextMute))
+        }
     }
 }
 
@@ -122,12 +126,15 @@ fun ProfileScreen(
     val followIsLocal by viewModel.followIsLocal.collectAsStateWithLifecycle()
     val blockIsLocal by viewModel.blockIsLocal.collectAsStateWithLifecycle()
     val activePubkey by viewModel.activePubkey.collectAsStateWithLifecycle()
+    val mutualSteakReceipts by viewModel.mutualSteakReceipts.collectAsStateWithLifecycle()
     val steakSummary by viewModel.steakSummary.collectAsStateWithLifecycle()
     val steakCooldownUntil by viewModel.steakCooldownUntil.collectAsStateWithLifecycle()
     val isSendingSteak by viewModel.isSendingSteak.collectAsStateWithLifecycle()
     val incomingSteaks by viewModel.incomingSteaks.collectAsStateWithLifecycle()
     val unlistedSteakClaims by viewModel.unlistedSteakClaims.collectAsStateWithLifecycle()
     val allProfiles by viewModel.profiles.collectAsStateWithLifecycle()
+    val identities by viewModel.nip05Identities.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(profile?.nip05Addresses) { viewModel.refreshIdentities() }
     val pubkey = viewModel.pubkey
 
     // Ticks every 30s while a cooldown or pending steak timer is active.
@@ -180,6 +187,12 @@ fun ProfileScreen(
     val pinnedIds = remember(pinnedNotes) { pinnedNotes.map { it.id }.toSet() }
 
     // Index of the tapped gallery image (null = viewer closed).
+    var profileImage by remember(pubkey) { mutableStateOf<Pair<String, social.tbone.ai.ScanSurface>?>(null) }
+    profileImage?.let { (url, surface) ->
+        androidx.compose.ui.window.Dialog(onDismissRequest = { profileImage = null }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            social.tbone.ui.media.ImageViewer(url = url, onClose = { profileImage = null }, authorPubkey = pubkey, scanSurface = surface)
+        }
+    }
     var galleryViewerIndex by remember { mutableStateOf<Int?>(null) }
     var videoViewerUrl by remember { mutableStateOf<String?>(null) }
 
@@ -287,9 +300,9 @@ fun ProfileScreen(
                             }
                             coil.compose.SubcomposeAsyncImage(
                                 model = bannerRequest,
-                                contentDescription = "Banner",
+                                contentDescription = "view banner",
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier.fillMaxSize().clickable { profileImage = bannerUrl to social.tbone.ai.ScanSurface.BANNER },
                                 error = {
                                     // Fall back cleanly to diagonal stripes if offline AI blocks an explicit banner.
                                     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -338,7 +351,8 @@ fun ProfileScreen(
                         size = AVATAR_SIZE,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .offset(x = 14.dp),
+                            .offset(x = 14.dp)
+                            .clickable(enabled = !profile?.picture.isNullOrBlank()) { profile?.picture?.let { profileImage = it to social.tbone.ai.ScanSurface.AVATAR } },
                     )
                 }
 
@@ -350,12 +364,12 @@ fun ProfileScreen(
                         Spacer(Modifier.height(2.dp))
                     }
 
-                    if (profile?.nip05 != null) {
+                    identities.forEach { identity ->
                         Text(
-                            text = "✓ ${profile?.nip05}",
-                            style = BonyType.meta.copy(color = BonyColors.Accent),
+                            text = (if (identity.verified) "✓ " else "") + identity.address,
+                            style = BonyType.meta.copy(color = if (identity.verified) BonyColors.Accent else BonyColors.TextMute),
                         )
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(4.dp))
                     }
                     // Fingerprint pill
                     Box(
@@ -399,12 +413,14 @@ fun ProfileScreen(
 
                     if (!profile?.about.isNullOrBlank()) {
                         Spacer(Modifier.height(10.dp))
-                        SelectionContainer {
-                            Text(
-                                text = profile?.about ?: "",
-                                style = BonyType.body.copy(color = BonyColors.TextDim),
-                            )
-                        }
+                        // NoteBodyText, not plain Text: a bio full of http(s)
+                        // URLs must open them on tap. Plain Text swallowed
+                        // every link tap here, which read as "links never
+                        // open" when a profile was where the user always tried.
+                        social.tbone.ui.feed.NoteBodyText(
+                            content = profile?.about ?: "",
+                            style = BonyType.body.copy(color = BonyColors.TextDim),
+                        )
                     }
 
                     Spacer(Modifier.height(10.dp))
@@ -429,6 +445,13 @@ fun ProfileScreen(
                             text = "$steakCount ${if (steakCount == 1) "steak" else "steaks"}",
                             style = BonyType.body.copy(color = BonyColors.Text),
                         )
+                        val streak = activePubkey?.let { social.tbone.tokens.SteakStreaks.days(it, pubkey, mutualSteakReceipts, nowEpochSec) } ?: 0
+                        if (streak >= 2) {
+                            Spacer(Modifier.width(8.dp))
+                            Text("↔ $streak d", style = BonyType.tag.copy(color = BonyColors.Accent),
+                                modifier = Modifier.appBorder(1.dp, BonyColors.AccentDim).padding(horizontal = 5.dp, vertical = 3.dp)
+                                    .semantics { contentDescription = "$streak day mutual steak streak; UTC acceptance days" })
+                        }
                         if (steakSummary.isLoading) {
                             Spacer(Modifier.width(8.dp))
                             CircularProgressIndicator(
@@ -455,7 +478,7 @@ fun ProfileScreen(
                     // Own profile: edit picture / banner.
                     if (isActiveUserProfile) {
                         BonyButton(
-                            label = "✎ EDIT PROFILE & WALLET",
+                            label = "✎ EDIT PROFILE",
                             primary = false,
                             onClick = onEditProfile,
                             modifier = Modifier.fillMaxWidth(),

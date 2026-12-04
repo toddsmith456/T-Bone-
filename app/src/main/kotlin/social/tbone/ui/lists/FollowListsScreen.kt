@@ -369,7 +369,7 @@ private fun FollowingTab(
                         CircularProgressIndicator(Modifier.size(18.dp), color = BonyColors.Accent, strokeWidth = 1.dp)
                         Spacer(Modifier.width(8.dp))
                     }
-                    BonyToggle(checked = enabled, enabled = !onlineLoading, onCheckedChange = { viewModel.onSwitchOfflineWant(it) })
+                    BonyToggle(checked = enabled, enabled = true, onCheckedChange = { viewModel.onSwitchOfflineWant(it) })
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -391,8 +391,8 @@ private fun FollowingTab(
                 Text("tap avatar or name to open profile · follow/unfollow & mute from the list", style = BonyType.metaDim.copy(color = BonyColors.TextMute), modifier = Modifier.padding(top = 6.dp))
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BonyButton(label = "↻ REFRESH", primary = false, enabled = !enabled && !onlineLoading, onClick = { viewModel.refreshOnlineFollowing(account.pubkey, account.relays) }, modifier = Modifier.weight(1f))
-                    BonyButton(label = "⇣ SYNC → OFFLINE", primary = false, enabled = enabled && !onlineLoading, onClick = { viewModel.refreshOnlineFollowing(account.pubkey, account.relays) }, modifier = Modifier.weight(1f))
+                    BonyButton(label = "↻ REFRESH", primary = false, enabled = !enabled && !onlineLoading, onClick = { viewModel.refreshOnlineFollowing(account.pubkey, account.effectiveRelays()) }, modifier = Modifier.weight(1f))
+                    BonyButton(label = "⇣ SYNC → OFFLINE", primary = false, enabled = enabled && !onlineLoading, onClick = viewModel::syncOfflineFollows, modifier = Modifier.weight(1f))
                 }
             }
         }

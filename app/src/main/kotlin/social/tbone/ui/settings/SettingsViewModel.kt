@@ -166,6 +166,15 @@ class SettingsViewModel @Inject constructor(
     val bleepWords: StateFlow<Set<FilterWord>> = appSettings.bleepWords
     val hideWords: StateFlow<Set<FilterWord>> = appSettings.hideWords
 
+    // ── spam signals (opt-in, default OFF) ──────────────────────────────────
+    val advancedFilters = appSettings.advancedFilters
+    fun setAdvancedFilters(config: social.tbone.spam.AdvancedFilterConfig) {
+        viewModelScope.launch { appSettings.setAdvancedFilters(config) }
+    }
+
+    val lookalikeFilterOn: StateFlow<Boolean> = appSettings.lookalikeFilterOn
+    val templateFilterOn: StateFlow<Boolean> = appSettings.templateFilterOn
+
     // ── offline ai media scanner (installable add-on models) ────────────────
     val aiFilterConfig: StateFlow<social.tbone.ai.AiFilterConfig> = appSettings.aiFilterConfig
     val aiModelStates: StateFlow<Map<social.tbone.ai.AiModelId, social.tbone.ai.ModelInstallState>> =
@@ -391,6 +400,14 @@ class SettingsViewModel @Inject constructor(
 
     fun setNsfwMode(mode: NsfwMode) {
         viewModelScope.launch { appSettings.setNsfwMode(mode) }
+    }
+
+    fun setLookalikeFilterOn(enabled: Boolean) {
+        viewModelScope.launch { appSettings.setLookalikeFilterOn(enabled) }
+    }
+
+    fun setTemplateFilterOn(enabled: Boolean) {
+        viewModelScope.launch { appSettings.setTemplateFilterOn(enabled) }
     }
 
     fun setAiNsfwMode(mode: NsfwMode) {

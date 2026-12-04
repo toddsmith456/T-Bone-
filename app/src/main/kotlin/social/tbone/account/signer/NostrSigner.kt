@@ -11,6 +11,8 @@ import social.tbone.nostr.UnsignedEvent
  * or the Android Keystore (local key, last resort).
  */
 interface NostrSigner {
+    suspend fun nip04Decrypt(ciphertext: String, senderPubkey: String): Result<String> = Result.failure(UnsupportedOperationException("NIP-04 unsupported"))
+    suspend fun nip04Encrypt(plaintext: String, recipientPubkey: String): Result<String> = Result.failure(UnsupportedOperationException("NIP-04 unsupported"))
     val pubkey: String
 
     /**

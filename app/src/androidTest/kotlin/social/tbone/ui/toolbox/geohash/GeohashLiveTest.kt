@@ -61,7 +61,7 @@ class GeohashLiveTest {
         server.start()
         val socketUrl = server.url("/").toString().replaceFirst("http://", "ws://")
         val client = OkHttpClient.Builder().build()
-        val pool = RelayPool(scope) { RelayConnection(socketUrl, client) }
+        val pool = RelayPool(scope, connectionFactory = { RelayConnection(socketUrl, client) })
         val monitor = GeohashPinnedMonitor(context, pool, settings, cache)
         val code = "9q8yyk"
         try {

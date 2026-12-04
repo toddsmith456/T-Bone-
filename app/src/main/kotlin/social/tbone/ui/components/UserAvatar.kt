@@ -91,10 +91,9 @@ fun UserAvatar(
                 } else {
                     size(AVATAR_REGULAR_SIZE)
                 }
-                // "Show a picture instead of gif avatars": decode GIFs statically
-                // (allowAnimation = false renders only the first frame).
-                if (!animated && isGifUrl(picture)) {
-                    decoderFactory(GifDecoder.Factory(false))
+                // Force bitmap decoding when OFF: GifDecoder's boolean controls frame delay, NOT animation.
+                if (!animated) {
+                    decoderFactory(coil.decode.BitmapFactoryDecoder.Factory())
                 }
             }
             .build()

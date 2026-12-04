@@ -84,6 +84,16 @@ class LocalKeySigner(
         finally { privkey.fill(0) }
     }.getOrNull()
 
+    override suspend fun nip04Encrypt(plaintext: String, recipientPubkey: String): Result<String> = runCatching {
+        val key = decryptPrivkey()
+        try { social.tbone.nostr.Nip04.encrypt(plaintext, key, recipientPubkey.hexToBytes()) } finally { key.fill(0) }
+    }
+
+    override suspend fun nip04Decrypt(ciphertext: String, senderPubkey: String): Result<String> = runCatching {
+        val key = decryptPrivkey()
+        try { social.tbone.nostr.Nip04.decrypt(ciphertext, key, senderPubkey.hexToBytes()) } finally { key.fill(0) }
+    }
+
     // ── Key management ────────────────────────────────────────────────────────
 
     private fun decryptPrivkey(): ByteArray {

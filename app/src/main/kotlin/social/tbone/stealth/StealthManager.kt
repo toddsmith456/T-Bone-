@@ -12,7 +12,7 @@ import javax.inject.Singleton
 class StealthManager @Inject constructor(@ApplicationContext private val context: Context) {
     private val prefs = context.getSharedPreferences("launcher_appearance", Context.MODE_PRIVATE)
     private fun component(suffix: String) = ComponentName(context.packageName, "${social.tbone.MainActivity::class.java.`package`!!.name}.$suffix")
-    private val regularAliases = listOf("LauncherTBone", "LauncherAlternative") +
+    private val regularAliases = listOf("LauncherTBone", "LauncherAlternative", "LauncherSnowy") +
         (0..3).flatMap { bg -> (0..3).map { fg -> "LauncherColor$bg$fg" } }
     private val allAliases get() = regularAliases + "LauncherNotepad"
 

@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -39,9 +40,11 @@ import social.tbone.nostr.Event
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import dev.youniversal.theme.YouniversalTheme
+import social.tbone.settings.uiLabel
 import social.tbone.ui.feed.ObservedNoteCard
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.theme.BonyType
+import social.tbone.ui.theme.appBorder
 import kotlinx.coroutines.flow.first
 
 /**
@@ -168,18 +171,20 @@ fun ThreadScreen(
                 }
             }
             else -> {
+                var spamExpanded by androidx.compose.runtime.saveable.rememberSaveable(uiState.root?.id) { androidx.compose.runtime.mutableStateOf(false) }
+                val spamItems = items.filterIsInstance<ThreadItem.CollapsedFlagged>()
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                     contentPadding = PaddingValues(bottom = 28.dp),
                 ) {
                     items(
-                        items = items,
+                        items = items.filterNot { it is ThreadItem.CollapsedFlagged },
                         key = { item -> item.key },
                         contentType = { item -> item::class.simpleName ?: "item" },
                     ) { item ->
-                        // Every branch is rendered expanded, so Note is the only
-                        // item kind the tree produces here.
+                        // The tree only emits Note rows; spam-flagged replies
+                        // are appended as revealable CollapsedFlagged rows.
                         if (item is ThreadItem.Note) {
                             ThreadRow(
                                 item = item,
@@ -192,6 +197,36 @@ fun ThreadScreen(
                                 onReplyClick = onReplyClick,
                                 onQuoteClick = onQuoteClick,
                             )
+                        }
+                    }
+
+                    if (spamItems.isNotEmpty()) {
+                        item(key = "likely_spam_toggle") {
+                            Text(
+                                text = if (spamExpanded) "▾ hide likely spam replies (${spamItems.size})" else "▸ see likely spam replies (${spamItems.size})",
+                                style = BonyType.meta.copy(color = BonyColors.Accent),
+                                modifier = Modifier.fillMaxWidth().clickable { spamExpanded = !spamExpanded }.padding(16.dp),
+                            )
+                        }
+                        if (spamExpanded) {
+                            items(items = spamItems, key = { it.key }) { spam ->
+                                androidx.compose.runtime.CompositionLocalProvider(social.tbone.settings.LocalSpamDrawer provides true) {
+                                    Column {
+                                        Text(spam.reason.uiLabel(), style = BonyType.meta.copy(color = BonyColors.TextMute), modifier = Modifier.padding(horizontal = 14.dp))
+                                        ThreadRow(
+                                            item = ThreadItem.Note(event = spam.event, depth = 0),
+                                            rootId = uiState.root?.id,
+                                            viewModel = viewModel,
+                                            activePubkey = activePubkey,
+                                            onThreadClick = onThreadClick,
+                                            onProfileClick = onProfileClick,
+                                            onHashtagClick = onHashtagClick,
+                                            onReplyClick = onReplyClick,
+                                            onQuoteClick = onQuoteClick,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
 

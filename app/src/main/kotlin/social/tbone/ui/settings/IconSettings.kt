@@ -47,7 +47,7 @@ internal fun IconSettings() {
     val context = LocalContext.current
     val manager = remember { StealthManager(context.applicationContext) }
     var chosen by remember { mutableStateOf(manager.selectedAlias()) }
-    var mode by remember { mutableStateOf(if (chosen == "LauncherAlternative") "alternative" else if (chosen.startsWith("LauncherColor")) "colors" else "official") }
+    var mode by remember { mutableStateOf(if (chosen == "LauncherSnowy") "snowy" else if (chosen == "LauncherAlternative") "alternative" else if (chosen.startsWith("LauncherColor")) "colors" else "official") }
     var bg by remember { mutableIntStateOf(chosen.removePrefix("LauncherColor").getOrNull(0)?.digitToIntOrNull()?.coerceIn(0, 3) ?: 0) }
     var fg by remember { mutableIntStateOf(chosen.removePrefix("LauncherColor").getOrNull(1)?.digitToIntOrNull()?.coerceIn(0, 3) ?: 0) }
     var message by remember { mutableStateOf("") }
@@ -55,7 +55,7 @@ internal fun IconSettings() {
         Text("launcher icon", style = BonyType.body.copy(color = BonyColors.Text))
         Text("one of the bundled presets; launchers refresh the icon at their own pace", style = BonyType.meta.copy(color = BonyColors.TextMute))
         FlowRow(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf("official" to "Official", "colors" to "Colors", "alternative" to "Alternative").forEach { (id, title) ->
+            listOf("official" to "Official", "colors" to "Colors", "alternative" to "Alternative", "snowy" to "Snowy T-Bone").forEach { (id, title) ->
                 Text(if (mode == id) "● $title" else "○ $title", modifier = Modifier
                     .sizeIn(minWidth = 48.dp, minHeight = 48.dp).selectable(selected = mode == id, role = Role.RadioButton) { mode = id }
                     .padding(vertical = 12.dp), color = BonyColors.Text)
@@ -68,13 +68,14 @@ internal fun IconSettings() {
             FlowRow(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { logoNames.forEachIndexed { i, name -> Text(if (fg == i) "● $name" else "○ $name", Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).selectable(selected = fg == i, role = Role.RadioButton) { fg = i }.padding(vertical = 12.dp), color = BonyColors.Text) } }
         }
         val res = when (mode) {
+            "snowy" -> social.tbone.R.drawable.icon_snowy_foreground
             "alternative" -> social.tbone.R.mipmap.icon_alternative_steak
             "colors" -> context.resources.getIdentifier("icon_color_${bg}_${fg}", "drawable", context.packageName)
             else -> social.tbone.R.drawable.ic_launcher_foreground
         }
         if (res != 0) Image(painterResource(res), contentDescription = "Icon preview", modifier = Modifier.size(80.dp))
         Text("SAVE ICON", Modifier.clickable {
-            val next = when (mode) { "alternative" -> "LauncherAlternative"; "colors" -> "LauncherColor$bg$fg"; else -> "LauncherTBone" }
+            val next = when (mode) { "snowy" -> "LauncherSnowy"; "alternative" -> "LauncherAlternative"; "colors" -> "LauncherColor$bg$fg"; else -> "LauncherTBone" }
             runCatching {
                 manager.setRegularIcon(next)
                 check(context.getSharedPreferences("launcher_appearance", Context.MODE_PRIVATE)
@@ -91,6 +92,7 @@ internal fun StartupAppearance(context: Context) {
     val prefs = remember { context.getSharedPreferences("launcher_appearance", Context.MODE_PRIVATE) }
     val choice = remember { prefs.getString("splash", "LauncherTBone") ?: "LauncherTBone" }
     val resource = when {
+        choice == "LauncherSnowy" -> social.tbone.R.drawable.icon_snowy_foreground
         choice == "LauncherAlternative" -> social.tbone.R.mipmap.icon_alternative_steak
         choice.startsWith("LauncherColor") && choice.length == "LauncherColor00".length -> context.resources.getIdentifier("icon_color_${choice[13]}_${choice[14]}", "drawable", context.packageName)
         else -> social.tbone.R.drawable.ic_launcher_foreground

@@ -608,7 +608,7 @@ SettingsAnchor("profile_picture") {
             .padding(horizontal = 14.dp, vertical = 12.dp), "profile_picture"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("profile picture & banner", style = BonyType.body.copy(color = BonyColors.TextDim), modifier = Modifier.weight(1f))
+        Text("edit profile", style = BonyType.body.copy(color = BonyColors.TextDim), modifier = Modifier.weight(1f))
         Text("→", style = BonyType.body.copy(color = BonyColors.TextMute))
     }
 }
@@ -869,7 +869,7 @@ SettingsAnchor("avatar_style") {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("animated avatars", style = BonyType.body.copy(color = BonyColors.Text))
+                Text("play GIF avatars", style = BonyType.body.copy(color = BonyColors.Text))
                 Text(
                     text = if (avatarAnimated) "gif avatars play" else "gif avatars show a still picture",
                     style = BonyType.meta.copy(color = BonyColors.TextMute),
@@ -1104,6 +1104,9 @@ private fun SettingsThemeEngineSection(viewModel: SettingsViewModel, uiTheme: Ui
     // ── Theme engine (Bony vs Youniversal) ──────────────────────────────
     SettingsCategoryHeader("THEME ENGINE", compact, expanded, onToggle)
     if (compact && !expanded) return
+    SettingsAnchor("christmas_themes") {
+        ChristmasThemeSettings(initiallyExpanded = LocalSettingsJumpAnchor.current == "christmas_themes")
+    }
 SettingsAnchor("ui_theme") {
     Column(
         modifier = searchRowHighlight(Modifier

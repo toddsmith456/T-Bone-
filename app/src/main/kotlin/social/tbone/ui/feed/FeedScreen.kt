@@ -75,6 +75,7 @@ import kotlinx.coroutines.flow.map
 import social.tbone.nostr.Event
 import social.tbone.nostr.ProfileContent
 import social.tbone.settings.HideReason
+import social.tbone.settings.uiLabel
 import social.tbone.nostr.relay.RelayStatus
 import social.tbone.ui.components.AccountSwitcherSheet
 import social.tbone.ui.components.BonyBottomBar
@@ -169,7 +170,10 @@ fun FeedScreen(
             }
         }
     }
-    LaunchedEffect(pendingEventScroll, uiState.feedItems) {
+    val pendingScrollIndex = remember(pendingEventScroll, uiState.feedItems) {
+        uiState.feedItems.indexOfFirst { it is FeedListItem.Note && it.event.id == pendingEventScroll }
+    }
+    LaunchedEffect(pendingEventScroll, pendingScrollIndex >= 0) {
         val eventId = pendingEventScroll ?: return@LaunchedEffect
         val index = uiState.feedItems.indexOfFirst {
             it is FeedListItem.Note && it.event.id == eventId
@@ -177,8 +181,10 @@ fun FeedScreen(
         if (index >= 0) {
             // +1 for the geohash home strip, which is always the first item.
             // The old hidden-count header that used to add a second offset is gone.
-            listState.animateScrollToItem(index + 1)
+            // Consume before suspending: subsequent relay updates cannot restart
+            // an animation that the user's drag has already interrupted.
             viewModel.consumePendingEventScroll(eventId)
+            listState.scrollToItem(index + 1)
         }
     }
 
@@ -432,6 +438,7 @@ fun FeedScreen(
                             return@Box
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (uiState.error == null) social.tbone.ui.theme.HolidayEmptyDecoration()
                             Text(
                                 text = uiState.error ?: when (currentFeed) {
                                     FeedTab.CLOCK -> "nothing in this window"
@@ -1376,12 +1383,7 @@ private fun HiddenGroupRow(
                 // "blocked author" alone was misleading: it also covered notes by
                 // people you had NOT blocked, whose post merely referenced a blocked
                 // account — which is what made a followed author look blocked.
-                val reason = when (val r = entry.reason) {
-                    is HideReason.BlockedAuthor ->
-                        if (r.direct) "you muted this author" else "references an author you muted"
-                    is HideReason.HideWord -> "hide word '${r.word}'"
-                    HideReason.ContentWarning -> "content warning (hide mode)"
-                }
+                val reason = entry.reason.uiLabel()
                 Text(
                     text = "hidden · $author · $reason",
                     style = BonyType.metaDim.copy(color = BonyColors.TextMute),

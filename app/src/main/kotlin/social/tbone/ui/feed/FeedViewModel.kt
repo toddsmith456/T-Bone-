@@ -46,12 +46,14 @@ import social.tbone.settings.ContentFilter
 import social.tbone.settings.FilterWord
 import social.tbone.settings.HideReason
 import social.tbone.settings.NsfwMode
+import social.tbone.spam.TemplateLedger
 import social.tbone.Tunables
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import social.tbone.account.signer.NostrSignerFactory
 import social.tbone.nostr.Event
+import social.tbone.nostr.isReply
 import social.tbone.nostr.EventKind
 import social.tbone.nostr.Filter
 import social.tbone.nostr.UnsignedEvent
@@ -201,7 +203,6 @@ class FeedViewModel @Inject constructor(
     val scrollToTop: SharedFlow<Unit> = _scrollToTop.asSharedFlow()
     private val _pendingEventScroll = MutableStateFlow<String?>(null)
     val pendingEventScroll: StateFlow<String?> = _pendingEventScroll.asStateFlow()
-    @Volatile private var focusedEventId: String? = null
 
     val profiles: StateFlow<Map<String, ProfileContent>> = profileRepository.profiles
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
@@ -285,6 +286,7 @@ class FeedViewModel @Inject constructor(
     val updateAvailable: StateFlow<Boolean> = updateManager.state
         .map { it.updateAvailable }
         .stateIn(viewModelScope, SharingStarted.Eagerly, updateManager.state.value.updateAvailable)
+
 
     val torEnabled: StateFlow<Boolean> = appSettings.torEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
@@ -385,8 +387,6 @@ class FeedViewModel @Inject constructor(
     private var followSubId: String? = null
     private var metadataSubId: String? = null
     private var relayListSubId: String? = null
-    @Volatile private var followsRelayListSubId: String? = null
-    @Volatile private var followsForRelaySelection: List<String> = emptyList()
     private var lastLoadedPubkey: String? = null
 
     /**
@@ -408,9 +408,6 @@ class FeedViewModel @Inject constructor(
 
     @Volatile private var appliedForPubkey: String? = null
     private var loadJob: Job? = null
-
-    // outbox model: relay URL → set of follow pubkeys that write there
-    private val followRelayMap: ConcurrentHashMap<String, MutableSet<String>> = ConcurrentHashMap()
 
     // Only process events belonging to current subscriptions — prevents stale events
     // from old subscriptions bleeding into a newly loaded feed.
@@ -451,6 +448,12 @@ class FeedViewModel @Inject constructor(
         val hideWords: Set<FilterWord>,
         val followed: Set<String>,
         val quotedRef: Map<String, Event>,
+        // Spam-signal inputs: toggles, ledger version (a template crossing
+        // the multi-account threshold), and the signed-in pubkey.
+        val lookalikeOn: Boolean = false,
+        val templateOn: Boolean = false,
+        val templateVersion: Int = 0,
+        val ownPubkey: String? = null,
     )
     private val filterCacheLock = Any()
     private var filterEpoch: FilterCacheEpoch? = null
@@ -472,7 +475,9 @@ class FeedViewModel @Inject constructor(
         // Keep latestAccount fresh on every account update (relays, follows, profile)
         // without restarting the active feed.
         viewModelScope.launch {
-            accountRepository.activeAccount.collect { latestAccount = it }
+            accountRepository.activeAccount.collect {
+                latestAccount = it
+            }
         }
 
         // Deterministic startup + account-switch coordinator: waits for the stored
@@ -553,13 +558,23 @@ class FeedViewModel @Inject constructor(
 
         // Re-filter the retained raw feed whenever any content rule changes.
         // This ensures hide-word/NSFW edits take effect without a reload and
-        // allows notes to reappear if a rule is later removed.
+        // allows notes to reappear if a rule is later removed. The spam
+        // toggles, the template ledger's version (a message newly flagged)
+        // and the follow set (spam-signal exemption) are content rules too.
         viewModelScope.launch {
             combine(
                 muteRepository.effectiveMuted,
                 appSettings.nsfwMode,
                 appSettings.hideWords,
-            ) { _, _, _ -> Unit }.collect {
+                combine(
+                    appSettings.lookalikeFilterOn,
+                    appSettings.templateFilterOn,
+                    TemplateLedger.version,
+                ) { lookalike, template, _ -> lookalike to template },
+                accountRepository.activeAccount
+                    .map { it?.follows?.toSet().orEmpty() }
+                    .distinctUntilChanged(),
+            ) { _, _, _, _, _ -> Unit }.collect {
                 val snapshot = synchronized(feedEvents) { feedEvents.take(feedEventLimit()) }
                 _uiState.update { state -> state.withContentFilter(applyContentFilter(snapshot)) }
             }
@@ -1162,9 +1177,8 @@ class FeedViewModel @Inject constructor(
     /** Adds a resolved, public event to the visible feed and scrolls directly to it. */
     private fun openEventInMainFeed(event: Event) {
         if (EventKind.isPrivateMessaging(event.kind)) return
-        focusedEventId = event.id
         synchronized(feedEvents) { feedEvents.add(event) }
-        val visible = listOf(event) + _uiState.value.events.filterNot { it.id == event.id }
+        val visible = mergeOpenedFeedEvent(_uiState.value.events, event)
         _uiState.update { it.withContentFilter(applyContentFilter(visible)) }
         fetchQuotesForEvents(listOf(event))
         fetchProfilesForEvents(listOf(event))
@@ -1213,13 +1227,21 @@ class FeedViewModel @Inject constructor(
         // Defense in depth: relay filters and event dispatch both restrict the
         // feed, but cached/side-loaded data must also never surface NIP-17 or
         // its NIP-59 wrappers in the public timeline.
-        val publicEvents = events.filterNot { EventKind.isPrivateMessaging(it.kind) }.distinctBy { it.id }
+        val publicEvents = events.filterNot {
+            EventKind.isPrivateMessaging(it.kind) ||
+                (_currentFeed.value == FeedTab.HOME && it.pubkey == currentAccount()?.pubkey && isReplyEvent(it))
+        }.distinctBy { it.id }
         val blocked = muteRepository.effectiveMuted.value
         val nsfwMode = appSettings.nsfwMode.value
         val hideWords = appSettings.hideWords.value
         val followed = followedPubkeys
         val currentQuoted = quotedEvents.value
-        val filtersActive = blocked.isNotEmpty() || nsfwMode == NsfwMode.HIDE || hideWords.isNotEmpty()
+        val lookalikeOn = appSettings.lookalikeFilterOn.value
+        val templateOn = appSettings.templateFilterOn.value
+        val templateVersion = TemplateLedger.version.value
+        val ownPubkey = currentAccount()?.pubkey
+        val filtersActive = blocked.isNotEmpty() || nsfwMode == NsfwMode.HIDE ||
+            hideWords.isNotEmpty() || lookalikeOn || templateOn || social.tbone.spam.AdvancedFilterRuntime.active
         // Only build the context map when blocked-author reference inheritance is actually active.
         val contextEvents = if (blocked.isNotEmpty()) {
             synchronized(feedEvents) { feedEvents.associateBy { it.id } } + currentQuoted
@@ -1227,7 +1249,10 @@ class FeedViewModel @Inject constructor(
             emptyMap()
         }
 
-        val epoch = FilterCacheEpoch(blocked, nsfwMode, hideWords, followed, currentQuoted)
+        val epoch = FilterCacheEpoch(
+            blocked, nsfwMode, hideWords, followed, currentQuoted,
+            lookalikeOn, templateOn, templateVersion, ownPubkey,
+        )
         synchronized(filterCacheLock) {
             if (filterEpoch != epoch || cachedHideReasons.size > 2_000) {
                 cachedHideReasons.clear()
@@ -1254,6 +1279,7 @@ class FeedViewModel @Inject constructor(
             }
             val computed = ContentFilter.hideReason(
                 event, blocked, nsfwMode, hideWords, contextEvents, followed,
+                lookalikeOn, templateOn, ownPubkey,
             )
             if (canCache) {
                 synchronized(filterCacheLock) {
@@ -1285,20 +1311,7 @@ class FeedViewModel @Inject constructor(
         flushHidden()
         val hiddenCount = items.filterIsInstance<FeedListItem.HiddenGroup>().sumOf { it.entries.size }
 
-        val focused = focusedEventId?.let { id ->
-            publicEvents.firstOrNull { it.id == id }
-                ?: synchronized(feedEvents) { feedEvents.firstOrNull { it.id == id } }
-        }
-        val focusedIsAllowed = focused?.let { evaluateReason(it) == null } == true
-        return if (focused != null && focusedIsAllowed && visible.none { it.id == focused.id }) {
-            ContentFilterResult(
-                events = listOf(focused) + visible,
-                items = listOf(FeedListItem.Note(focused)) + items,
-                hiddenCount = hiddenCount,
-            )
-        } else {
-            ContentFilterResult(visible, items, hiddenCount)
-        }
+        return ContentFilterResult(visible, items, hiddenCount)
     }
 
     private fun feedEventLimit(): Int =
@@ -1350,9 +1363,6 @@ class FeedViewModel @Inject constructor(
         unsub(followSubId); followSubId = null
         unsub(metadataSubId); metadataSubId = null
         unsub(relayListSubId); relayListSubId = null
-        unsub(followsRelayListSubId); followsRelayListSubId = null
-        followsForRelaySelection = emptyList()
-        followRelayMap.clear()
         subscribedFollowSet = null
 
         feedSettled = false
@@ -1361,7 +1371,6 @@ class FeedViewModel @Inject constructor(
         pendingLiveEvents.clear()
         pendingLiveSlotEvents.clear()
         visibleRange = 0 until VIEWPORT_INITIAL_COUNT
-        focusedEventId = null
         _pendingEventScroll.value = null
         quoteLookup.reset()
         if (clearEvents) synchronized(feedEvents) { feedEvents.clear() }
@@ -1558,9 +1567,6 @@ class FeedViewModel @Inject constructor(
         unsub(followSubId); followSubId = null
         unsub(metadataSubId); metadataSubId = null
         unsub(relayListSubId); relayListSubId = null
-        unsub(followsRelayListSubId); followsRelayListSubId = null
-        followsForRelaySelection = emptyList()
-        followRelayMap.clear()
         subscribedFollowSet = null
 
         feedSettled = false
@@ -1571,7 +1577,6 @@ class FeedViewModel @Inject constructor(
         quoteLookup.reset()
         synchronized(feedEvents) { feedEvents.clear() }
         pendingGlobalEvents.clear()
-        focusedEventId = null
         _pendingEventScroll.value = null
 
         // Reset so returning to HOME skips the cache preload — global events must not
@@ -1672,9 +1677,6 @@ class FeedViewModel @Inject constructor(
         unsub(followSubId); followSubId = null
         unsub(metadataSubId); metadataSubId = null
         unsub(relayListSubId); relayListSubId = null
-        unsub(followsRelayListSubId); followsRelayListSubId = null
-        followsForRelaySelection = emptyList()
-        followRelayMap.clear()
         subscribedFollowSet = null
 
         clockAuthors = emptyList()
@@ -1690,7 +1692,6 @@ class FeedViewModel @Inject constructor(
         pendingLiveEvents.clear()
         pendingLiveSlotEvents.clear()
         visibleRange = 0 until VIEWPORT_INITIAL_COUNT
-        focusedEventId = null
         _pendingEventScroll.value = null
         quoteLookup.reset()
         if (clearEvents) synchronized(feedEvents) { feedEvents.clear() }
@@ -2048,11 +2049,6 @@ class FeedViewModel @Inject constructor(
                         ) settleGlobalInitial()
                     }
                     msg.subscriptionId !in activeSubIds -> return
-                    msg.subscriptionId == followsRelayListSubId -> {
-                        unsub(followsRelayListSubId); followsRelayListSubId = null
-                        val follows = followsForRelaySelection
-                        if (follows.isNotEmpty()) selectAndApplyRelays(follows)
-                    }
                     // Generic custom slots (people, relay, hashtag, polls): settle as
                     // soon as every filter subscription for the slot has reported EOSE.
                     slotEngine.slotForSub(msg.subscriptionId) != null -> {
@@ -2084,13 +2080,8 @@ class FeedViewModel @Inject constructor(
         }
     }
 
-    private fun isReplyEvent(event: Event): Boolean {
-        val eTags = event.parsedTags.filter { it.name == "e" }
-        return eTags.size > 1 || eTags.any { tag ->
-            val marker = tag.value(3) ?: tag.value(2)
-            marker == "reply" || marker == "root"
-        }
-    }
+    private fun isReplyEvent(event: Event): Boolean =
+        event.kind == EventKind.COMMENT || event.parsedTags.isReply
 
     private fun handleEvent(event: Event) {
         if (EventKind.isPrivateMessaging(event.kind)) return
@@ -2120,7 +2111,7 @@ class FeedViewModel @Inject constructor(
             EventKind.RELAY_LIST  -> {
                 val selfPubkey = currentAccount()?.pubkey ?: return
                 if (event.pubkey == selfPubkey) handleRelayList(event)
-                else handleFollowRelayList(event)
+                // Remote relay lists never change local preferences.
             }
             EventKind.TEXT_NOTE   -> {
                 if (isReplyEvent(event)) return
@@ -2193,7 +2184,7 @@ class FeedViewModel @Inject constructor(
 
     /**
      * Builds the full home feed for [followed] (+ yourself): replaces the narrow
-     * own-notes subscription, prefetches profiles, and runs outbox relay selection.
+     * own-notes subscription, prefetches profiles, and uses personal relays.
      *
      * Source-agnostic: the follow set comes either from the relay kind-3 event
      * ([expandFeedToFollows]) or from the account's offline list (see [loadFeed]).
@@ -2225,8 +2216,7 @@ class FeedViewModel @Inject constructor(
         fetchMetadataForAuthors(allPubkeys)
         mediaPrefetcher.prefetchFollowAvatars(allPubkeys)
 
-        // Home uses only the user's configured personal relays. Do not
-        // automatically connect to discovered follow/outbox relay lists.
+        // Home reads only configured personal relays.
     }
 
     /**
@@ -2483,9 +2473,6 @@ class FeedViewModel @Inject constructor(
         unsub(followSubId); followSubId = null
         unsub(metadataSubId); metadataSubId = null
         unsub(relayListSubId); relayListSubId = null
-        unsub(followsRelayListSubId); followsRelayListSubId = null
-        followsForRelaySelection = emptyList()
-        followRelayMap.clear()
         quoteLookup.reset(clearResolved = true)
         synchronized(feedEvents) { feedEvents.clear() }
         pendingBuffer.clear()
@@ -2493,62 +2480,8 @@ class FeedViewModel @Inject constructor(
         pendingLiveSlotEvents.clear()
         visibleRange = 0 until VIEWPORT_INITIAL_COUNT
         pendingGlobalEvents.clear()
-        focusedEventId = null
         _pendingEventScroll.value = null
         _uiState.update { FeedUiState(isLoading = false) }
-    }
-
-    /**
-     * NIP-65: collect write relays for a follow so we can run outbox relay selection.
-     */
-    private fun handleFollowRelayList(event: Event) {
-        val writeRelays = event.parsedTags
-            .filter { it.name == "r" }
-            .mapNotNull { tag ->
-                val url = tag.value() ?: return@mapNotNull null
-                val marker = tag.value(2)
-                if (marker == null || marker == "write") url else null
-            }
-        writeRelays.forEach { relay ->
-            followRelayMap.getOrPut(relay) { ConcurrentHashMap.newKeySet() }.add(event.pubkey)
-        }
-    }
-
-    /**
-     * Greedy set cover: selects up to [maxRelays] relay URLs that collectively cover
-     * the most follow pubkeys, favouring relays with the broadest reach first.
-     */
-    private fun greedyRelaySelection(follows: List<String>, maxRelays: Int = MAX_OUTBOX_RELAYS): List<String> {
-        if (followRelayMap.isEmpty()) return emptyList()
-        val uncovered = follows.toMutableSet()
-        val selected = mutableListOf<String>()
-        while (uncovered.isNotEmpty() && selected.size < maxRelays) {
-            val best = followRelayMap.entries
-                .filter { it.key !in selected }
-                .maxByOrNull { entry -> entry.value.count { it in uncovered } }
-                ?: break
-            if (best.value.none { it in uncovered }) break
-            selected.add(best.key)
-            uncovered.removeAll(best.value)
-        }
-        Timber.d("Relay selection: ${selected.size} relays cover ${follows.size - uncovered.size}/${follows.size} follows")
-        return selected
-    }
-
-    /**
-     * Applies the greedy relay selection WITHOUT persisting to the account.
-     * FIX: Relay list must stay exactly as the user configured it — never auto-add/remove.
-     * We only temporarily connect to outbox relays for fetching, without touching storage.
-     * This fixes the bug where relays were added/removed without asking.
-     */
-    private fun selectAndApplyRelays(follows: List<String>) {
-        val outbox = greedyRelaySelection(follows)
-        if (outbox.isEmpty()) return
-        // Only connect to outbox relays for this feed session — never persist.
-        // Keep all user-configured relays intact.
-        // Automatic outbox connections are disabled; personal relays are authoritative.
-        Timber.d("Temporarily connected to ${outbox.size} outbox relays for feed (not persisted): $outbox")
-        // Do NOT remove any existing relays, do NOT update account storage.
     }
 
     companion object {
@@ -2584,7 +2517,6 @@ class FeedViewModel @Inject constructor(
         internal const val VIEWPORT_LOOKBEHIND = 5
         internal const val VIEWPORT_LOOKAHEAD = 15
         private val MAX_FEED_EVENTS get() = Tunables.MAX_FEED_EVENTS
-        private val MAX_OUTBOX_RELAYS get() = Tunables.MAX_OUTBOX_RELAYS
         private val MAX_REPOST_CONTENT_BYTES get() = Tunables.MAX_REPOST_CONTENT_BYTES
         val DEFAULT_RELAYS get() = Tunables.DEFAULT_RELAYS
 

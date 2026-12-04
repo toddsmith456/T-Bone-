@@ -46,6 +46,8 @@ class SteakLeaderboardViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val coverageNote = steakRepository.leaderboardNote
+
     val isLoading: StateFlow<Boolean> = steakRepository.leaderboardLoading
 
     val profiles: StateFlow<Map<String, ProfileContent>> = profileRepository.profiles
@@ -98,6 +100,7 @@ class SteakLeaderboardViewModel @Inject constructor(
         viewModelScope.launch {
             steakRepository.claimSteak(offerEvent)
                 .onSuccess {
+                    social.tbone.ui.theme.HolidayCelebrations.acceptedSteak()
                     _messages.tryEmit("Steak accepted & added to your profile!")
                     steakRepository.refreshLeaderboard(_scope.value)
                 }

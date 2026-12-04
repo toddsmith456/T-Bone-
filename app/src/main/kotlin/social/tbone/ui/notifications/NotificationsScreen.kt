@@ -36,6 +36,8 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.UnfoldLess
+import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -56,6 +58,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +78,7 @@ import social.tbone.notifications.FlatNotifItem
 import social.tbone.notifications.NotifFilter
 import social.tbone.notifications.NotifSummary
 import social.tbone.notifications.NotifType
+import social.tbone.notifications.reactionDisplayGlyph
 import social.tbone.ui.components.SteakIcon
 import social.tbone.ui.components.UserAvatar
 import social.tbone.ui.feed.QuotedNoteCard
@@ -114,26 +118,36 @@ fun NotificationsScreen(
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Only one row expanded at a time.
+    // Only one row expanded at a time — unless the expand-all toggle is on.
     var expandedId by remember { mutableStateOf<String?>(null) }
+    // Expand all / compact all. Off by default: the list stays compact until
+    // the user asks for everything to be open.
+    var expandAll by rememberSaveable { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.steakMessages.collect { snackbarHostState.showSnackbar(it) }
     }
 
-    // Subscribe to poll votes whenever an expanded notification involves a poll.
-    LaunchedEffect(expandedId, items, referencedNotes) {
-        val current = expandedId?.let { id -> items.firstOrNull { it.id == id } } ?: return@LaunchedEffect
-        val ref = current.referencedEventId?.let { referencedNotes[it] }
-        val candidates = buildList {
-            current.note?.let { add(it) }
-            ref?.let { add(it) }
-            val nestedId = current.note?.parsedTags?.quotedEventId
-                ?: ref?.parsedTags?.quotedEventId
-            nestedId?.let { referencedNotes[it] }?.let { add(it) }
+    // Subscribe to poll votes whenever an expanded notification involves a
+    // poll — the single selected row, or every row when expand-all is on.
+    LaunchedEffect(expandedId, expandAll, items, referencedNotes) {
+        val openRows = when {
+            expandAll -> items
+            else -> listOfNotNull(expandedId?.let { id -> items.firstOrNull { it.id == id } })
         }
-        candidates.filter { it.kind == EventKind.POLL }.forEach { viewModel.subscribePoll(it.id) }
+        if (openRows.isEmpty()) return@LaunchedEffect
+        for (current in openRows) {
+            val ref = current.referencedEventId?.let { referencedNotes[it] }
+            val candidates = buildList {
+                current.note?.let { add(it) }
+                ref?.let { add(it) }
+                val nestedId = current.note?.parsedTags?.quotedEventId
+                    ?: ref?.parsedTags?.quotedEventId
+                nestedId?.let { referencedNotes[it] }?.let { add(it) }
+            }
+            candidates.filter { it.kind == EventKind.POLL }.forEach { viewModel.subscribePoll(it.id) }
+        }
     }
 
     LaunchedEffect(Unit) { viewModel.markRead() }
@@ -155,6 +169,28 @@ fun NotificationsScreen(
                             text = "  |  24h",
                             style = BonyType.meta.copy(color = BonyColors.TextMute),
                         )
+                        Spacer(Modifier.weight(1f))
+                        // Expand all / compact all, sitting roughly mid-bar
+                        // between the title and the right-hand actions.
+                        IconButton(
+                            onClick = { expandAll = !expandAll },
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (expandAll) {
+                                    Icons.Outlined.UnfoldLess
+                                } else {
+                                    Icons.Outlined.UnfoldMore
+                                },
+                                contentDescription = if (expandAll) {
+                                    "Compact all notifications"
+                                } else {
+                                    "Expand all notifications"
+                                },
+                                tint = if (expandAll) BonyColors.Accent else BonyColors.TextMute,
+                            )
+                        }
+                        Spacer(Modifier.weight(1f))
                     }
                 },
                 navigationIcon = {
@@ -237,7 +273,9 @@ fun NotificationsScreen(
                         modifier = Modifier.fillMaxSize(),
                     ) {
                     items(items, key = { it.id }) { item ->
-                        val isExpanded = expandedId == item.id
+                        // Expand-all wins over the single-row selection; with
+                        // the toggle off the list is compact as before.
+                        val isExpanded = expandAll || expandedId == item.id
                         NotificationRow(
                             item = item,
                             profile = profiles[item.actorPubkey],
@@ -606,7 +644,9 @@ private fun NotificationRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (item.type == NotifType.REACTION) {
                         Text(
-                            text = item.emoji ?: "♥",
+                            // Classic "+" likes draw as the heart, exactly as
+                            // the feed does; every other emoji passes through.
+                            text = reactionDisplayGlyph(item.emoji),
                             style = BonyType.body.copy(color = BonyColors.Text),
                         )
                         Spacer(Modifier.width(5.dp))

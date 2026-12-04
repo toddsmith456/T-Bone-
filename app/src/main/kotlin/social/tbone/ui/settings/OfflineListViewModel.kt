@@ -43,9 +43,6 @@ import javax.inject.Inject
 
 /** Modal dialogs the offline-list screen can show. */
 sealed interface OfflineListDialog {
-    /** Switching ON for the first time couldn't reach the relays. */
-    data class InitialSyncFailed(val cachedCopy: List<ListEntry>) : OfflineListDialog
-
     /** "SYNC ONLINE → OFFLINE" warning (it replaces the local list). */
     data class ConfirmSync(val localCount: Int) : OfflineListDialog
 
@@ -116,62 +113,19 @@ class OfflineListViewModel @Inject constructor(
         val acct = account.value ?: return
         if (_ui.value.busy) return
         viewModelScope.launch {
-            val cur = offline.snapshot(type, acct.pubkey)
-            if (!wantOn) {
-                offline.setEnabled(type, acct.pubkey, false)
-                say("Offline ${type.noun} list OFF — using your relay list again.")
-                return@launch
-            }
-            if (cur.initialSyncDone) {
-                offline.setEnabled(type, acct.pubkey, true)
-                say("Offline ${type.noun} list ON — using ${cur.size} local ${type.plural}.")
-                return@launch
-            }
-            runInitialSync(acct)
-        }
-    }
-
-    /** The one and only automatic sync: the first time the switch is turned on. */
-    private suspend fun runInitialSync(acct: Account) {
-        busy("syncing from your relays…")
-        try {
-            when (val r = offline.fetchOnline(type, acct.pubkey, acct.relays)) {
-                is OnlineFetch.Found -> {
-                    val entries = withLegacy(r.entries)
-                    offline.replaceFromSync(type, acct.pubkey, entries, enable = true)
-                    say("Synced ${entries.size} ${type.plural} from your relays. Offline list is ON.")
+            try {
+                if (wantOn) {
+                    val result = offline.enableFromLocalCopy(type, acct.pubkey, cachedCopy(acct))
+                    say("Offline ${type.noun} list ON — using ${result.size} local ${type.plural}. No relay sync required.")
+                } else {
+                    offline.setEnabled(type, acct.pubkey, false)
+                    say("Offline ${type.noun} list OFF — using your relay list again.")
                 }
-                OnlineFetch.Empty -> {
-                    val entries = withLegacy(emptyList())
-                    offline.replaceFromSync(type, acct.pubkey, entries, enable = true)
-                    say("No ${type.listName} found on your relays — starting with ${entries.size}. Offline list is ON.")
-                }
-                OnlineFetch.Unreachable -> {
-                    _ui.update { it.copy(dialog = OfflineListDialog.InitialSyncFailed(cachedCopy(acct))) }
-                }
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                Timber.w(error, "Offline mode change failed")
+                say("Could not save the offline list setting. Please try again.")
             }
-        } catch (t: Throwable) {
-            Timber.w(t, "Initial offline sync failed")
-            _ui.update { it.copy(dialog = OfflineListDialog.InitialSyncFailed(cachedCopy(acct))) }
-        } finally {
-            idle()
-        }
-    }
-
-    /** Retry from the "couldn't reach relays" dialog. */
-    fun retryInitialSync() {
-        val acct = account.value ?: return
-        dismissDialog()
-        viewModelScope.launch { runInitialSync(acct) }
-    }
-
-    /** From the failure dialog: enable using a local copy (or empty) without any relay access. */
-    fun enableWithoutSync(copy: List<ListEntry>) {
-        val acct = account.value ?: return
-        dismissDialog()
-        viewModelScope.launch {
-            offline.replaceFromSync(type, acct.pubkey, copy, enable = true, stampSynced = false)
-            say("Offline ${type.noun} list ON with ${copy.size} ${type.plural}. Use SYNC any time to pull from your relays.")
         }
     }
 
@@ -189,7 +143,7 @@ class OfflineListViewModel @Inject constructor(
         viewModelScope.launch {
             busy("syncing from your relays…")
             try {
-                when (val r = offline.fetchOnline(type, acct.pubkey, acct.relays)) {
+                when (val r = offline.fetchOnline(type, acct.pubkey, acct.effectiveRelays())) {
                     is OnlineFetch.Found -> {
                         offline.replaceFromSync(type, acct.pubkey, r.entries, enable = false)
                         say("Synced: offline list replaced with ${r.entries.size} ${type.plural} from your relays.")

@@ -16,3 +16,8 @@ class EventOpenCoordinator @Inject constructor() {
         mutableEvents.tryEmit(event)
     }
 }
+
+/** Navigation may scroll to a note but must never promote it above its timestamp. */
+internal fun mergeOpenedFeedEvent(current: List<Event>, opened: Event): List<Event> =
+    (current + opened).distinctBy { it.id }
+        .sortedWith(compareByDescending<Event> { it.createdAt }.thenBy { it.id })

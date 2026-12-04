@@ -77,6 +77,7 @@ fun ImageViewer(
     aiBypass: Boolean = false,
     authorPubkey: String? = null,
     imetaSha256: String? = null,
+    scanSurface: ScanSurface = ScanSurface.FEED_MEDIA,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -153,12 +154,12 @@ fun ImageViewer(
         val maxW = containerSize.width.toFloat().coerceAtLeast(1f)
         val maxH = containerSize.height.toFloat().coerceAtLeast(1f)
 
-        val viewerRequest = remember(url, revealedInViewer, authorPubkey, imetaSha256, contentFilter.aiFilterConfig, contentFilter.aiHasInstalledModel) {
+        val viewerRequest = remember(url, scanSurface, revealedInViewer, authorPubkey, imetaSha256, contentFilter.aiFilterConfig, contentFilter.aiHasInstalledModel) {
             ImageRequest.Builder(context)
                 .data(url)
                 .diskCacheKey(social.tbone.cache.CacheKeyPolicy.mediaDiskKey(url))
                 .memoryCacheKey(social.tbone.cache.CacheKeyPolicy.mediaMemoryKey(url, social.tbone.cache.CacheKeyPolicy.VARIANT_VIEWER))
-                .setParameter(AiCoilParams.SURFACE, ScanSurface.FEED_MEDIA.name, memoryCacheKey = null)
+                .setParameter(AiCoilParams.SURFACE, scanSurface.name, memoryCacheKey = null)
                 .apply {
                     if (revealedInViewer) setParameter(AiCoilParams.BYPASS, true, memoryCacheKey = null)
                     authorPubkey?.let { setParameter(AiCoilParams.AUTHOR_PUBKEY, it, memoryCacheKey = null) }

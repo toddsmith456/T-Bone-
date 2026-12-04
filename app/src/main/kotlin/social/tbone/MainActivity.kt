@@ -17,6 +17,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import social.tbone.account.signer.AmberSignerBridge
 import social.tbone.debug.FrameMonitor
 import social.tbone.nostr.relay.RelayAuthManager
@@ -45,7 +46,12 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
-    private companion object { const val STATE_LINK_PROCESS = "tbone.link.process" }
+    private companion object {
+        const val STATE_LINK_PROCESS = "tbone.link.process"
+
+        /** Bounded wait for preferences before launching an external link. */
+        const val SETTINGS_WAIT_TIMEOUT_MS = 3_000L
+    }
 
     @Inject lateinit var amberBridge: AmberSignerBridge
     @Inject lateinit var relayAuthManager: RelayAuthManager
@@ -81,7 +87,14 @@ class MainActivity : FragmentActivity() {
         val external = uri != null && scheme != null && scheme !in setOf("file", "content", "nostrsigner")
         if (external && ::appSettings.isInitialized && !appSettings.initialized.value) {
             lifecycleScope.launch {
-                appSettings.initialized.first { it }
+                // Wait for the preferences to load — but only briefly. If the
+                // DataStore read never completes (corrupt prefs, blocked disk),
+                // waiting forever made EVERY external link tap do nothing.
+                // Proceeding without the confirm-prompt is the safe failure:
+                // the link still opens instead of silently never opening.
+                withTimeoutOrNull(SETTINGS_WAIT_TIMEOUT_MS) {
+                    appSettings.initialized.first { it }
+                }
                 if (!isFinishing && !isDestroyed) startActivity(intent, options)
             }
             return

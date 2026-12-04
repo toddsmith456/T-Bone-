@@ -51,6 +51,19 @@ class OfflineListRepositoryTest {
         Unit
     }
 
+    @Test fun muteSyncUnionsAndKeepsLocalLabelsAndOtherAccounts() = runBlocking {
+        repo.add(ListType.MUTES, alice, ListEntry(bob, petname = "local label"))
+        repo.add(ListType.MUTES, bob, ListEntry(alice))
+        assertEquals(2, repo.mergeMutesFromSync(alice, listOf(ListEntry(bob, petname = "relay label"), ListEntry(pk(3)), ListEntry(alice))))
+        val merged = repo.snapshot(ListType.MUTES, alice)
+        assertTrue(merged.enabled)
+        assertTrue(merged.initialSyncDone)
+        assertEquals("local label", merged.entries.first { it.pubkey == bob }.petname)
+        assertTrue(merged.contains(pk(3)))
+        assertFalse(merged.contains(alice))
+        assertEquals(listOf(ListEntry(alice)), repo.snapshot(ListType.MUTES, bob).entries)
+    }
+
     private fun state(type: ListType, who: String) = runBlocking { repo.snapshot(type, who) }
 
     @Test fun startsOffAndEmpty() {
@@ -58,31 +71,44 @@ class OfflineListRepositoryTest {
         assertFalse(st.enabled); assertFalse(st.initialSyncDone); assertEquals(0, st.size); assertEquals(0L, st.lastSyncedAt)
     }
 
-    @Test fun cannotSwitchOnBeforeInitialSync() = runBlocking {
-        assertFalse(repo.setEnabled(ListType.FOLLOWS, alice, true))
-        assertFalse(state(ListType.FOLLOWS, alice).enabled)
+    @Test fun followsSwitchOnWithoutNetworkOrInitialSync() = runBlocking {
+        assertTrue(repo.setEnabled(ListType.FOLLOWS, alice, true))
+        assertTrue(state(ListType.FOLLOWS, alice).enabled)
+        assertTrue(state(ListType.FOLLOWS, alice).initialSyncDone)
+        assertEquals(0L, state(ListType.FOLLOWS, alice).lastSyncedAt)
     }
 
-    /**
-     * Mutes are the exception: switching them on must work immediately. Gating
-     * it on a sync made the offline mute switch do nothing at all on a fresh
-     * install, which is exactly how it looked to the user — a toggle that would
-     * not stay on, with muting quietly going to the relay list instead.
-     */
-    @Test fun mutesSwitchOnWithoutAnInitialSync() = runBlocking {
-        assertTrue(repo.setEnabled(ListType.MUTES, alice, true))
-        val st = state(ListType.MUTES, alice)
-        assertTrue(st.enabled)
-        assertEquals(0, st.size)
-        // And it switches back off again, keeping whatever was stored.
-        assertFalse(repo.setEnabled(ListType.MUTES, alice, false))
-        assertFalse(state(ListType.MUTES, alice).enabled)
+    @Test fun bothListTypesUseCachedCopyOnlyWhenNoLocalStateExists() = runBlocking {
+        for (type in ListType.entries) {
+            val copy = listOf(ListEntry(bob, petname = "cached label"), ListEntry(bob), ListEntry(alice))
+            val first = repo.enableFromLocalCopy(type, alice, copy)
+            assertTrue(first.enabled)
+            assertEquals(listOf(ListEntry(bob, petname = "cached label")), first.entries)
+            assertEquals(0L, first.lastSyncedAt)
+            repo.remove(type, alice, bob)
+            repo.setEnabled(type, alice, false)
+            val again = repo.enableFromLocalCopy(type, alice, copy)
+            assertTrue(again.entries.isEmpty()) // explicit empty stays empty, never rehydrate old cache
+        }
     }
 
-    /** The follow list still refuses, because an empty list would empty the feed. */
-    @Test fun followsStillRequireSyncBeforeSwitchingOn() = runBlocking {
-        assertFalse(repo.setEnabled(ListType.FOLLOWS, alice, true))
-        assertFalse(state(ListType.FOLLOWS, alice).enabled)
+    @Test fun enablingNeverOverwritesImportedOrManuallyEditedLocalData() = runBlocking {
+        repo.add(ListType.FOLLOWS, alice, ListEntry(pk(7), petname = "local"))
+        val result = repo.enableFromLocalCopy(ListType.FOLLOWS, alice, listOf(ListEntry(bob)))
+        assertEquals(listOf(ListEntry(pk(7), petname = "local")), result.entries)
+        repo.replaceImport(ListType.MUTES, alice, emptyList())
+        assertTrue(repo.enableFromLocalCopy(ListType.MUTES, alice, listOf(ListEntry(bob))).entries.isEmpty())
+        assertTrue(repo.snapshot(ListType.FOLLOWS, bob).entries.isEmpty())
+        assertFalse(repo.snapshot(ListType.FOLLOWS, bob).enabled)
+    }
+
+    @Test fun followsSyncAddsWithoutDiscardingLocalOnlyEntriesOrLabels() = runBlocking {
+        repo.enableFromLocalCopy(ListType.FOLLOWS, alice, listOf(ListEntry(bob, petname = "keep")))
+        assertEquals(2, repo.mergeFollowsFromSync(alice, listOf(ListEntry(bob, petname = "remote"), ListEntry(pk(8)))))
+        val result = repo.snapshot(ListType.FOLLOWS, alice)
+        assertTrue(result.enabled)
+        assertEquals("keep", result.entries.first().petname)
+        assertTrue(result.contains(pk(8)))
     }
 
     @Test fun initialSyncEnablesAndSwitchRemembersState() = runBlocking {

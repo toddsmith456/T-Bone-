@@ -2,6 +2,8 @@ package social.tbone.account.signer
 
 import android.app.Activity
 import android.content.Intent
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,15 +25,17 @@ class AmberSignerBridge @Inject constructor(
     private val signingIndicator: SigningIndicator,
 ) {
 
+    private val requestMutex = Mutex()
+
     private val _pendingRequest = MutableStateFlow<AmberRequest?>(null)
     val pendingRequest: StateFlow<AmberRequest?> = _pendingRequest.asStateFlow()
 
     /** Called by [AmberSigner] to post a request and await the result. */
-    suspend fun request(intent: Intent): Result<String> {
+    suspend fun request(intent: Intent): Result<String> = requestMutex.withLock {
         val req = AmberRequest(intent)
         signingIndicator.start()
         _pendingRequest.value = req
-        return try {
+        try {
             req.await()
         } finally {
             _pendingRequest.value = null
@@ -48,7 +52,7 @@ class AmberSignerBridge @Inject constructor(
         }
         if (resultCode == Activity.RESULT_OK && data != null) {
             val result = data.getStringExtra("result") ?: data.getStringExtra("event")
-            Timber.d("onResult OK: result=${result?.take(200)}")
+            Timber.d("onResult OK: result present=${result != null}")
             if (result != null) {
                 req.complete(Result.success(result))
             } else {

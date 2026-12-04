@@ -134,18 +134,28 @@ class FollowListsViewModel @Inject constructor(
         _messages.tryEmit(FollowListsMessage.Text(text, undo))
     }
 
+    private var onlineJob: kotlinx.coroutines.Job? = null
+
     // ── Init: load online following for active account ──────────────────────
     init {
         viewModelScope.launch {
+            var lastNetworkContext: Pair<String, List<String>>? = null
             accountRepository.activeAccount.collect { acct ->
                 if (acct == null) {
+                    lastNetworkContext = null
+                    onlineJob?.cancel()
+                    _onlineLoading.value = false
                     _onlineFollowing.value = emptyList()
                 } else {
                     // Seed from cached account data immediately
                     val cached = acct.followEntries.map { ListEntry(it.pubkey, it.relay, it.petname) }
                         .ifEmpty { acct.follows.map { ListEntry(it) } }
                     _onlineFollowing.value = cached
-                    refreshOnlineFollowing(acct.pubkey, acct.relays)
+                    val networkContext = acct.pubkey to acct.effectiveRelays()
+                    if (networkContext != lastNetworkContext) {
+                        lastNetworkContext = networkContext
+                        refreshOnlineFollowing(acct.pubkey, acct.effectiveRelays())
+                    }
                 }
             }
         }
@@ -166,12 +176,15 @@ class FollowListsViewModel @Inject constructor(
 
     fun refreshOnlineFollowing(pubkey: String? = account.value?.pubkey, relays: List<String> = account.value?.relays.orEmpty()) {
         val pk = pubkey ?: return
-        viewModelScope.launch {
+        onlineJob?.cancel()
+        onlineJob = viewModelScope.launch {
+            if (offline.snapshot(ListType.FOLLOWS, pk).enabled) return@launch
             _onlineLoading.value = true
             _onlineError.value = null
             try {
                 when (val r = offline.fetchOnline(ListType.FOLLOWS, pk, relays)) {
                     is OnlineFetch.Found -> {
+                        if (accountRepository.activeAccount.first()?.pubkey != pk || offline.snapshot(ListType.FOLLOWS, pk).enabled) return@launch
                         _onlineFollowing.value = r.entries
                         // Also keep account cached in sync (optional)
                         // Update account's follow list cache locally for quick profile checks
@@ -191,6 +204,7 @@ class FollowListsViewModel @Inject constructor(
                     }
                 }
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 _onlineError.value = e.message ?: "Failed to load"
             } finally {
                 _onlineLoading.value = false
@@ -374,7 +388,10 @@ class FollowListsViewModel @Inject constructor(
     fun setOfflineMutesEnabled(enabled: Boolean) {
         val acct = account.value ?: return
         viewModelScope.launch {
-            val now = offline.setEnabled(ListType.MUTES, acct.pubkey, enabled)
+            val now = if (enabled) {
+                val cached = (muteRepository.cachedRelayMuted(acct.pubkey) + muteRepository.legacyBlocked()).map { ListEntry(it) }
+                offline.enableFromLocalCopy(ListType.MUTES, acct.pubkey, cached).enabled
+            } else offline.setEnabled(ListType.MUTES, acct.pubkey, false)
             // Report what actually happened rather than what was asked for, so a
             // switch that fails to move can never look like it succeeded.
             say(
@@ -427,29 +444,14 @@ class FollowListsViewModel @Inject constructor(
         viewModelScope.launch {
             when (val r = offline.fetchOnline(ListType.MUTES, acct.pubkey, acct.relays)) {
                 is OnlineFetch.Found -> {
-                    val local = offline.snapshot(ListType.MUTES, acct.pubkey).entries
-                    // Local entries win: they carry the petname/relay hint the user
-                    // may have set here, which the relay copy would overwrite.
-                    val merged = local + r.entries.filterNot { relay ->
-                        local.any { it.pubkey == relay.pubkey }
-                    }
-                    val existing = local.map { it.pubkey }.toSet()
-                    val added = merged.map { it.pubkey }.toSet().size - existing.size
-                    val stored = offline.replaceFromSync(
-                        ListType.MUTES,
-                        acct.pubkey,
-                        merged,
-                        enable = true,
-                    )
-                    say(
-                        "Synced $stored mutes from your relays" +
-                            if (added > 0) " — $added new, your local mutes were kept" else " — your local mutes were kept",
-                    )
+                    if (account.value?.pubkey != acct.pubkey) return@launch
+                    val stored = offline.mergeMutesFromSync(acct.pubkey, r.entries)
+                    say("Synced relay mutes — $stored total; your local mutes were kept")
                 }
                 OnlineFetch.Empty ->
                     say("No relay mute list found — offline list left unchanged")
                 OnlineFetch.Unreachable ->
-                    say("Couldn't reach relays — nothing changed")
+                    say("Could not read the relay list or unlock private mutes — nothing changed")
             }
         }
     }
@@ -458,34 +460,43 @@ class FollowListsViewModel @Inject constructor(
     fun onSwitchOfflineWant(on: Boolean) {
         val acct = account.value ?: return
         viewModelScope.launch {
-            val cur = offline.snapshot(ListType.FOLLOWS, acct.pubkey)
-            if (!on) {
-                offline.setEnabled(ListType.FOLLOWS, acct.pubkey, false)
-                say("Offline follow list OFF — using relay list")
-                refreshOnlineFollowing(acct.pubkey, acct.relays)
-                return@launch
+            try {
+                if (on) {
+                    onlineJob?.cancel()
+                    _onlineLoading.value = false
+                    _onlineError.value = null
+                    val cached = acct.followEntries.map { ListEntry(it.pubkey, it.relay, it.petname) }
+                        .ifEmpty { acct.follows.map { ListEntry(it) } }
+                    val result = offline.enableFromLocalCopy(ListType.FOLLOWS, acct.pubkey, cached)
+                    say("Offline follow list ON — using ${result.size} local follows. No relay sync required.")
+                } else {
+                    offline.setEnabled(ListType.FOLLOWS, acct.pubkey, false)
+                    say("Offline follow list OFF — using relay list")
+                    refreshOnlineFollowing(acct.pubkey, acct.effectiveRelays())
+                }
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                say("Could not save offline follow mode. Please try again.")
             }
-            if (cur.initialSyncDone) {
-                offline.setEnabled(ListType.FOLLOWS, acct.pubkey, true)
-                say("Offline follow list ON — using ${cur.size} local follows")
-                return@launch
-            }
-            // Initial sync
+        }
+    }
+
+    fun syncOfflineFollows() {
+        val acct = account.value ?: return
+        viewModelScope.launch {
             _onlineLoading.value = true
             try {
-                when (val r = offline.fetchOnline(ListType.FOLLOWS, acct.pubkey, acct.relays)) {
+                when (val result = offline.fetchOnline(ListType.FOLLOWS, acct.pubkey, acct.effectiveRelays())) {
                     is OnlineFetch.Found -> {
-                        offline.replaceFromSync(ListType.FOLLOWS, acct.pubkey, r.entries, enable = true)
-                        say("Synced ${r.entries.size} follows from relays. Offline list ON.")
+                        if (accountRepository.activeAccount.first()?.pubkey != acct.pubkey) return@launch
+                        val count = offline.mergeFollowsFromSync(acct.pubkey, result.entries)
+                        say("Synced relay follows — $count total; local follows were kept")
                     }
-                    OnlineFetch.Empty -> {
-                        offline.replaceFromSync(ListType.FOLLOWS, acct.pubkey, emptyList(), enable = true)
-                        say("No follow list on relays — starting empty. Offline list ON.")
-                    }
-                    OnlineFetch.Unreachable -> {
-                        say("Couldn't reach relays — offline list not enabled")
-                    }
+                    else -> say("Could not obtain a complete relay list — local follows were kept")
                 }
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                say("Sync failed — local follows were kept")
             } finally { _onlineLoading.value = false }
         }
     }

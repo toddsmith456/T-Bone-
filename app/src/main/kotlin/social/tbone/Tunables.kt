@@ -19,21 +19,10 @@ object Tunables {
 
     // ── Relay selection ───────────────────────────────────────────────────────
 
-    /** Maximum number of outbox relays selected by the greedy cover algorithm. */
-    const val MAX_OUTBOX_RELAYS = 7
-
     /**
-     * Hard ceiling on total connected relays (user-published list + outbox selection).
-     * Without a cap, NIP-65 lists with a dozen+ entries combined with the outbox
-     * picks can result in 19+ live connections — wasteful, duplicates events, and
-     * keeps trying dead relays. Cap is applied after de-duplication so we keep
-     * the highest-priority relays (user's list first, then outbox).
-     */
-    const val MAX_TOTAL_RELAYS = 8
-
-    /**
-     * Relays seeded into the very first account on a fresh install. Existing
-     * accounts with an empty relay list continue to use [DEFAULT_RELAYS].
+     * Starter snapshot for each newly added account without supplied relay
+     * preferences. Existing accounts are never reseeded; legacy empty accounts
+     * retain [DEFAULT_RELAYS], and intentionally empty lists remain empty.
      */
     val NEW_INSTALL_RELAYS = listOf(
         "wss://hotrightnow.nostr1.com",
@@ -41,12 +30,18 @@ object Tunables {
         "wss://nostr.computingcache.com",
         "wss://nostr-02.yakihonne.com",
         "wss://relay.ditto.pub",
-        "wss://relay.damus.io",
-        "wss://relay.primal.net",
         "wss://nostr.bitcoiner.social",
         "wss://purplepag.es",
         "wss://relay.nostr.net",
-        "wss://nostr-pub.wellorder.net",
+        "wss://primus.nostr1.com",
+        "wss://nos.lol",
+        "wss://relay.coinos.io",
+        "wss://offchain.pub",
+        "wss://purplerelay.com",
+        "wss://relay.snort.social",
+        "wss://relay.satlantis.io",
+        "wss://relay.nostr.wirednet.jp",
+        "wss://nostr.mom",
     )
 
     /** Legacy fallback relays used when an existing account has no relay list. */

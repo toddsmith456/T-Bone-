@@ -193,7 +193,7 @@ fun OfflineListScreen(
                                 enabled ->
                                     "Your relay mute list is not read and never changed. MUTE / UNMUTE on profiles edit this local list only."
                                 !st.initialSyncDone ->
-                                    "The first time you turn this on, your ${type.plural} are copied once from your relays. After that it never syncs by itself."
+                                    "Turns on immediately using your saved local list, or a cached copy if none exists. No network is required; relay sync is always manual."
                                 else ->
                                     "Turn on to use your local list again. It was kept exactly as you left it."
                             },
@@ -380,19 +380,6 @@ fun OfflineListScreen(
     // ── Dialogs ───────────────────────────────────────────────────────────────
     when (val d = ui.dialog) {
         null -> Unit
-
-        is OfflineListDialog.InitialSyncFailed -> ListDialog(
-            title = "Couldn't reach your relays",
-            body = "The first sync needs to read your ${type.listName} from a relay once, and no relay answered.\n\n" +
-                "You can retry, or switch the offline list on right now with " +
-                if (d.cachedCopy.isNotEmpty()) "the last copy this device had (${d.cachedCopy.size} ${type.plural})."
-                else "an empty list you build yourself (add by npub or import a file).",
-            confirmLabel = "RETRY",
-            onConfirm = viewModel::retryInitialSync,
-            secondLabel = if (d.cachedCopy.isNotEmpty()) "USE LAST COPY (${d.cachedCopy.size})" else "START EMPTY",
-            onSecond = { viewModel.enableWithoutSync(d.cachedCopy) },
-            onDismiss = viewModel::dismissDialog,
-        )
 
         is OfflineListDialog.ConfirmSync -> ListDialog(
             title = "⚠ Replace your offline list?",

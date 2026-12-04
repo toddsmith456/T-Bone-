@@ -123,6 +123,15 @@
             </intent-filter>
         </activity-alias>
 
+        <activity-alias android:name=".LauncherSnowy" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icon_snowy_tbone" android:roundIcon="@mipmap/icon_snowy_tbone"
+            android:label="@string/app_name" android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <activity-alias android:name=".LauncherAlternative" android:enabled="false" android:exported="true"
             android:icon="@mipmap/icon_alternative_steak" android:roundIcon="@mipmap/icon_alternative_steak"
             android:label="@string/app_name" android:targetActivity=".MainActivity">

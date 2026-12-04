@@ -30,6 +30,10 @@ import kotlinx.coroutines.flow.first
 @Retention(AnnotationRetention.BINARY)
 annotation class GlobalFeedPool
 
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class SteakEvidencePool
+
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
@@ -77,21 +81,30 @@ object NetworkModule {
         startupMetrics: social.tbone.logging.StartupMetrics,
     ): RelayPool = createPool(scope, appSettings, context, startupMetrics)
 
+    @Provides
+    @Singleton
+    @SteakEvidencePool
+    fun provideSteakEvidencePool(scope: CoroutineScope, appSettings: AppSettings,
+        @ApplicationContext context: Context): RelayPool = createPool(scope, appSettings, context, readOnly = true)
+
     private fun createPool(
         scope: CoroutineScope,
         appSettings: AppSettings,
         context: Context,
         metrics: social.tbone.logging.StartupMetrics? = null,
+        readOnly: Boolean = false,
     ): RelayPool {
         val pool = RelayPool(
             scope = scope,
             metrics = metrics,
+            readOnly = readOnly,
             connectionFactory = { url ->
                 val tor = startupRequiresTor(appSettings.initialized.value, appSettings.torEnabled.value)
-                RelayConnection(url, RelayConnection.buildClient(
+                val client = RelayConnection.buildClient(
                     useTor = tor,
                     bypassProxy = RelayConnection.isLocalRelayUrl(url),
-                )).guardedBy(TorCallPolicy.guard, tor)
+                )
+                RelayConnection(url, if (readOnly && !RelayConnection.isLocalRelayUrl(url) && !tor) client.newBuilder().dns(social.tbone.nostr.relay.PublicRelayDns(client.dns)).build() else client).guardedBy(TorCallPolicy.guard, tor)
             },
         )
         // Android 8 (API 26) Fix: startup Tor-guard race.
@@ -129,7 +142,7 @@ object NetworkModule {
                     )
                     pool.updateConnectionFactory { url ->
                         val client = if (RelayConnection.isLocalRelayUrl(url)) localClient else remoteClient
-                        RelayConnection(url, client).guardedBy(TorCallPolicy.guard, useTor)
+                        RelayConnection(url, if (readOnly && !RelayConnection.isLocalRelayUrl(url) && !useTor) client.newBuilder().dns(social.tbone.nostr.relay.PublicRelayDns(client.dns)).build() else client).guardedBy(TorCallPolicy.guard, useTor)
                     }
                 }
         }

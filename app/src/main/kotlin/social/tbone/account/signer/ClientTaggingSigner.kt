@@ -17,6 +17,10 @@ class ClientTaggingSigner(
     override suspend fun signEvent(event: UnsignedEvent): Result<Event> =
         inner.signEvent(ClientEventTag.decorate(event, enabled()))
 
+    override suspend fun nip04Encrypt(plaintext: String, recipientPubkey: String): Result<String> = inner.nip04Encrypt(plaintext, recipientPubkey)
+
+    override suspend fun nip04Decrypt(ciphertext: String, senderPubkey: String): Result<String> = inner.nip04Decrypt(ciphertext, senderPubkey)
+
     override suspend fun nip44Encrypt(plaintext: String, recipientPubkey: String): Result<String> =
         inner.nip44Encrypt(plaintext, recipientPubkey)
 
