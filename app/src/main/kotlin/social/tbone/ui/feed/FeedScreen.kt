@@ -279,7 +279,14 @@ fun FeedScreen(
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                if (dev.meadowmark.theme.Meadowmark.active) {
+                    dev.meadowmark.components.FlowerIcon(
+                        imageVector = dev.meadowmark.icons.JewelGarden.beeBalm,
+                        contentDescription = null,
+                        active = true,
+                        size = 15.dp,
+                    )
+                } else Icon(
                     imageVector = FeedTabIcons.tbone,
                     contentDescription = null,
                     tint = BonyColors.Accent,
@@ -700,7 +707,10 @@ private fun FeedTopBar(
             // The wordmark remains the classic shortcut to Settings.
             Text(
                 text = "t-bone",
-                style = BonyType.wordmark.copy(color = BonyColors.Text),
+                style = if (dev.meadowmark.theme.Meadowmark.active) {
+                    // Meadowmark keeps the wordmark in its technical face.
+                    BonyType.wordmark.copy(color = BonyColors.Text, fontFamily = social.tbone.ui.theme.JetBrainsMono)
+                } else BonyType.wordmark.copy(color = BonyColors.Text),
                 modifier = Modifier
                     .weight(1f)
                     .clickable(onClick = onSettingsClick),
@@ -713,7 +723,16 @@ private fun FeedTopBar(
                     .clickable(onClick = onBrightnessClick),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                if (dev.meadowmark.theme.Meadowmark.active) {
+                    dev.meadowmark.components.FlowerIcon(
+                        imageVector = if (dev.meadowmark.theme.Meadowmark.environment.night) {
+                            dev.meadowmark.icons.JewelGarden.moon
+                        } else dev.meadowmark.icons.JewelGarden.sun,
+                        contentDescription = "Brightness",
+                        active = true,
+                        size = 24.dp,
+                    )
+                } else Text(
                     text = "◐",
                     style = BonyType.title.copy(color = BonyColors.TextMute),
                 )
@@ -745,7 +764,14 @@ private fun FeedTopBar(
                 .clickable { onSearchClick() },
             contentAlignment = Alignment.Center,
         ) {
-            Text(
+            if (dev.meadowmark.theme.Meadowmark.active) {
+                dev.meadowmark.components.FlowerIcon(
+                    imageVector = dev.meadowmark.icons.JewelGarden.lens,
+                    contentDescription = "Search",
+                    active = true,
+                    size = 23.dp,
+                )
+            } else Text(
                 text = "⌕",
                 style = BonyType.title.copy(color = BonyColors.TextMute),
             )
@@ -1019,7 +1045,14 @@ private fun FeedTabItem(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(
+            if (dev.meadowmark.theme.Meadowmark.active) {
+                dev.meadowmark.components.FlowerIcon(
+                    imageVector = social.tbone.ui.meadowmark.meadowmarkFlower(slot.source),
+                    contentDescription = if (compact) slot.source.label else null,
+                    active = active,
+                    size = 21.dp,
+                )
+            } else Icon(
                 imageVector = FeedTabIcons.forSource(slot.source),
                 // The label is the accessible name; announcing both reads it twice.
                 contentDescription = if (compact) slot.source.label else null,
@@ -1100,7 +1133,14 @@ private fun ClockHourStrip(
                 .padding(horizontal = 14.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            if (dev.meadowmark.theme.Meadowmark.active) {
+                dev.meadowmark.components.FlowerIcon(
+                    imageVector = dev.meadowmark.icons.JewelGarden.morningGlory,
+                    contentDescription = null,
+                    active = true,
+                    size = 15.dp,
+                )
+            } else Icon(
                 imageVector = FeedTabIcons.clock,
                 contentDescription = null,
                 tint = BonyColors.Accent,

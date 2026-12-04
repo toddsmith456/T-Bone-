@@ -1,0 +1,196 @@
+package social.tbone.ui.meadowmark
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.meadowmark.components.DewBead
+import dev.meadowmark.components.FlowerIcon
+import dev.meadowmark.icons.JewelGarden
+import dev.meadowmark.theme.Meadowmark
+import dev.meadowmark.theme.MeadowmarkMotion
+import social.tbone.home.FeedSource
+import social.tbone.ui.components.BottomTab
+
+/** The flower that stands for each bottom-bar tab. */
+fun meadowmarkFlower(tab: BottomTab): ImageVector = when (tab) {
+    BottomTab.HOME -> JewelGarden.daisy
+    BottomTab.COMPOSE -> JewelGarden.buttercup
+    BottomTab.NOTIF -> JewelGarden.bellflower
+    BottomTab.TOOLS -> JewelGarden.sunflower
+    BottomTab.CONF -> JewelGarden.hop
+}
+
+/** The flower for any feed source — one per source kind, like the stroke glyphs it replaces. */
+fun meadowmarkFlower(source: FeedSource): ImageVector = when (source) {
+    is FeedSource.Follows -> JewelGarden.forgetMeNot
+    is FeedSource.Clock -> JewelGarden.morningGlory
+    is FeedSource.Suggested -> JewelGarden.beeBalm
+    is FeedSource.Global -> JewelGarden.dandelion
+    is FeedSource.People -> JewelGarden.lilyOfTheValley
+    is FeedSource.Relay -> JewelGarden.lavender
+    is FeedSource.Hashtag -> JewelGarden.clover
+    is FeedSource.Polls -> JewelGarden.pansy
+    is FeedSource.Unsupported -> JewelGarden.fiddlehead
+}
+
+/**
+ * Meadowmark's bottom bar: a floating, softly shadowed shelf carrying the five
+ * Jewel Garden flowers. Labels and behaviour are identical to the default bar.
+ *
+ * The active tab sits on a quiet accent-tinted pill; switching tabs moves the
+ * colour and the bloom with springs, so the bar never flickers.
+ */
+@Composable
+fun MeadowmarkBottomBar(
+    selected: BottomTab?,
+    onSelect: (BottomTab) -> Unit,
+    hasNotifications: Boolean,
+    hasUpdate: Boolean,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = Meadowmark.colors
+    val shape = RoundedCornerShape(26.dp)
+    Row(
+        modifier = modifier
+            .navigationBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .fillMaxWidth()
+            .shadow(
+                elevation = 10.dp,
+                shape = shape,
+                ambientColor = colors.ink.copy(alpha = 0.18f),
+                spotColor = colors.ink.copy(alpha = 0.22f),
+            )
+            .clip(shape)
+            .background(colors.surface.copy(alpha = 0.97f), shape)
+            .border(1.dp, colors.rule.copy(alpha = 0.7f), shape)
+            .padding(horizontal = 6.dp, vertical = if (compact) 4.dp else 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        BottomTab.entries.forEach { tab ->
+            val active = tab == selected
+            val badge = (hasNotifications && tab == BottomTab.NOTIF) || (hasUpdate && tab == BottomTab.TOOLS)
+            MeadowmarkBarItem(
+                tab = tab,
+                active = active,
+                badge = badge,
+                compact = compact,
+                onClick = { onSelect(tab) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MeadowmarkBarItem(
+    tab: BottomTab,
+    active: Boolean,
+    badge: Boolean,
+    compact: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = Meadowmark.colors
+    val reduce = Meadowmark.environment.reduceMotion
+    val pill by animateFloatAsState(
+        targetValue = if (active) 1f else 0f,
+        animationSpec = if (reduce) MeadowmarkMotion.instant() else MeadowmarkMotion.gentle(),
+        label = "barPill",
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (active) colors.accent else colors.textMute,
+        animationSpec = if (reduce) MeadowmarkMotion.instant() else MeadowmarkMotion.gentle(),
+        label = "barLabel",
+    )
+    val itemShape = RoundedCornerShape(20.dp)
+    val interaction = remember { MutableInteractionSource() }
+    Column(
+        modifier = modifier
+            .clip(itemShape)
+            .selectable(
+                selected = active,
+                interactionSource = interaction,
+                indication = ripple(color = colors.accent),
+                role = Role.Tab,
+                onClick = onClick,
+            )
+            .padding(vertical = if (compact) 4.dp else 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 1.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            // Active pill behind the flower.
+            Box(
+                modifier = Modifier
+                    .width(52.dp)
+                    .height(32.dp)
+                    .graphicsLayer {
+                        alpha = pill
+                        scaleX = 0.72f + 0.28f * pill
+                    }
+                    .background(colors.accentContainer, RoundedCornerShape(16.dp)),
+            )
+            FlowerIcon(
+                imageVector = meadowmarkFlower(tab),
+                contentDescription = if (compact) tab.label else null,
+                active = active,
+                size = 26.dp,
+            )
+            if (badge) {
+                DewBead(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = (-8).dp, y = 2.dp),
+                    size = 9.dp,
+                )
+            }
+        }
+        if (!compact) {
+            Text(
+                text = tab.label,
+                style = TextStyle(
+                    fontFamily = MeadowmarkContentFont,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    letterSpacing = 0.6.sp,
+                    color = labelColor,
+                ),
+            )
+        }
+    }
+}

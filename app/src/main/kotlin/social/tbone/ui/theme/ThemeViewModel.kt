@@ -23,8 +23,8 @@ import javax.inject.Inject
  * Reads the persisted theme + accent and applies them around the app content.
  * Lives at the activity root so a change anywhere re-themes everything.
  *
- * Now supports two engines: the original Bony theme and the Youniversal
- * design system. When Youniversal is selected the whole composition is wrapped
+ * Supports three engines: the original Bony theme, the Youniversal design
+ * system, and Meadowmark (see social.tbone.ui.meadowmark). When Youniversal is selected the whole composition is wrapped
  * in [YouniversalTheme]; otherwise the classic [BonyTheme] is used. Legacy
  * screens that still read `BonyColors.*` remain correct in Youniversal mode
  * because we mirror the Material scheme into `BonyColors` via `applyYouniversal`.
@@ -42,7 +42,11 @@ fun ThemeHost(content: @Composable () -> Unit) {
 
     androidx.compose.runtime.SideEffect {
         BonyType.setYouniversalFontFamily(
-            if (uiTheme == UiTheme.YOUNIVERSAL) youniversalFontFamily else null,
+            when (uiTheme) {
+                UiTheme.YOUNIVERSAL -> youniversalFontFamily
+                UiTheme.MEADOWMARK -> social.tbone.ui.meadowmark.MeadowmarkContentFont
+                UiTheme.BONY -> null
+            },
         )
     }
 
@@ -73,6 +77,12 @@ fun ThemeHost(content: @Composable () -> Unit) {
             }
             content()
         }
+    } else if (uiTheme == UiTheme.MEADOWMARK) {
+        // Third, fully separate engine. Mirrors its palette into BonyColors the
+        // same way Youniversal does, from inside its own adapter.
+        social.tbone.ui.meadowmark.MeadowmarkHost(state = viewModel.meadowmarkState) {
+            content()
+        }
     } else {
         BonyTheme(mode = mode, accent = parseHexColor(accentHex)) {
             content()
@@ -89,6 +99,7 @@ fun AppThemeHost(content: @Composable () -> Unit) = ThemeHost(content)
 class ThemeViewModel @Inject constructor(
     private val appSettings: AppSettings,
     val youniversalState: YouniversalThemeState,
+    val meadowmarkState: dev.meadowmark.theme.MeadowmarkThemeState,
 ) : ViewModel() {
 
     val themeMode: StateFlow<ThemeMode> = appSettings.themeMode

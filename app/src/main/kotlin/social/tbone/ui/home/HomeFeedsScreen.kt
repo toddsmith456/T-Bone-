@@ -195,7 +195,14 @@ private fun FeedSlotRow(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
+        if (dev.meadowmark.theme.Meadowmark.active) {
+            dev.meadowmark.components.FlowerIcon(
+                imageVector = social.tbone.ui.meadowmark.meadowmarkFlower(slot.source),
+                contentDescription = null,
+                active = slot.visible,
+                size = 22.dp,
+            )
+        } else Icon(
             imageVector = FeedTabIcons.forSource(slot.source) as ImageVector,
             contentDescription = null,
             tint = if (slot.visible) BonyColors.Accent else BonyColors.TextMute,

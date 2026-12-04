@@ -281,7 +281,7 @@ fun SettingsScreen(
             SettingsThemeEngineSection(viewModel, uiTheme, compact = declutterMode, expanded = sectionExpanded("theme_engine"), onToggle = { toggleSection("theme_engine") })
         }
         SettingsSectionAnchor("set_appearance") {
-            SettingsAppearanceSection(viewModel, uiTheme, themeMode, accentColor, youniversalState, onChooseAccent = { showAccentSheet = true }, compact = declutterMode, expanded = sectionExpanded("appearance"), onToggle = { toggleSection("appearance") })
+            SettingsAppearanceSection(viewModel, uiTheme, themeMode, accentColor, youniversalState, themeViewModel.meadowmarkState, onChooseAccent = { showAccentSheet = true }, compact = declutterMode, expanded = sectionExpanded("appearance"), onToggle = { toggleSection("appearance") })
         }
         SettingsSectionAnchor("set_privacy") {
             SettingsPrivacySection(viewModel, context, torEnabled, pinEnabled, screenshotBlockEnabled, duressPinEnabled, onPinSetup, onDuressPinSetup, scrambleAppPinKeypad, compact = declutterMode, expanded = sectionExpanded("privacy"), onToggle = { toggleSection("privacy") })
@@ -1113,7 +1113,11 @@ SettingsAnchor("ui_theme") {
         Text("UI theme", style = BonyType.body.copy(color = BonyColors.Text))
         Spacer(Modifier.height(2.dp))
         Text(
-            text = if (uiTheme == UiTheme.BONY) "T-Bone classic · JetBrains Mono" else "Youniversal · Light/Dark/Cream/Auto + Material You",
+            text = when (uiTheme) {
+                UiTheme.BONY -> "T-Bone classic · JetBrains Mono"
+                UiTheme.YOUNIVERSAL -> "Youniversal · Light/Dark/Cream/Auto + Material You"
+                UiTheme.MEADOWMARK -> "Meadowmark · Sky & meadow, Day/Night"
+            },
             style = BonyType.meta.copy(color = BonyColors.TextMute),
         )
         Spacer(Modifier.height(10.dp))
@@ -1158,7 +1162,7 @@ SettingsAnchor("ui_theme") {
 }
 
 @Composable
-private fun SettingsAppearanceSection(viewModel: SettingsViewModel, uiTheme: UiTheme, themeMode: ThemeMode, accentColor: String?, youniversalState: YouniversalThemeState, onChooseAccent: () -> Unit, compact: Boolean, expanded: Boolean, onToggle: () -> Unit) {
+private fun SettingsAppearanceSection(viewModel: SettingsViewModel, uiTheme: UiTheme, themeMode: ThemeMode, accentColor: String?, youniversalState: YouniversalThemeState, meadowmarkState: dev.meadowmark.theme.MeadowmarkThemeState, onChooseAccent: () -> Unit, compact: Boolean, expanded: Boolean, onToggle: () -> Unit) {
     // ── Appearance section ────────────────────────────────────────────────
     SettingsCategoryHeader("APPEARANCE", compact, expanded, onToggle)
     if (compact && !expanded) return
@@ -1234,6 +1238,8 @@ private fun SettingsAppearanceSection(viewModel: SettingsViewModel, uiTheme: UiT
         }
         }
     }
+    } else if (uiTheme == UiTheme.MEADOWMARK) {
+        social.tbone.ui.meadowmark.MeadowmarkAppearanceControls(meadowmarkState)
     } else {
         // Youniversal controls — live, persisted via YouniversalThemeState (SharedPreferences)
         Column(
@@ -2233,6 +2239,11 @@ internal fun BonyToggle(
     if (YouniversalTheme.enabled) {
         // Kit swap: a real switch under Youniversal; classic keeps the ◉/○ chip.
         YouniversalSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        return
+    }
+    if (dev.meadowmark.theme.Meadowmark.active) {
+        // Meadowmark: Material switch in Meadowmark colours (Birch & Ivy controls arrive with the Settings phase).
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
         return
     }
     val label = if (checked) "◉ ON" else "○ OFF"
