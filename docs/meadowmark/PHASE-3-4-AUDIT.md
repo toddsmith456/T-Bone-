@@ -1,6 +1,6 @@
 # Meadowmark Phase 3/4 blueprint audit
 
-Scope checked against `BLUEPRINT.md` v2 §§2–6 and phase table §8, then compared to current source. This is a source audit, not a reading of the changelog. CI run 47375721129 passed the combined patch and uploaded a signed APK artifact; visual review of generated screenshots remains pending.
+Scope checked against `BLUEPRINT.md` v2 §§2–6 and phase table §8, then compared to current source. This is a source audit, not a reading of the changelog. CI run 47393164415 passed the visual corrections and uploaded a signed APK artifact; owner visual review remains pending.
 
 ## Phase 3 — The Settling
 
