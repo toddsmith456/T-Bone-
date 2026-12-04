@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -139,6 +140,7 @@ public class NoteSurfacePainter {
     private val cloudPath = Path()
     private val stonePath = Path()
     private val morphPath = Path()
+    private val texture = NoteTexture()
     private val morph = FloatArray(NoteContour.MAX_POINTS * 2)
     private var builtW = -1f
     private var builtH = -1f
@@ -159,6 +161,7 @@ public class NoteSurfacePainter {
         contour.build(w, h, density, seed)
         cloudPath.catmullRom(contour.cloud, contour.count)
         stonePath.catmullRom(contour.stone, contour.count)
+        texture.build(w, h, density, seed)
         brushFor = null
     }
 
@@ -199,6 +202,12 @@ public class NoteSurfacePainter {
 
         if (phase != PHASE_STONE) {
             drawPath(path, cloudBrush)
+            // Baked cloud-volume shading is clipped to the current contour; the
+            // tiny marks are generated once per note, never in the frame loop.
+            clipPath(path) {
+                drawPath(texture.cloudLight, color = m.cloudTop.copy(alpha = 0.16f))
+                drawPath(texture.cloudShade, color = m.cloudBottom.copy(alpha = 0.12f))
+            }
             if (m.night < 0.5f) drawPath(path, edgeBrush, alpha = 0.55f * (1f - m.night * 2f), style = m.edgeStroke)
         }
         if (phase == PHASE_STONE) {
@@ -227,6 +236,15 @@ public class NoteSurfacePainter {
 
     private fun DrawScope.drawStone(path: Path, m: NoteMaterial) {
         drawPath(path, stoneBrush)
+        // Mineral grain, lichen and restrained moss are clipped to the stone
+        // itself. Marks occupy only the 17 dp perimeter, preserving a quiet,
+        // high-contrast content core on both day and night palettes.
+        clipPath(path) {
+            drawPath(texture.stoneGrain, color = m.stoneDeep.copy(alpha = 0.13f))
+            drawPath(texture.stoneLight, color = m.rim.copy(alpha = 0.18f))
+            drawPath(texture.lichen, color = m.lichen.copy(alpha = 0.28f))
+            drawPath(texture.moss, color = m.moss.copy(alpha = if (m.night > 0.5f) 0.27f else 0.24f))
+        }
         // A soft sheen toward the light (top-left), kept well inside the outline.
         val w = size.width
         val h = size.height
@@ -368,6 +386,8 @@ private class NoteSurfaceNode(
     private var coordinates: LayoutCoordinates? = null
     private var rootY = Float.NaN
     private var height = 0f
+    private var lastPhase = -1
+    private var settleStartNanos = 0L
 
     override fun onPlaced(coordinates: LayoutCoordinates) {
         this.coordinates = coordinates
@@ -409,8 +429,37 @@ private class NoteSurfaceNode(
         if (c != null && c.isAttached) rootY = c.positionInRoot().y
         painter.ensure(size.width, size.height, density, seed)
         val local = if (hzRoot.isNaN() || rootY.isNaN()) Float.NaN else hzRoot - rootY
-        with(painter) { drawSurface(material, local) }
+        val phase = painter.phase(size.height, local, material.seamHalf)
+        if (phase == NoteSurfacePainter.PHASE_STONE && lastPhase >= 0 && lastPhase != phase) {
+            // A very small, critically damped settle is applied to the backing
+            // only. Text, media and the measured row remain perfectly still.
+            settleStartNanos = System.nanoTime()
+        }
+        lastPhase = phase
+        val start = settleStartNanos
+        val elapsed = if (start == 0L) SETTLE_SECONDS else (System.nanoTime() - start) / 1_000_000_000f
+        val settleActive = start != 0L && elapsed < SETTLE_SECONDS
+        if (settleActive) {
+            val t = elapsed.coerceAtLeast(0f)
+            val residual = SETTLE_AMPLITUDE * (1f + SETTLE_OMEGA * t) * kotlin.math.exp(-SETTLE_OMEGA * t)
+            val scaleY = 1f - residual
+            withTransform({
+                translate(size.width * 0.5f, size.height)
+                scale(1f, scaleY, Offset.Zero)
+                translate(-size.width * 0.5f, -size.height)
+            }) { with(painter) { drawSurface(material, local) } }
+            invalidateDraw()
+        } else {
+            settleStartNanos = 0L
+            with(painter) { drawSurface(material, local) }
+        }
         NoteSurfaceDebug.spy?.onDraw(seed, local)
         drawContent()
+    }
+
+    private companion object {
+        const val SETTLE_SECONDS = 0.18f
+        const val SETTLE_AMPLITUDE = 0.004f
+        const val SETTLE_OMEGA = 25f
     }
 }

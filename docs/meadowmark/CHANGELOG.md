@@ -51,3 +51,30 @@ Roborazzi screen screenshots arrive with Phase 2, where the scene needs them.
 - **Rebased on the latest app**: merged `beta` (the 0.6.5 line: spam signals and advanced filters, profile editor, holiday themes, Amber serialisation, media geometry fixes and more). Holiday decorations and their one-time prompt belong to the Classic and Youniversal engines and are skipped while Meadowmark is active. Meadowmark now sets its own status/navigation bar icon colours (dark by day, light by night).
 - **The cloud→stone morph now tracks every frame.** Surfaces read their live position while drawing, and their draw observes the feed list's layout, so every drag step, fling frame, programmatic jump or row resize repaints the morph in that same frame. Previously, position callbacks could leave a surface's recorded drawing stale on hardware-rendered devices until it was recomposed.
 - **New live test** (`HorizonMorphLiveTest`): a real landscape plus a LazyColumn under Robolectric's hardware renderer, scrolled through 120 frames and 3 jumps; every visible surface must be drawn for its current position on every frame. It fails on the old code and passes now.
+
+## Phase 3 — The Settling
+
+- **Latest app base retained**: `meadowmark` already contains the `beta` 0.6.5 merge
+  (and the 2.1 live-morph fix), so this phase continues from that newer app rather
+  than the original 0.6.4 branch point. Cloud and stone now repaint on every
+  observed scroll/layout frame, including reversals and jumps.
+- **Cloud / stone material pass**: added stable event-seeded cloud-volume shading,
+  fine stone mineral grain, lichen flecks, and restrained moss clusters. These
+  marks are baked into reusable paths when a note's measured size or event id
+  changes; the draw loop only paints cached paths. Detail is clipped to the
+  current contour and kept out of the 12–14 dp content core, so body copy, media,
+  and quoted-note previews remain crisp and legible.
+- **Settle motion**: when a surface fully crosses into stone, a 180 ms critically
+  damped 0.4% vertical settle is applied to the backing only. It does not alter
+  card bounds, text/media geometry, or scroll position.
+- **Spacing and embedded content**: retained the 18 dp side gutters and 20 dp
+  note gap introduced with the landscape. Existing media and quote/repost cards
+  remain children of the same measured surface; no copy or labels changed.
+- **Tests**: added deterministic/bounded texture-path tests. The existing day/night
+  landscape screenshot gate renders note surfaces at mdpi, xhdpi, and xxhdpi, so
+  it now captures the material pass in all six combinations.
+- **Local checks**: privacy gate and `git diff --check` pass. Unit tests could not
+  start in this workspace because Gradle cannot resolve the Hilt plugin from the
+  configured plugin repositories; the matching 2.51.1 POM is reachable from Maven
+  Central by curl, but Gradle still reports the plugin artifact missing. CI remains
+  the authoritative signed-APK and screenshot gate.
