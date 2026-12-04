@@ -82,7 +82,6 @@ fun AccentColorSheet(
             onCommit(current)
             onDismiss()
         },
-        containerColor = BonyColors.Surface,
     ) {
         Column(
             modifier = Modifier
