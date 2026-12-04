@@ -6,7 +6,7 @@ Scope checked against `BLUEPRINT.md` v2 §§2–6 and phase table §8, then comp
 
 | Blueprint requirement | Source audit | Current continuation |
 |---|---|---|
-| Cloud and stone are closed contours with matched control points | `NoteContour` had a variable number of lobes/points (bounded by a large maximum), not the blueprint's exact 48. | Changed to eight lobes × six samples: exactly 48 paired points for every measured card. Added a test assertion. |
+| Cloud and stone are closed contours with matched control points | `NoteContour` had a variable number of lobes/points (bounded by a large maximum), not the blueprint's exact 48. | Changed to retain event-seeded variable lobe detail in scratch geometry, then resample both outlines to exactly 48 paired points at equal perimeter fractions. Added a fixed-count test assertion and clamps that keep sampled control points inside the designed card/gutter bounds. |
 | Per-point morph follows the point's screen Y | `NoteSurfacePainter.buildMorph` weighted by the average of the cloud and stone point Y values. | Changed to a short fixed-point solve using each interpolated point Y against the horizon seam. |
 | Strict Horizon material seam, independent of card centre | A ±60 dp mask and live horizon coordinates are present; scroll/layout observation invalidates drawing during crossings. | Preserved, and the contour weight now follows the interpolated point. Existing live-morph test remains the guard. |
 | Per-note stable shape and mineral/moss/lichen details | Event id seeds the contour and cached `NoteTexture` paths. | Preserved. Added seamless 128 × 128 generated cloud/stone grain tiles as a separate light texture layer. |

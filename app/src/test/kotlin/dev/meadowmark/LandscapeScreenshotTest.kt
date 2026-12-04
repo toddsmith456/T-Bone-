@@ -3,6 +3,7 @@ package dev.meadowmark
 import android.graphics.Bitmap
 import android.graphics.Typeface
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
@@ -40,7 +41,7 @@ import social.tbone.R
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [33], manifest = Config.NONE)
+@Config(sdk = [33])
 class LandscapeScreenshotTest {
 
     private data class Screen(val name: String, val density: Float, val wDp: Int, val hDp: Int)
@@ -64,9 +65,17 @@ class LandscapeScreenshotTest {
     private val textures: MeadowmarkTextureSet by lazy {
         val resources = RuntimeEnvironment.getApplication().resources
         MeadowmarkTextureSet(
-            cloudGrain = BitmapFactory.decodeResource(resources, R.drawable.meadowmark_cloud_grain).asImageBitmap(),
-            stoneGrain = BitmapFactory.decodeResource(resources, R.drawable.meadowmark_stone_grain).asImageBitmap(),
+            cloudGrain = decodeTexture(resources, R.drawable.meadowmark_cloud_grain),
+            stoneGrain = decodeTexture(resources, R.drawable.meadowmark_stone_grain),
         )
+    }
+
+    private fun decodeTexture(resources: android.content.res.Resources, id: Int): ImageBitmap {
+        val bitmap = BitmapFactory.decodeResource(resources, id)
+            ?: ImageDecoder.decodeBitmap(ImageDecoder.createSource(resources, id)) { decoder, _, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+        return bitmap.asImageBitmap()
     }
 
     private val lines = listOf(
