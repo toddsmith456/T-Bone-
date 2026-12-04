@@ -73,8 +73,8 @@ Roborazzi screen screenshots arrive with Phase 2, where the scene needs them.
 - **Tests**: added deterministic/bounded texture-path tests. The existing day/night
   landscape screenshot gate renders note surfaces at mdpi, xhdpi, and xxhdpi, so
   it now captures the material pass in all six combinations.
-- **Local checks**: privacy gate and `git diff --check` pass. Unit tests could not
-  start in this workspace because Gradle cannot resolve the Hilt plugin from the
-  configured plugin repositories; the matching 2.51.1 POM is reachable from Maven
-  Central by curl, but Gradle still reports the plugin artifact missing. CI remains
-  the authoritative signed-APK and screenshot gate.
+- **Initial CI check**: the privacy gate passed, but the first signed build exposed
+  three missing `NoteMaterial` color aliases in the texture painter (`stoneDeep`,
+  `lichen`, `moss`); compilation stopped before unit tests and artifact signing.
+  The aliases are now corrected in a follow-up commit, which triggers a fresh CI
+  build and test/artifact gate.

@@ -98,6 +98,8 @@ public class NoteMaterial(colors: MeadowmarkColors, public val density: Float) {
     internal val stoneBody: Color = colors.stone
     internal val stoneBottom: Color = stoneShade(colors)
     internal val stoneEdge: Color = colors.stoneDeep
+    internal val moss: Color = colors.moss
+    internal val lichen: Color = colors.lichen
     internal val cloudEdge: Color = lerp(colors.cloudShade, colors.skyHigh, 0.35f)
     internal val rim: Color = lerp(Color.White, MOONLIGHT, night)
     internal val rimAlpha: Float = 0.42f * night
@@ -240,7 +242,7 @@ public class NoteSurfacePainter {
         // itself. Marks occupy only the 17 dp perimeter, preserving a quiet,
         // high-contrast content core on both day and night palettes.
         clipPath(path) {
-            drawPath(texture.stoneGrain, color = m.stoneDeep.copy(alpha = 0.13f))
+            drawPath(texture.stoneGrain, color = m.stoneEdge.copy(alpha = 0.13f))
             drawPath(texture.stoneLight, color = m.rim.copy(alpha = 0.18f))
             drawPath(texture.lichen, color = m.lichen.copy(alpha = 0.28f))
             drawPath(texture.moss, color = m.moss.copy(alpha = if (m.night > 0.5f) 0.27f else 0.24f))
