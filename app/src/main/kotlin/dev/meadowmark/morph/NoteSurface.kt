@@ -4,6 +4,7 @@ package dev.meadowmark.morph
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -14,6 +15,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -63,7 +68,8 @@ public fun Modifier.meadowmarkNoteSurface(key: String): Modifier {
     val horizon = LocalMeadowmarkHorizon.current
     val colors = Meadowmark.colors
     val density = LocalDensity.current.density
-    val material = remember(colors, density) { NoteMaterial(colors, density) }
+    val textures = LocalMeadowmarkTextures.current
+    val material = remember(colors, density, textures) { NoteMaterial(colors, density, textures) }
     val seed = remember(key) { SceneRandom.seedOf(key) }
     return this then NoteSurfaceElement(seed, material, horizon)
 }
@@ -87,9 +93,23 @@ public val MeadowmarkNoteCoreShape: Shape = object : Shape {
     }
 }
 
+/** Small offline-generated seamless grain tiles supplied by the thin app adapter. */
+@Immutable
+public class MeadowmarkTextureSet(
+    public val cloudGrain: ImageBitmap,
+    public val stoneGrain: ImageBitmap,
+)
+
+/** Null outside the app adapter, so the standalone engine retains its light fallback. */
+public val LocalMeadowmarkTextures = staticCompositionLocalOf<MeadowmarkTextureSet?> { null }
+
 /** Palette-derived paint shared by every note surface (one instance per palette). */
 @Immutable
-public class NoteMaterial(colors: MeadowmarkColors, public val density: Float) {
+public class NoteMaterial(
+    colors: MeadowmarkColors,
+    public val density: Float,
+    internal val textures: MeadowmarkTextureSet? = null,
+) {
     public val seamHalf: Float = MeadowmarkHorizon.SEAM_HALF_DP * density
     internal val night = colors.night
     internal val cloudTop = colors.cloud
@@ -154,6 +174,8 @@ public class NoteSurfacePainter {
     private lateinit var rimBrush: Brush
     private lateinit var edgeBrush: Brush
     private lateinit var stoneEdge: Brush
+    private var cloudGrainBrush: Brush? = null
+    private var stoneGrainBrush: Brush? = null
 
     public fun ensure(w: Float, h: Float, density: Float, seed: Long) {
         if (w == builtW && h == builtH && seed == builtSeed) return
@@ -204,6 +226,7 @@ public class NoteSurfacePainter {
 
         if (phase != PHASE_STONE) {
             drawPath(path, cloudBrush)
+            cloudGrainBrush?.let { drawPath(path, it, alpha = 0.42f) }
             // Baked cloud-volume shading is clipped to the current contour; the
             // tiny marks are generated once per note, never in the frame loop.
             clipPath(path) {
@@ -238,6 +261,7 @@ public class NoteSurfacePainter {
 
     private fun DrawScope.drawStone(path: Path, m: NoteMaterial) {
         drawPath(path, stoneBrush)
+        stoneGrainBrush?.let { drawPath(path, it, alpha = 0.58f) }
         // Mineral grain, lichen and restrained moss are clipped to the stone
         // itself. Marks occupy only the 17 dp perimeter, preserving a quiet,
         // high-contrast content core on both day and night palettes.
@@ -263,6 +287,8 @@ public class NoteSurfacePainter {
         if (m === brushFor && h == brushH) return
         brushFor = m
         brushH = h
+        cloudGrainBrush = m.textures?.cloudGrain?.let(::TiledTextureBrush)
+        stoneGrainBrush = m.textures?.stoneGrain?.let(::TiledTextureBrush)
         val top = -contour.overshootTop
         cloudBrush = Brush.verticalGradient(
             0f to m.cloudTop, 0.5f to m.cloudTop, 1f to m.cloudBottom,
@@ -295,7 +321,13 @@ public class NoteSurfacePainter {
         for (i in 0 until n) {
             val x = i * 2
             val y = x + 1
-            val t = NoteContour.smoothstep(lo, hi, (c[y] + s[y]) * 0.5f)
+            // Solve the point's own screen-space seam weight: use the
+            // interpolated point Y, not the card centre or a shared card phase.
+            var t = NoteContour.smoothstep(lo, hi, (c[y] + s[y]) * 0.5f)
+            repeat(3) {
+                val pointY = c[y] + (s[y] - c[y]) * t
+                t = NoteContour.smoothstep(lo, hi, pointY)
+            }
             morph[x] = c[x] + (s[x] - c[x]) * t
             morph[y] = c[y] + (s[y] - c[y]) * t
         }
@@ -328,6 +360,11 @@ public class NoteSurfacePainter {
             close()
         }
     }
+}
+
+/** Repeats the already decoded 128 px seamless tile; shader creation is cached by the painter. */
+private class TiledTextureBrush(private val bitmap: ImageBitmap) : ShaderBrush() {
+    override fun createShader(size: Size) = ImageShader(bitmap, TileMode.Repeated, TileMode.Repeated)
 }
 
 private class NoteSurfaceElement(

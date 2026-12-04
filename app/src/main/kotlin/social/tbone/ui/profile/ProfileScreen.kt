@@ -1,5 +1,9 @@
 package social.tbone.ui.profile
 
+import dev.meadowmark.components.MeadowmarkModalBottomSheet
+
+import social.tbone.ui.meadowmark.MeadowmarkAwareSnackbarHost
+
 import social.tbone.ui.theme.feedPageBackground
 import social.tbone.ui.theme.appBorder
 import android.content.ComponentName
@@ -37,7 +41,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
-import dev.youniversal.theme.YouniversalSnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -721,7 +724,7 @@ fun ProfileScreen(
             }
         }
 
-        YouniversalSnackbarHost(
+        MeadowmarkAwareSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
@@ -830,7 +833,7 @@ private fun ProfileSteakShelfSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = BonyColors.Surface) {
+    MeadowmarkModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

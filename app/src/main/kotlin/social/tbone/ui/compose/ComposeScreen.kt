@@ -1,5 +1,7 @@
 package social.tbone.ui.compose
 
+import social.tbone.ui.meadowmark.MeadowmarkAwareSnackbarHost
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -61,7 +63,6 @@ import androidx.compose.material.icons.outlined.Audiotrack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.HorizontalDivider
-import dev.youniversal.theme.YouniversalSnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
@@ -710,7 +711,7 @@ fun ComposeScreen(
             Spacer(Modifier.height(24.dp))
         }
 
-        YouniversalSnackbarHost(
+        MeadowmarkAwareSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
         )

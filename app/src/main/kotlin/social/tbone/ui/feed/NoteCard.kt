@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
@@ -80,6 +81,11 @@ import social.tbone.settings.LocalContentFilter
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.meadowmark.meadowmarkInLandscape
 import social.tbone.ui.meadowmark.meadowmarkNoteContainer
+import dev.meadowmark.components.MeadowmarkAlertDialog
+import dev.meadowmark.components.MeadowmarkOutlinedField
+import dev.meadowmark.components.MeadowmarkDropdownMenu
+import dev.meadowmark.components.FlowerIcon
+import dev.meadowmark.icons.JewelGarden
 import social.tbone.ui.theme.BonyType
 import social.tbone.ui.theme.appCornerShape
 import social.tbone.ui.theme.appClip
@@ -798,12 +804,24 @@ fun QuotedNoteCard(
     }
 
     val quoteShape = appCornerShape(MaterialTheme.shapes.small, RectangleShape)
+    val meadowmarkQuote = meadowmarkInLandscape()
+    val quoteBorder = if (meadowmarkQuote) dev.meadowmark.theme.Meadowmark.colors.cloudShade.copy(alpha = 0.74f) else BonyColors.Rule
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(quoteShape)
-            .border(1.dp, BonyColors.Rule, quoteShape)
-            .background(BonyColors.SurfaceAlt, quoteShape)
+            .border(1.dp, quoteBorder, quoteShape)
+            .then(
+                if (meadowmarkQuote) Modifier.background(
+                    Brush.verticalGradient(
+                        listOf(
+                            dev.meadowmark.theme.Meadowmark.colors.cloud.copy(alpha = 0.88f),
+                            dev.meadowmark.theme.Meadowmark.colors.cloudShade.copy(alpha = 0.86f),
+                        ),
+                    ),
+                    quoteShape,
+                ) else Modifier.background(BonyColors.SurfaceAlt, quoteShape),
+            )
             .then(
                 if (referenceUri != null)
                     Modifier.combinedClickable(onClick = { onThreadClick?.invoke(event.id) },
@@ -1076,7 +1094,7 @@ private fun NoteEngagementRow(
                     tint = if (repostPressed || quotePressed) BonyColors.Accent else BonyColors.TextMute,
                     onClick = { showRepostMenu = true },
                 )
-                DropdownMenu(expanded = showRepostMenu, onDismissRequest = { showRepostMenu = false }) {
+                MeadowmarkDropdownMenu(expanded = showRepostMenu, onDismissRequest = { showRepostMenu = false }) {
                     if (onBoost != null) DropdownMenuItem(
                         text = { Text("Repost") },
                         leadingIcon = { Icon(Icons.Outlined.Repeat, contentDescription = null) },
@@ -1176,9 +1194,8 @@ private fun NoteEngagementRow(
     }
     if (showZapDialog) {
         val sats = zapAmount.toLongOrNull()
-        androidx.compose.material3.AlertDialog(
+        MeadowmarkAlertDialog(
             onDismissRequest = { showZapDialog = false },
-            containerColor = BonyColors.Surface,
             title = { Text("Lightning zap", color = BonyColors.Text) },
             text = {
                 Column {
@@ -1189,13 +1206,29 @@ private fun NoteEngagementRow(
                         zapRecipient?.relayConfirmed == true -> "Recipient: ${zapRecipient!!.address}"
                         else -> "Unconfirmed cached recipient: ${zapRecipient?.address}. Verify the address before proceeding."
                     }, color = if (zapRecipient?.relayConfirmed == true) BonyColors.Text else BonyColors.Warn)
-                    androidx.compose.material3.OutlinedTextField(
-                        value = zapAmount,
-                        onValueChange = { value -> if (value.length <= 7 && value.all(Char::isDigit)) zapAmount = value },
-                        label = { Text("Amount (sats)") },
-                        singleLine = true,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    val amountChange: (String) -> Unit = { value ->
+                        if (value.length <= 7 && value.all(Char::isDigit)) zapAmount = value
+                    }
+                    val numericKeyboard = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
                     )
+                    if (dev.meadowmark.theme.Meadowmark.active) {
+                        MeadowmarkOutlinedField(
+                            value = zapAmount,
+                            onValueChange = amountChange,
+                            label = "Amount (sats)",
+                            singleLine = true,
+                            keyboardOptions = numericKeyboard,
+                        )
+                    } else {
+                        androidx.compose.material3.OutlinedTextField(
+                            value = zapAmount,
+                            onValueChange = amountChange,
+                            label = { Text("Amount (sats)") },
+                            singleLine = true,
+                            keyboardOptions = numericKeyboard,
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -1336,6 +1369,21 @@ private fun LikeButton(
                     style = BonyType.count.copy(color = BonyColors.Accent),
                 )
             }
+        } else if (dev.meadowmark.theme.Meadowmark.active) {
+            EngagementButton(
+                customIcon = { _ ->
+                    FlowerIcon(
+                        imageVector = JewelGarden.daisy,
+                        contentDescription = null,
+                        active = hasReacted,
+                        size = 20.dp,
+                    )
+                },
+                contentDescription = "Like",
+                count = likeCount,
+                tint = if (hasReacted) BonyColors.Accent else BonyColors.TextMute,
+                onClick = onClick,
+            )
         } else {
             EngagementButton(
                 icon = if (hasReacted) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,

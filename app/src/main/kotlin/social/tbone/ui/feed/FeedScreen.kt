@@ -42,6 +42,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
@@ -56,6 +58,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,6 +91,10 @@ import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.meadowmark.MeadowmarkFeedViewport
 import social.tbone.ui.meadowmark.meadowmarkInLandscape
 import social.tbone.ui.meadowmark.meadowmarkNoteContainer
+import social.tbone.ui.meadowmark.MeadowmarkRainRainbowIndicator
+import social.tbone.ui.meadowmark.MeadowmarkNewNotesPill
+import social.tbone.ui.meadowmark.MeadowmarkFeedLoadingSkeleton
+import dev.meadowmark.components.MeadowmarkDropdownMenu
 import social.tbone.ui.theme.BonyType
 import dev.youniversal.theme.YouniversalEmptyState
 import social.tbone.ui.theme.appCornerShape
@@ -152,6 +160,7 @@ fun FeedScreen(
     val listState = rememberLazyListState()
     val uiDeclutter = LocalUiDeclutter.current
     var isRefreshing by remember { mutableStateOf(false) }
+    val pullRefreshState = rememberPullToRefreshState()
     var showBrightness by remember { mutableStateOf(false) }
     var showGlobalIntervalMenu by remember { mutableStateOf(false) }
 
@@ -366,7 +375,7 @@ fun FeedScreen(
                                 .clickable { showGlobalIntervalMenu = true }
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                         )
-                        DropdownMenu(
+                        MeadowmarkDropdownMenu(
                             expanded = showGlobalIntervalMenu,
                             onDismissRequest = { showGlobalIntervalMenu = false },
                         ) {
@@ -412,11 +421,28 @@ fun FeedScreen(
             isRefreshing = isRefreshing,
             onRefresh = { isRefreshing = true; viewModel.refresh() },
             modifier = viewportModifier,
+            state = pullRefreshState,
+            indicator = {
+                if (dev.meadowmark.theme.Meadowmark.active) {
+                    MeadowmarkRainRainbowIndicator(pullRefreshState, isRefreshing)
+                } else {
+                    PullToRefreshDefaults.Indicator(
+                        state = pullRefreshState,
+                        isRefreshing = isRefreshing,
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    )
+                }
+            },
         ) {
+            Box(Modifier.fillMaxSize()) {
             when {
                 uiState.isLoading && uiState.events.isEmpty() -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = BonyColors.Accent, strokeWidth = 1.dp)
+                    if (dev.meadowmark.theme.Meadowmark.active) {
+                        MeadowmarkFeedLoadingSkeleton()
+                    } else {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = BonyColors.Accent, strokeWidth = 1.dp)
+                        }
                     }
                 }
                 uiState.events.isEmpty() && !isRefreshing -> {
@@ -438,7 +464,9 @@ fun FeedScreen(
                             return@Box
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (uiState.error == null) social.tbone.ui.theme.HolidayEmptyDecoration()
+                            if (uiState.error == null && !dev.meadowmark.theme.Meadowmark.active) {
+                                social.tbone.ui.theme.HolidayEmptyDecoration()
+                            }
                             Text(
                                 text = uiState.error ?: when (currentFeed) {
                                     FeedTab.CLOCK -> "nothing in this window"
@@ -611,6 +639,14 @@ fun FeedScreen(
                     }
                 }
             }
+            if (dev.meadowmark.theme.Meadowmark.active && currentFeed == FeedTab.GLOBAL && uiState.globalNewerAvailable > 0) {
+                MeadowmarkNewNotesPill(
+                    count = uiState.globalNewerAvailable,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
+                    onClick = viewModel::loadNewerGlobal,
+                )
+            }
+            }
         }
         }
 
@@ -710,11 +746,20 @@ private fun FeedTopBar(
     val torEnabled by viewModel.torEnabled.collectAsStateWithLifecycle()
     val connectedCount = relayStatuses.values.count { it == RelayStatus.CONNECTED }
     val totalCount = relayStatuses.size
+    val meadowmark = dev.meadowmark.theme.Meadowmark.active
+    val topBarBackground = if (meadowmark) {
+        val c = dev.meadowmark.theme.Meadowmark.colors
+        Brush.verticalGradient(
+            0f to c.skyHigh.copy(alpha = 0.34f),
+            0.62f to c.skyHigh.copy(alpha = 0.2f),
+            1f to Color.Transparent,
+        )
+    } else null
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(BonyColors.Bg)
+            .then(if (topBarBackground != null) Modifier.background(topBarBackground) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding()
             .padding(horizontal = 14.dp, vertical = if (compact) 2.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -931,7 +976,11 @@ private fun FeedTabStrip(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
-                .background(BonyColors.Surface),
+                .background(
+                    if (dev.meadowmark.theme.Meadowmark.active)
+                        dev.meadowmark.theme.Meadowmark.colors.surface.copy(alpha = 0.58f)
+                    else BonyColors.Surface,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (slots.isEmpty()) {
@@ -996,7 +1045,11 @@ private fun FeedTabStrip(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(BonyColors.Rule),
+                .background(
+                    if (dev.meadowmark.theme.Meadowmark.active)
+                        dev.meadowmark.theme.Meadowmark.colors.rule.copy(alpha = 0.48f)
+                    else BonyColors.Rule,
+                ),
         )
     }
 }
@@ -1039,7 +1092,9 @@ private fun FeedTabItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val tabShape = appCornerShape(MaterialTheme.shapes.small, RectangleShape)
+    val meadowmark = dev.meadowmark.theme.Meadowmark.active
+    val meadowColors = dev.meadowmark.theme.Meadowmark.colors
+    val tabShape = if (meadowmark) RoundedCornerShape(18.dp) else appCornerShape(MaterialTheme.shapes.small, RectangleShape)
     // Tint animates so switching feels like the same control moving, not
     // unrelated buttons lighting up.
     val tint by animateColorAsState(
@@ -1051,10 +1106,22 @@ private fun FeedTabItem(
     // the column it consumed layout: four bordered tabs summed to a fraction of a
     // pixel less than the row and the strip read as misaligned whenever a fifth
     // feed existed. As a full-size overlay the column is always exactly its share.
-    Box(modifier = modifier.background(BonyColors.Surface, tabShape).clip(tabShape)) {
+    Box(
+        modifier = modifier
+            .clip(tabShape)
+            .background(if (meadowmark) Color.Transparent else BonyColors.Surface, tabShape),
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(
+                    if (meadowmark && active) Modifier.background(
+                        Brush.verticalGradient(
+                            listOf(meadowColors.accentContainer.copy(alpha = 0.56f), meadowColors.accentContainer.copy(alpha = 0.26f)),
+                        ),
+                        tabShape,
+                    ) else Modifier,
+                )
                 .clickable(onClick = onClick)
                 .heightIn(min = if (compact) 36.dp else 50.dp)
                 .padding(horizontal = if (compact) 8.dp else 2.dp, vertical = if (compact) 4.dp else 7.dp),
@@ -1096,7 +1163,11 @@ private fun FeedTabItem(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .border(width = 1.dp, color = BonyColors.Accent, shape = tabShape),
+                    .border(
+                        width = 1.dp,
+                        color = if (meadowmark) meadowColors.accent.copy(alpha = 0.34f) else BonyColors.Accent,
+                        shape = tabShape,
+                    ),
             )
         }
     }

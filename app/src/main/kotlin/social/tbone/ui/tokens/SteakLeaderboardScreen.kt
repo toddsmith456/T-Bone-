@@ -1,5 +1,7 @@
 package social.tbone.ui.tokens
 
+import social.tbone.ui.meadowmark.MeadowmarkAwareSnackbarHost
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.youniversal.theme.YouniversalSnackbarHost
 import kotlinx.coroutines.delay
 import social.tbone.nostr.DailyTokens
 import social.tbone.nostr.Nip19
@@ -337,7 +338,7 @@ fun SteakLeaderboardScreen(
             }
         }
 
-        YouniversalSnackbarHost(
+        MeadowmarkAwareSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
         )

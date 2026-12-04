@@ -1,5 +1,7 @@
 package social.tbone.ui.toolbox.calendar
 
+import dev.meadowmark.components.MeadowmarkModalBottomSheet
+
 import social.tbone.ui.theme.appBorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -257,9 +259,8 @@ fun CalendarScreen(
 
     // Day sheet: events for the tapped day + add.
     daySheet?.let { day ->
-        ModalBottomSheet(
+        MeadowmarkModalBottomSheet(
             onDismissRequest = { daySheet = null },
-            containerColor = BonyColors.Surface,
         ) {
             Column(
                 modifier = Modifier

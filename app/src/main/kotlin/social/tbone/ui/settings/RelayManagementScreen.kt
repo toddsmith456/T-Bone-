@@ -1,5 +1,7 @@
 package social.tbone.ui.settings
 
+import social.tbone.ui.meadowmark.MeadowmarkAwareSnackbarHost
+
 import social.tbone.ui.theme.appCornerShape
 import dev.youniversal.theme.YouniversalTheme
 import android.content.ClipData
@@ -47,7 +49,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import dev.youniversal.theme.YouniversalSnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -140,7 +141,7 @@ fun RelayManagementScreen(
                 },
             )
         },
-        snackbarHost = { YouniversalSnackbarHost(snackbar) },
+        snackbarHost = { MeadowmarkAwareSnackbarHost(snackbar) },
     ) { padding ->
         LazyColumn(
             modifier = Modifier

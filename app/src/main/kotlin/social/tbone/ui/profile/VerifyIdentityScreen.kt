@@ -1,5 +1,7 @@
 package social.tbone.ui.profile
 
+import social.tbone.ui.meadowmark.MeadowmarkAwareSnackbarHost
+
 import social.tbone.ui.theme.appBorder
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import dev.youniversal.theme.YouniversalSnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -263,7 +264,7 @@ fun VerifyIdentityScreen(
             }
         }
 
-        YouniversalSnackbarHost(
+        MeadowmarkAwareSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
         )

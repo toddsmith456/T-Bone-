@@ -1,5 +1,7 @@
 package social.tbone.ui.onboarding
 
+import social.tbone.ui.meadowmark.MeadowmarkAwareSnackbarHost
+
 import social.tbone.ui.theme.appBorder
 import android.content.Intent
 import android.net.Uri
@@ -30,7 +32,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import dev.youniversal.theme.YouniversalSnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -152,7 +153,7 @@ fun OnboardingScreen(
             }
         }
 
-        YouniversalSnackbarHost(
+        MeadowmarkAwareSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
         )

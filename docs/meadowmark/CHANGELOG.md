@@ -78,3 +78,18 @@ Roborazzi screen screenshots arrive with Phase 2, where the scene needs them.
   a platform-specific false assumption in the zero-size `Path.isEmpty` unit assertion
   (the other tests passed). Removed that brittle assertion; the next pushed build is
   being monitored through its terminal state and artifact gate.
+
+## Phase 3 blueprint audit + Phase 4 — Feed Chrome & Kit (combined continuation)
+
+The full v2 blueprint (§4.2–4.5, §6 and the phase table in §8) was checked against the source, not inferred from this changelog. The previously reported Phase 3 APK/run is valid, but the source audit found two literal gaps: the contour count varied rather than staying at the specified 48 matched points, and deterministic card-local marks existed without packaged seamless texture tiles. This continuation changes the geometry to eight lobes × six samples (48 paired points), weights each morph point against its interpolated screen-space Y, and adds two deterministic, offline-generated 128 px lossless WebP tiles (cloud grain and stone grain) through the thin app adapter and screenshot harness. Generated assets total about 15 KB. Existing spacing, content-core protection, 180 ms backing-only settle, media/quote nesting, and live per-frame horizon tracking were also checked against the implementation. See `PHASE-3-4-AUDIT.md` for the requirement-by-requirement evidence. No existing in-app wording was edited.
+
+Phase 4 work in this continuation:
+
+- Added Meadowmark's palette-aware glass/pill, field, alert, dropdown, modal-sheet and snackbar components under `dev.meadowmark.components`; connected the app adapter for the themed note/reaction UI and the app's existing snackbar hosts. Five existing bottom-sheet surfaces use the shared sheet shell while retaining their existing content and callbacks.
+- Finished feed chrome adaptations: Rain & Rainbow replaces only the pull indicator (the Material gesture/state/threshold stay intact), a Meadowmark loading skeleton, the existing-count new-notes pill, tab-chip treatment, and the top-bar fade. Existing feed labels are retained.
+- Restyled quote preview surfaces and the existing like/zap controls; the existing zap validation and wallet handoff behavior are unchanged.
+- Extended the day/night × mdpi/xhdpi/xxhdpi screenshot render to load the shipped texture tiles.
+
+**Verification status for this continuation:** `git diff --check` and `scripts/privacy-check.sh` pass. Local Gradle tests could not start because this workspace's Gradle plugin repositories fail to resolve Hilt 2.51.1 (the same known environment issue); this is not a test result. The signed CI build, unit/screenshot tests, art review artifacts, certificate/package checks, and APK checksum verification are still required before calling the combined continuation complete.
+
+**Known blueprint boundary:** this combined work targets Phases 3 and 4 only. Social surfaces (Phase 5 onward), Birch & Ivy/Compose/Notifications, Toolbox, and the final Spring Night/contrast/performance release pass remain future phases. Native Android `Toast.makeText` calls remain platform-rendered; Compose snackbar hosts now use the Meadowmark component where the app already provides a snackbar host.

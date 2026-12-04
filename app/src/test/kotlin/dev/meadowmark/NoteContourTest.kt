@@ -17,6 +17,8 @@ class NoteContourTest {
     @Test fun sameNoteSameShape() {
         val a = contour(360f, 180f, "abc")
         val b = contour(360f, 180f, "abc")
+        assertEquals(NoteContour.MAX_POINTS, a.count)
+        assertEquals(NoteContour.MAX_POINTS, b.count)
         assertEquals(a.count, b.count)
         for (i in 0 until a.count * 2) {
             assertEquals(a.cloud[i], b.cloud[i], 0f)

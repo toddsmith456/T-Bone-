@@ -1,8 +1,11 @@
 package social.tbone.ui.notifications
 
+import dev.meadowmark.components.MeadowmarkModalBottomSheet
+
+import social.tbone.ui.meadowmark.MeadowmarkAwareSnackbarHost
+
 import social.tbone.ui.theme.feedShellBackground
 import dev.youniversal.theme.YouniversalEmptyState
-import dev.youniversal.theme.YouniversalSnackbarHost
 import dev.youniversal.theme.YouniversalTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -156,7 +159,7 @@ fun NotificationsScreen(
     val allEnabled = enabledFilters.size == NotifFilter.entries.size
 
     Scaffold(
-        snackbarHost = { YouniversalSnackbarHost(snackbarHostState) },
+        snackbarHost = { MeadowmarkAwareSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -374,7 +377,7 @@ private fun NotificationFilterSheet(
     onDisableAll: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = BonyColors.Surface) {
+    MeadowmarkModalBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.padding(bottom = 32.dp)) {
             Text(
                 text = "notification types",

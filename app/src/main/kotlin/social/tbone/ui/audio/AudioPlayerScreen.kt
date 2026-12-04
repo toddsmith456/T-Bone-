@@ -1,5 +1,7 @@
 package social.tbone.ui.audio
 
+import dev.meadowmark.components.MeadowmarkModalBottomSheet
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.defaultMinSize
@@ -964,7 +966,7 @@ private fun AudioTrack.withMetadata(metadata: Map<String, social.tbone.media.aud
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun AudioQueueSheet(snapshot: PlaybackSnapshot, controller: MediaController?, onDismiss: () -> Unit) {
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = BonyColors.Surface) {
+    MeadowmarkModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().heightIn(max = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.8f).padding(horizontal = 16.dp)) {
             Text("Playback queue", style = BonyType.title.copy(color = BonyColors.Text))
             Text(snapshot.origin.ifBlank { "No active queue" }, style = BonyType.caption.copy(color = BonyColors.TextMute))

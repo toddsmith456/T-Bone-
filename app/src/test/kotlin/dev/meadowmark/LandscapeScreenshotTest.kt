@@ -2,6 +2,7 @@ package dev.meadowmark
 
 import android.graphics.Bitmap
 import android.graphics.Typeface
+import android.graphics.BitmapFactory
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
@@ -11,20 +12,24 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import dev.meadowmark.morph.NoteMaterial
 import dev.meadowmark.morph.NoteSurfacePainter
+import dev.meadowmark.morph.MeadowmarkTextureSet
 import dev.meadowmark.scene.LandscapePainter
 import dev.meadowmark.scene.SceneRandom
 import dev.meadowmark.theme.MeadowmarkColors
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.io.FileOutputStream
+import social.tbone.R
 
 /**
  * Art-gate renders: the feed landscape with a column of notes, in day and
@@ -55,6 +60,14 @@ class LandscapeScreenshotTest {
         Triple("tamsin", 2, "2h"),
         Triple("juniper", 5, "3h"),
     )
+
+    private val textures: MeadowmarkTextureSet by lazy {
+        val resources = RuntimeEnvironment.getApplication().resources
+        MeadowmarkTextureSet(
+            cloudGrain = BitmapFactory.decodeResource(resources, R.drawable.meadowmark_cloud_grain).asImageBitmap(),
+            stoneGrain = BitmapFactory.decodeResource(resources, R.drawable.meadowmark_stone_grain).asImageBitmap(),
+        )
+    }
 
     private val lines = listOf(
         "Relay migration finished overnight and everything",
@@ -91,7 +104,7 @@ class LandscapeScreenshotTest {
         val image = ImageBitmap(w.toInt(), h.toInt())
         val canvas = Canvas(image)
         val painter = LandscapePainter(useShader = false)
-        val material = NoteMaterial(colors, d)
+        val material = NoteMaterial(colors, d, textures)
         CanvasDrawScope().draw(Density(d), LayoutDirection.Ltr, canvas, Size(w, h)) {
             with(painter) {
                 drawBackdrop(colors)

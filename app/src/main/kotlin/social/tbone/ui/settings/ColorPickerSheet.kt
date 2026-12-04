@@ -1,5 +1,7 @@
 package social.tbone.ui.settings
 
+import dev.meadowmark.components.MeadowmarkModalBottomSheet
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -75,7 +77,7 @@ fun AccentColorSheet(
     // Emit every change so the app re-themes live while dragging.
     fun emit() = onPick(hsvColor(hue, sat, value))
 
-    ModalBottomSheet(
+    MeadowmarkModalBottomSheet(
         onDismissRequest = {
             onCommit(current)
             onDismiss()

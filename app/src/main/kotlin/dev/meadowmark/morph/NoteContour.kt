@@ -68,9 +68,12 @@ public class NoteContour {
         // Lay out lobe widths around the ring; sides, top and bottom each get
         // their own size range so the cloud is billowy on top and flat below.
         val start = rnd.range(0f, 1f)
-        var lobes = 0
+        // The blueprint fixes the paired cloud/stone contour at 48 points.
+        // Eight lobes × six samples gives every event exactly the same matched
+        // point count, regardless of card size or note length.
+        val lobes = MAX_LOBES
         var sum = 0f
-        while (sum < perimeter && lobes < MAX_LOBES) {
+        for (i in 0 until lobes) {
             core.point((start * 40f * d + sum).mod(perimeter), pt)
             val ny = pt[3]
             val lw = when {
@@ -78,13 +81,10 @@ public class NoteContour {
                 ny > 0.5f -> rnd.range(BOTTOM_LOBE_MIN, BOTTOM_LOBE_MAX)
                 else -> rnd.range(SIDE_LOBE_MIN, SIDE_LOBE_MAX)
             } * d
-            lobeWidths[lobes++] = lw
+            lobeWidths[i] = lw
             sum += lw
         }
-        // Drop a final sliver lobe, then scale every lobe so the ring closes exactly.
-        if (lobes > 3 && sum - perimeter > lobeWidths[lobes - 1] * 0.5f) {
-            sum -= lobeWidths[--lobes]
-        }
+        // Scale all eight authored lobes so the ring closes exactly.
         val fit = perimeter / sum
         for (i in 0 until lobes) lobeWidths[i] *= fit
 
@@ -203,7 +203,7 @@ public class NoteContour {
 
     public companion object {
         public const val POINTS_PER_LOBE: Int = 6
-        public const val MAX_LOBES: Int = 56
+        public const val MAX_LOBES: Int = 8
         public const val MAX_POINTS: Int = MAX_LOBES * POINTS_PER_LOBE
 
         // Inner core insets (dp). Card content is padded ≥ 14 dp, so the core

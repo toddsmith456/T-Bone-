@@ -1,17 +1,24 @@
 package social.tbone.ui.meadowmark
 
 import android.app.Activity
+import android.graphics.BitmapFactory
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.view.WindowCompat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import dev.meadowmark.theme.Meadowmark
+import dev.meadowmark.morph.LocalMeadowmarkTextures
+import dev.meadowmark.morph.MeadowmarkTextureSet
 import dev.meadowmark.theme.MeadowmarkFonts
 import dev.meadowmark.theme.MeadowmarkTheme
 import dev.meadowmark.theme.MeadowmarkThemeState
@@ -56,6 +63,13 @@ val MeadowmarkAppFonts: MeadowmarkFonts = MeadowmarkFonts(
 fun MeadowmarkHost(state: MeadowmarkThemeState, content: @Composable () -> Unit) {
     MeadowmarkTheme(state = state, fonts = MeadowmarkAppFonts) {
         val c = Meadowmark.colors
+        val context = LocalContext.current
+        val textureSet = remember(context) {
+            MeadowmarkTextureSet(
+                cloudGrain = BitmapFactory.decodeResource(context.resources, R.drawable.meadowmark_cloud_grain).asImageBitmap(),
+                stoneGrain = BitmapFactory.decodeResource(context.resources, R.drawable.meadowmark_stone_grain).asImageBitmap(),
+            )
+        }
         MeadowmarkSystemBars(darkIcons = !c.isNight)
         SideEffect {
             // Explicit role mapping: muted and dim text use the note-ink family,
@@ -76,7 +90,9 @@ fun MeadowmarkHost(state: MeadowmarkThemeState, content: @Composable () -> Unit)
                 greenText = if (c.isNight) GreenTextNight else GreenTextDay,
             )
         }
-        content()
+        CompositionLocalProvider(LocalMeadowmarkTextures provides textureSet) {
+            content()
+        }
     }
 }
 

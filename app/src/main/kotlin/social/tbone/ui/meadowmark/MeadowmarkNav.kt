@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.meadowmark.components.DewBead
 import dev.meadowmark.components.FlowerIcon
+import dev.meadowmark.components.MeadowmarkGlassSurface
 import dev.meadowmark.icons.JewelGarden
 import dev.meadowmark.theme.Meadowmark
 import dev.meadowmark.theme.MeadowmarkMotion
@@ -83,7 +85,7 @@ fun MeadowmarkBottomBar(
 ) {
     val colors = Meadowmark.colors
     val shape = RoundedCornerShape(26.dp)
-    Row(
+    MeadowmarkGlassSurface(
         modifier = modifier
             .navigationBarsPadding()
             .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -93,24 +95,27 @@ fun MeadowmarkBottomBar(
                 shape = shape,
                 ambientColor = colors.ink.copy(alpha = 0.18f),
                 spotColor = colors.ink.copy(alpha = 0.22f),
-            )
-            .clip(shape)
-            .background(colors.surface.copy(alpha = 0.97f), shape)
-            .border(1.dp, colors.rule.copy(alpha = 0.7f), shape)
-            .padding(horizontal = 6.dp, vertical = if (compact) 4.dp else 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ),
+        shape = shape,
     ) {
-        BottomTab.entries.forEach { tab ->
-            val active = tab == selected
-            val badge = (hasNotifications && tab == BottomTab.NOTIF) || (hasUpdate && tab == BottomTab.TOOLS)
-            MeadowmarkBarItem(
-                tab = tab,
-                active = active,
-                badge = badge,
-                compact = compact,
-                onClick = { onSelect(tab) },
-                modifier = Modifier.weight(1f),
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = if (compact) 4.dp else 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            BottomTab.entries.forEach { tab ->
+                val active = tab == selected
+                val badge = (hasNotifications && tab == BottomTab.NOTIF) || (hasUpdate && tab == BottomTab.TOOLS)
+                MeadowmarkBarItem(
+                    tab = tab,
+                    active = active,
+                    badge = badge,
+                    compact = compact,
+                    onClick = { onSelect(tab) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -162,7 +167,12 @@ private fun MeadowmarkBarItem(
                         alpha = pill
                         scaleX = 0.72f + 0.28f * pill
                     }
-                    .background(colors.accentContainer, RoundedCornerShape(16.dp)),
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(colors.accentContainer.copy(alpha = 0.52f), colors.accentContainer.copy(alpha = 0.28f)),
+                        ),
+                        RoundedCornerShape(16.dp),
+                    ),
             )
             FlowerIcon(
                 imageVector = meadowmarkFlower(tab),
