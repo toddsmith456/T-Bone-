@@ -44,3 +44,4 @@ Roborazzi screen screenshots arrive with Phase 2, where the scene needs them.
 - **Palette**: night surfaces are now dark with light ink. Accents have separate day and night tones. Muted text, dim text, danger, warn and greentext all reach ≥ 4.5:1 on cloud and stone (test-enforced). BonyColors are now mirrored with an explicit role map instead of the Material scheme.
 - **Art gate**: a Robolectric screenshot test renders day and night landscapes at mdpi, xhdpi and xxhdpi. The renders are published to `ci-log-meadowmark/shots/`.
 - Classic and Youniversal are unchanged: every adapter is a pass-through when Meadowmark is off.
+- Build: CI run 47260034649 ✅ (assemble, unit tests and art gate, privacy). Artifact `T-Bone-Meadowmark-phase-2-674cb1294f`.
