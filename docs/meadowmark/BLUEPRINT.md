@@ -202,6 +202,8 @@ social.tbone.ui.meadowmark   ← the ONLY place that knows both worlds (adapters
 
 **Every phase follows the same loop:** build → screenshot tests (day/night × 3 densities) → art gate → perf check → commit tagged `[meadowmark apk] Phase N` → CI builds the signed APK → I report the artifact link and what to test.
 
+**MANDATORY BUILD FOLLOW-THROUGH — ALWAYS MONITOR BUILDS TILL COMPLETION.** A push or queued/running check is not a completed phase. For every CI build, stay with the run until it reaches a terminal state (success or failure); check the build, privacy gate, unit tests, screenshot/art gate, signing/identity verification, and artifact upload. If any step fails, inspect CI diagnostics, make and push the needed fix, then monitor the follow-up run all the way to completion. Repeat until the signed APK artifact is successfully uploaded and verified, or report the precise blocker and do not claim the phase/artifact is complete. Never leave a build running unattended or tell the user it is done based only on a successful push or assemble step.
+
 ---
 
 ## 9. Risks
