@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
@@ -333,15 +334,49 @@ private class NoteSurfaceElement(
     }
 }
 
+/** Test hook: observes every surface draw (seed and the local horizon it used). */
+internal fun interface NoteSurfaceDrawSpy {
+    fun onDraw(seed: Long, hzLocal: Float)
+}
+
+internal object NoteSurfaceDebug {
+    @JvmField
+    var spy: NoteSurfaceDrawSpy? = null
+}
+
+/*
+ * How a surface stays in step with the horizon while its row moves:
+ *
+ * - Its draw reads the landscape's motion source (the feed list's layout), so
+ *   every scroll frame — drag, fling, programmatic jump, or a row above it
+ *   resizing — invalidates the draw in that same frame.
+ * - Its draw reads its own position from its live layout coordinates (after
+ *   layout, before drawing), never from a value cached by a callback. Lazy
+ *   lists move rows by re-placing them, and position callbacks are not a
+ *   reliable per-frame signal for that.
+ * - Global-position callbacks remain as a backstop for movement the motion
+ *   source does not cover (e.g. a surface outside a list).
+ */
 private class NoteSurfaceNode(
     var seed: Long,
     var material: NoteMaterial,
     var horizon: MeadowmarkHorizon?,
-) : Modifier.Node(), LayoutModifierNode, DrawModifierNode, GlobalPositionAwareModifierNode {
+) : Modifier.Node(), LayoutModifierNode, DrawModifierNode, GlobalPositionAwareModifierNode,
+    LayoutAwareModifierNode {
 
     private val painter = NoteSurfacePainter()
+    private var coordinates: LayoutCoordinates? = null
     private var rootY = Float.NaN
     private var height = 0f
+
+    override fun onPlaced(coordinates: LayoutCoordinates) {
+        this.coordinates = coordinates
+    }
+
+    override fun onDetach() {
+        coordinates = null
+        rootY = Float.NaN
+    }
 
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val placeable = measurable.measure(constraints)
@@ -367,10 +402,15 @@ private class NoteSurfaceNode(
     }
 
     override fun ContentDrawScope.draw() {
-        val hzRoot = horizon?.yInRoot ?: Float.NaN // observed: a horizon move re-draws
+        val h = horizon
+        h?.observeMotion() // observed: any movement of the content re-draws
+        val hzRoot = h?.yInRoot ?: Float.NaN // observed: a horizon move re-draws
+        val c = coordinates
+        if (c != null && c.isAttached) rootY = c.positionInRoot().y
         painter.ensure(size.width, size.height, density, seed)
         val local = if (hzRoot.isNaN() || rootY.isNaN()) Float.NaN else hzRoot - rootY
         with(painter) { drawSurface(material, local) }
+        NoteSurfaceDebug.spy?.onDraw(seed, local)
         drawContent()
     }
 }

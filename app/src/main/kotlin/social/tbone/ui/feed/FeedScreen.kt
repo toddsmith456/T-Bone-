@@ -407,7 +407,7 @@ fun FeedScreen(
         // ── Feed content ─────────────────────────────────────────────────────
         // Meadowmark places the viewport inside its landscape; other engines
         // get the same modifier back untouched.
-        MeadowmarkFeedViewport(modifier = Modifier.weight(1f)) { viewportModifier ->
+        MeadowmarkFeedViewport(modifier = Modifier.weight(1f), listState = listState) { viewportModifier ->
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { isRefreshing = true; viewModel.refresh() },

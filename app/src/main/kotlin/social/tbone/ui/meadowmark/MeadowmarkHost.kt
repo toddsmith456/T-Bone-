@@ -1,6 +1,11 @@
 package social.tbone.ui.meadowmark
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.text.font.Font
@@ -51,6 +56,7 @@ val MeadowmarkAppFonts: MeadowmarkFonts = MeadowmarkFonts(
 fun MeadowmarkHost(state: MeadowmarkThemeState, content: @Composable () -> Unit) {
     MeadowmarkTheme(state = state, fonts = MeadowmarkAppFonts) {
         val c = Meadowmark.colors
+        MeadowmarkSystemBars(darkIcons = !c.isNight)
         SideEffect {
             // Explicit role mapping: muted and dim text use the note-ink family,
             // which is contrast-tested on page, surface, cloud and stone alike.
@@ -72,4 +78,24 @@ fun MeadowmarkHost(state: MeadowmarkThemeState, content: @Composable () -> Unit)
         }
         content()
     }
+}
+
+/** Status and navigation bar icons that stay legible on the morning sky and the night sky. */
+@Composable
+private fun MeadowmarkSystemBars(darkIcons: Boolean) {
+    val view = LocalView.current
+    if (view.isInEditMode) return
+    val window = view.context.findActivity()?.window ?: return
+    SideEffect {
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = darkIcons
+            isAppearanceLightNavigationBars = darkIcons
+        }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

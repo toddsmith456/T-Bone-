@@ -45,3 +45,9 @@ Roborazzi screen screenshots arrive with Phase 2, where the scene needs them.
 - **Art gate**: a Robolectric screenshot test renders day and night landscapes at mdpi, xhdpi and xxhdpi. The renders are published to `ci-log-meadowmark/shots/`.
 - Classic and Youniversal are unchanged: every adapter is a pass-through when Meadowmark is off.
 - Build: CI run 47260034649 ✅ (assemble, unit tests and art gate, privacy). Artifact `T-Bone-Meadowmark-phase-2-674cb1294f`.
+
+## Phase 2.1 — Latest app + live morph
+
+- **Rebased on the latest app**: merged `beta` (the 0.6.5 line: spam signals and advanced filters, profile editor, holiday themes, Amber serialisation, media geometry fixes and more). Holiday decorations and their one-time prompt belong to the Classic and Youniversal engines and are skipped while Meadowmark is active. Meadowmark now sets its own status/navigation bar icon colours (dark by day, light by night).
+- **The cloud→stone morph now tracks every frame.** Surfaces read their live position while drawing, and their draw observes the feed list's layout, so every drag step, fling frame, programmatic jump or row resize repaints the morph in that same frame. Previously, position callbacks could leave a surface's recorded drawing stale on hardware-rendered devices until it was recomposed.
+- **New live test** (`HorizonMorphLiveTest`): a real landscape plus a LazyColumn under Robolectric's hardware renderer, scrolled through 120 frames and 3 jumps; every visible surface must be drawn for its current position on every frame. It fails on the old code and passes now.

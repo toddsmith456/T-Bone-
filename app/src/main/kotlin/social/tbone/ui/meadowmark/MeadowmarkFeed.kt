@@ -1,6 +1,7 @@
 package social.tbone.ui.meadowmark
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -30,9 +31,17 @@ private val NoteHalfGap = 10.dp
  * [content] receives [modifier] unchanged and nothing else is composed.
  */
 @Composable
-fun MeadowmarkFeedViewport(modifier: Modifier, content: @Composable (Modifier) -> Unit) {
+fun MeadowmarkFeedViewport(
+    modifier: Modifier,
+    listState: LazyListState,
+    content: @Composable (Modifier) -> Unit,
+) {
     if (Meadowmark.active) {
-        MeadowmarkLandscape(modifier) { content(Modifier.fillMaxSize()) }
+        // The list's layout changes on every scroll frame and every row move;
+        // note surfaces read it while drawing so the morph tracks it exactly.
+        MeadowmarkLandscape(modifier, motionSource = { listState.layoutInfo }) {
+            content(Modifier.fillMaxSize())
+        }
     } else {
         content(modifier)
     }
