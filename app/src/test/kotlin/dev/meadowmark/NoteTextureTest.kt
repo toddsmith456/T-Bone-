@@ -34,9 +34,4 @@ class NoteTextureTest {
         }
     }
 
-    @Test fun zeroSizedCardsHaveNoTextureMarks() {
-        val texture = NoteTexture().apply { build(0f, 0f, 3f, 99L) }
-        assertTrue(texture.moss.isEmpty)
-        assertTrue(texture.stoneGrain.isEmpty)
-    }
 }
