@@ -1,6 +1,6 @@
 # Meadowmark Phase 3/4 blueprint audit
 
-Scope checked against `BLUEPRINT.md` v2 §§2–6 and phase table §8, then compared to current source. This is a source audit, not a reading of the changelog. CI and APK verification for the current combined patch are still pending.
+Scope checked against `BLUEPRINT.md` v2 §§2–6 and phase table §8, then compared to current source. This is a source audit, not a reading of the changelog. CI run 47375721129 passed the combined patch and uploaded a signed APK artifact; visual review of generated screenshots remains pending.
 
 ## Phase 3 — The Settling
 
@@ -14,7 +14,7 @@ Scope checked against `BLUEPRINT.md` v2 §§2–6 and phase table §8, then comp
 | 18 dp gutters, 20 dp note gap; zero layout shift | `MeadowmarkFeed.kt` applies 18 dp horizontal and 10 dp vertical row padding; surface draw does not change measured size. | No change. |
 | ≤180 ms settle only on the backing | 180 ms backing-only settle is present in `NoteSurfaceElement`. | No change. |
 | Media/quotes stay inside note geometry and crisp | They remain the measured content child; the backing is drawn separately and the quote preview is nested. | No layout/content restructuring. Quote preview styling is part of Phase 4. |
-| Screenshot/art gate day/night × 3 densities | `LandscapeScreenshotTest` already loops day/night and mdpi/xhdpi/xxhdpi; before this continuation it did not load packaged texture tiles. | Screenshot fixture now decodes and paints the shipped texture tiles. CI execution and image review are still pending. |
+| Screenshot/art gate day/night × 3 densities | `LandscapeScreenshotTest` already loops day/night and mdpi/xhdpi/xxhdpi; before this continuation it did not load packaged texture tiles. | Screenshot fixture now decodes and paints the shipped texture tiles. The CI screenshot test passed; a human visual review of the generated images remains pending. |
 
 ## Phase 4 — Feed Chrome & Kit
 
@@ -32,4 +32,4 @@ Scope checked against `BLUEPRINT.md` v2 §§2–6 and phase table §8, then comp
 - No phase beyond 4 is in this scope.
 - Android system `Toast.makeText` surfaces are platform-owned; they remain platform-rendered. Existing Compose snackbar hosts have the Meadowmark treatment.
 - The screenshot outputs have not yet passed a human art review in this continuation.
-- Compilation, unit tests, CI, signing verification, artifact upload, and checksum verification are pending for this patch. Local Gradle could not resolve Hilt plugin 2.51.1, so its test invocation never reached compilation.
+- CI run 47375721129 passed compilation, unit tests, signing verification, artifact upload, and checksum verification. Local Gradle could not resolve Hilt plugin 2.51.1, so its test invocation never reached compilation.
