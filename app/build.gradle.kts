@@ -164,6 +164,9 @@ android {
     testOptions {
         // Unit tests run on the plain JVM; let android.* stubs return defaults.
         unitTests.isReturnDefaultValues = true
+        // Robolectric art-gate tests need the merged app manifest and drawable
+        // resources (including the Meadowmark texture fixtures) on the JVM.
+        unitTests.isIncludeAndroidResources = true
         // Meadowmark's art-gate renders run under Robolectric native graphics
         // and need a little more heap than the plain JVM tests.
         unitTests.all { it.maxHeapSize = "2g" }
