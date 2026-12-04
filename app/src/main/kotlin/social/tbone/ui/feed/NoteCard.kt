@@ -84,8 +84,6 @@ import social.tbone.ui.meadowmark.meadowmarkNoteContainer
 import dev.meadowmark.components.MeadowmarkAlertDialog
 import dev.meadowmark.components.MeadowmarkOutlinedField
 import dev.meadowmark.components.MeadowmarkDropdownMenu
-import dev.meadowmark.components.FlowerIcon
-import dev.meadowmark.icons.JewelGarden
 import social.tbone.ui.theme.BonyType
 import social.tbone.ui.theme.appCornerShape
 import social.tbone.ui.theme.appClip
@@ -1369,21 +1367,6 @@ private fun LikeButton(
                     style = BonyType.count.copy(color = BonyColors.Accent),
                 )
             }
-        } else if (dev.meadowmark.theme.Meadowmark.active) {
-            EngagementButton(
-                customIcon = { _ ->
-                    FlowerIcon(
-                        imageVector = JewelGarden.daisy,
-                        contentDescription = null,
-                        active = hasReacted,
-                        size = 20.dp,
-                    )
-                },
-                contentDescription = "Like",
-                count = likeCount,
-                tint = if (hasReacted) BonyColors.Accent else BonyColors.TextMute,
-                onClick = onClick,
-            )
         } else {
             EngagementButton(
                 icon = if (hasReacted) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,

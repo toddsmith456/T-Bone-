@@ -6,7 +6,7 @@ Scope checked against `BLUEPRINT.md` v2 §§2–6 and phase table §8, then comp
 
 | Blueprint requirement | Source audit | Current continuation |
 |---|---|---|
-| Cloud and stone are closed contours with matched control points | `NoteContour` had a variable number of lobes/points (bounded by a large maximum), not the blueprint's exact 48. | Changed to retain event-seeded variable lobe detail in scratch geometry, then resample both outlines to exactly 48 paired points at equal perimeter fractions. Added a fixed-count test assertion and clamps that keep sampled control points inside the designed card/gutter bounds. |
+| Cloud and stone are closed contours with matched control points | `NoteContour` had a variable number of lobes/points (bounded by a large maximum), not the blueprint's exact 48. | Restored the earlier eight-lobe silhouette (six samples per lobe) so its familiar puff profile is retained while keeping exactly 48 paired points. Added output clamps to keep control points within the designed card/gutter bounds and the fixed-count test assertion. |
 | Per-point morph follows the point's screen Y | `NoteSurfacePainter.buildMorph` weighted by the average of the cloud and stone point Y values. | Changed to a short fixed-point solve using each interpolated point Y against the horizon seam. |
 | Strict Horizon material seam, independent of card centre | A ±60 dp mask and live horizon coordinates are present; scroll/layout observation invalidates drawing during crossings. | Preserved, and the contour weight now follows the interpolated point. Existing live-morph test remains the guard. |
 | Per-note stable shape and mineral/moss/lichen details | Event id seeds the contour and cached `NoteTexture` paths. | Preserved. Added seamless 128 × 128 generated cloud/stone grain tiles as a separate light texture layer. |
@@ -24,7 +24,7 @@ Scope checked against `BLUEPRINT.md` v2 §§2–6 and phase table §8, then comp
 | Active feed-tab glass chip | Active tab now gets a petal-tinted rounded surface; labels are unchanged. |
 | Rain & Rainbow | Custom rain/ripple/rainbow indicator uses the existing Material pull state and 80 dp threshold; native indicator remains the off-theme fallback. |
 | New-notes pill and loading shimmer | Added the existing count phrasing as an overlaid pill and palette-aware skeleton; empty/loading copy was not changed. |
-| Reaction/zap presentation | Daisy reaction art, quote material treatment, palette-aware zap dialog/field and menu styling; wallet and recipient validation flows retained. |
+| Reaction/zap presentation | The existing heart remains the like control; quote material treatment, palette-aware zap dialog/field and menu styling are Meadowmark-adapted, with wallet and recipient validation flows retained. |
 | Shared component kit | Added glass surface, pill button, field, alert, dropdown, modal sheet, and snackbar host components in `dev.meadowmark.components`. Existing app snackbar hosts route through a theme adapter; five sheet entry points use the shared sheet shell. Default Material components elsewhere still inherit Meadowmark's Material scheme and shapes. |
 
 ### Explicitly not claimed

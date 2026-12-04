@@ -33,12 +33,6 @@ public class NoteContour {
     /** Stone ring, interleaved x/y, in card-local pixels. */
     public val stone: FloatArray = FloatArray(MAX_POINTS * 2)
 
-    // Detailed lobe geometry is baked into scratch rings, then resampled into
-    // the blueprint's fixed 48-point matched contours.
-    private val sourceCloud: FloatArray = FloatArray(SOURCE_MAX_POINTS * 2)
-    private val sourceStone: FloatArray = FloatArray(SOURCE_MAX_POINTS * 2)
-    private val sourceFractions: FloatArray = FloatArray(SOURCE_MAX_POINTS)
-
     public var width: Float = 0f
         private set
     public var height: Float = 0f
@@ -74,9 +68,12 @@ public class NoteContour {
         // Lay out lobe widths around the ring; sides, top and bottom each get
         // their own size range so the cloud is billowy on top and flat below.
         val start = rnd.range(0f, 1f)
-        var lobes = 0
+        // The blueprint fixes the paired cloud/stone contour at 48 points.
+        // Eight lobes × six samples gives every event exactly the same matched
+        // point count, regardless of card size or note length.
+        val lobes = MAX_LOBES
         var sum = 0f
-        while (sum < perimeter && lobes < MAX_LOBES) {
+        for (i in 0 until lobes) {
             core.point((start * 40f * d + sum).mod(perimeter), pt)
             val ny = pt[3]
             val lw = when {
@@ -84,13 +81,10 @@ public class NoteContour {
                 ny > 0.5f -> rnd.range(BOTTOM_LOBE_MIN, BOTTOM_LOBE_MAX)
                 else -> rnd.range(SIDE_LOBE_MIN, SIDE_LOBE_MAX)
             } * d
-            lobeWidths[lobes++] = lw
+            lobeWidths[i] = lw
             sum += lw
         }
-        // Drop a final sliver lobe, then scale every lobe so the ring closes exactly.
-        if (lobes > 3 && sum - perimeter > lobeWidths[lobes - 1] * 0.5f) {
-            sum -= lobeWidths[--lobes]
-        }
+        // Scale all eight authored lobes so the ring closes exactly.
         val fit = perimeter / sum
         for (i in 0 until lobes) lobeWidths[i] *= fit
 
@@ -99,6 +93,7 @@ public class NoteContour {
         // is what makes a cloud read as a cluster of round puffs.
         var s = start * 40f * d
         var n = 0
+        var top = 0f
         for (j in 0 until lobes) {
             val lw = lobeWidths[j]
             core.point((s + lw * 0.5f).mod(perimeter), pt)
@@ -113,15 +108,21 @@ public class NoteContour {
                 val off = if (k == 0) -VALLEY_DEPTH * d else sqrt(max(0f, radius * radius - dx * dx)) - (radius - bulge)
                 val x = pt[0] + pt[2] * off
                 val y = pt[1] + pt[3] * off
-                sourceCloud[n * 2] = x
-                sourceCloud[n * 2 + 1] = y
-                // Keep an unwrapped perimeter fraction so the paired stone
-                // ring can be resampled at the same 48 target positions.
-                sourceFractions[n] = (s + lw * u) / perimeter
+                // Keep the restored eight-lobe silhouette within the original
+                // gutter envelope without changing its fixed 48-point shape.
+                cloud[n * 2] = x.coerceIn(-5.9f * d, w + 5.9f * d)
+                cloud[n * 2 + 1] = y.coerceIn(-6.9f * d, h + 3.9f * d)
+                // Remember where along the perimeter this point sits (0..1) —
+                // the stone uses the same fraction so the rings stay matched.
+                stone[n * 2] = ((s + lw * u).mod(perimeter)) / perimeter
+                top = min(top, cloud[n * 2 + 1])
                 n++
             }
             s += lw
         }
+        count = n
+        overshootTop = -top
+
         // ── Stone: a smooth, slightly lumpy river stone ──────────────────────
         val rock = Perimeter(
             l = STONE_SIDE_INSET * d,
@@ -143,43 +144,16 @@ public class NoteContour {
         val st = sin(tilt)
         val rl = rock.length
         for (i in 0 until n) {
-            val f = sourceFractions[i].mod(1f)
+            val f = stone[i * 2]
             rock.point(f * rl, pt)
             val a = f * TWO_PI
             // Lumps push outward only, so the stone never cuts into the text area.
             val lump = a1 * (0.5f + 0.5f * sin(k1 * a + p1)) + a2 * (0.5f + 0.5f * sin(k2 * a + p2))
             val x = pt[0] + pt[2] * lump - cx
             val y = pt[1] + pt[3] * lump - cy
-            sourceStone[i * 2] = cx + x * ct - y * st
-            sourceStone[i * 2 + 1] = cy + x * st + y * ct
+            stone[i * 2] = (cx + x * ct - y * st).coerceIn(-3.9f * d, w + 3.9f * d)
+            stone[i * 2 + 1] = (cy + x * st + y * ct).coerceIn(-3.9f * d, h + 3.9f * d)
         }
-
-        // Resample both detailed outlines at 48 equally spaced perimeter
-        // fractions. This keeps every morph point paired while retaining the
-        // variable lobe detail at the source resolution.
-        val offset = start * 40f * d / perimeter
-        var segment = 0
-        var outputTop = 0f
-        for (i in 0 until MAX_POINTS) {
-            val target = offset + i.toFloat() / MAX_POINTS
-            while (segment < n - 1 && sourceFractions[segment + 1] < target) segment++
-            val leftFraction = sourceFractions[segment]
-            val rightFraction = if (segment + 1 < n) sourceFractions[segment + 1] else sourceFractions[0] + 1f
-            val t = ((target - leftFraction) / (rightFraction - leftFraction)).coerceIn(0f, 1f)
-            val next = if (segment + 1 < n) segment + 1 else 0
-            val out = i * 2
-            cloud[out] = lerp(sourceCloud[segment * 2], sourceCloud[next * 2], t)
-                .coerceIn(-5.9f * d, w + 5.9f * d)
-            cloud[out + 1] = lerp(sourceCloud[segment * 2 + 1], sourceCloud[next * 2 + 1], t)
-                .coerceIn(-6.9f * d, h + 3.9f * d)
-            stone[out] = lerp(sourceStone[segment * 2], sourceStone[next * 2], t)
-                .coerceIn(-3.9f * d, w + 3.9f * d)
-            stone[out + 1] = lerp(sourceStone[segment * 2 + 1], sourceStone[next * 2 + 1], t)
-                .coerceIn(-3.9f * d, h + 3.9f * d)
-            outputTop = min(outputTop, cloud[out + 1])
-        }
-        count = MAX_POINTS
-        overshootTop = -outputTop
     }
 
     /** Outward bulge (dp) for a lobe of width [wDp] whose normal has vertical component [ny]. */
@@ -231,9 +205,8 @@ public class NoteContour {
 
     public companion object {
         public const val POINTS_PER_LOBE: Int = 6
-        public const val MAX_LOBES: Int = 56
-        public const val MAX_POINTS: Int = 48
-        private const val SOURCE_MAX_POINTS: Int = MAX_LOBES * POINTS_PER_LOBE
+        public const val MAX_LOBES: Int = 8
+        public const val MAX_POINTS: Int = MAX_LOBES * POINTS_PER_LOBE
 
         // Inner core insets (dp). Card content is padded ≥ 14 dp, so the core
         // (and therefore every valley of the cloud) stays clear of the text.
