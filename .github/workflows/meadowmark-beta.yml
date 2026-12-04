@@ -1,0 +1,162 @@
+name: Meadowmark Beta APK
+
+# Meadowmark theme-engine preview builds.
+# Runs ONLY on the `meadowmark` branch, and only when the head commit message
+# contains [meadowmark apk]. It never runs on main, never publishes a GitHub
+# Release, and never touches Zapstore. Output = a signed APK Actions artifact.
+#
+# Package: social.tbone.fork.meadowmark  (installs alongside release + beta)
+on:
+  push:
+    branches: [meadowmark]
+
+permissions:
+  contents: write   # only used to push build diagnostics to ci-log-meadowmark
+
+concurrency:
+  group: meadowmark-beta
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/meadowmark' && contains(github.event.head_commit.message, '[meadowmark apk]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve phase label
+        id: meta
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          PHASE=$(printf '%s' "$MSG" | grep -oiE 'phase[ -]?[0-9]+' | head -1 | tr -d ' ' | tr '[:upper:]' '[:lower:]' | sed 's/phase-\?/phase-/')
+          [ -z "$PHASE" ] && PHASE="wip"
+          echo "phase=$PHASE" >> "$GITHUB_OUTPUT"
+          echo "short=${GITHUB_SHA:0:10}" >> "$GITHUB_OUTPUT"
+
+      - name: Privacy gate
+        id: privacy
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/ci-log"
+          ./scripts/privacy-check.sh 2>&1 | tee "$RUNNER_TEMP/ci-log/privacy.log"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+
+      - name: Require and decode stable signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing $name Actions secret. Meadowmark builds never use fallback debug signing."
+              exit 1
+            fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/beta.keystore"
+          chmod 600 "$RUNNER_TEMP/beta.keystore"
+
+      - name: Build signed Meadowmark APK
+        id: assemble
+        continue-on-error: true
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/beta.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          GRADLE_OPTS: -Xmx3g -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx1536m"
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/ci-log"
+          ./gradlew :app:assembleMeadowmark --stacktrace --no-configuration-cache 2>&1 \
+            | tee "$RUNNER_TEMP/ci-log/assemble.log"
+
+      - name: Run unit tests
+        id: unit_tests
+        if: steps.assemble.outcome == 'success'
+        continue-on-error: true
+        env:
+          GRADLE_OPTS: -Xmx3g -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx1536m"
+        run: |
+          set -o pipefail
+          ./gradlew :app:testMeadowmarkUnitTest --stacktrace --no-configuration-cache 2>&1 \
+            | tee "$RUNNER_TEMP/ci-log/test.log"
+
+      - name: Publish diagnostics to ci-log-meadowmark (always)
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ci-log"
+          cd "$RUNNER_TEMP/ci-log"
+          if [ -f assemble.log ]; then
+            { grep -nE '^(e: |w: .*error|FAILURE|\* What went wrong|> Task .* FAILED|Caused by)' assemble.log \
+                || echo 'no compiler diagnostics matched'; } > diagnostics.txt || true
+            tail -n 400 assemble.log > assemble.tail.log || true
+            rm -f assemble.log
+          fi
+          if [ -f test.log ]; then
+            { grep -nE '^(> Task .* FAILED|FAILURE|\* What went wrong|[a-zA-Z0-9_.]+ > .* FAILED|.*Exception|.*expected:.*)' test.log \
+                || echo 'no test diagnostics matched'; } > test-diagnostics.txt || true
+            tail -n 300 test.log > test.tail.log || true
+            rm -f test.log
+          fi
+          [ -f privacy.log ] && mv privacy.log privacy.txt || true
+          {
+            echo "sha=${{ github.sha }}"
+            echo "run=${{ github.run_id }} attempt=${{ github.run_attempt }}"
+            echo "phase=${{ steps.meta.outputs.phase }}"
+            echo "assemble=${{ steps.assemble.outcome }} tests=${{ steps.unit_tests.outcome }} privacy=${{ steps.privacy.outcome }}"
+          } > status.txt
+          git init -q
+          git config user.email "ci@tbone.local"
+          git config user.name "CI Logger"
+          git add -A
+          git commit -q -m "Meadowmark CI log for ${{ github.sha }}" || true
+          git push --force \
+            "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" \
+            HEAD:ci-log-meadowmark
+
+      - name: Fail on build / privacy / test failure
+        if: steps.assemble.outcome != 'success' || steps.privacy.outcome == 'failure' || steps.unit_tests.outcome == 'failure'
+        run: |
+          echo "assemble=${{ steps.assemble.outcome }} privacy=${{ steps.privacy.outcome }} tests=${{ steps.unit_tests.outcome }}"
+          echo "See the ci-log-meadowmark branch for diagnostics."
+          exit 1
+
+      - name: Verify identity, signature and checksum
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/meadowmark/app-meadowmark.apk
+          test -f "$APK"
+          TOOLS=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          AAPT="$(dirname "$TOOLS")/aapt"
+          "$TOOLS" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/sig.txt"
+          grep -Ei '^(Signer #1|V3\.0 Signer): certificate SHA-256 digest: 0e37601f5716b1476b26a0aed023df97ca8c2ab0c1500cb2d3a7237337f65678$' "$RUNNER_TEMP/sig.txt"
+          "$AAPT" dump badging "$APK" | grep "package: name='social.tbone.fork.meadowmark'"
+          if "$AAPT" dump permissions "$APK" | grep -E 'android.permission.(BLUETOOTH_SCAN|BLUETOOTH_CONNECT|BLUETOOTH_ADVERTISE|NEARBY_WIFI_DEVICES|UWB_RANGING)'; then
+            echo '::error::Nearby-device permission present in APK'
+            exit 1
+          fi
+          mkdir -p out-apk
+          cp "$APK" "out-apk/T-Bone-Meadowmark-${{ steps.meta.outputs.phase }}-${{ steps.meta.outputs.short }}.apk"
+          (cd out-apk && sha256sum *.apk > SHA256SUMS.txt)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: T-Bone-Meadowmark-${{ steps.meta.outputs.phase }}-${{ steps.meta.outputs.short }}
+          path: out-apk/
+          if-no-files-found: error
+          retention-days: 90

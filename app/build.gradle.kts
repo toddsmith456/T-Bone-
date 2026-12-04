@@ -134,6 +134,16 @@ android {
             buildConfigField("boolean", "IS_BETA", "true")
             matchingFallbacks += listOf("release")
         }
+        // Meadowmark theme-engine preview builds (branch: meadowmark only).
+        // Installs side-by-side with release AND beta so the daily driver is untouched.
+        // IS_BETA=true keeps the in-app updater from ever replacing this build.
+        create("meadowmark") {
+            initWith(getByName("beta"))
+            applicationIdSuffix = ".meadowmark"
+            versionNameSuffix = "-meadowmark"
+            buildConfigField("boolean", "IS_BETA", "true")
+            matchingFallbacks += listOf("beta", "release")
+        }
     }
 
     compileOptions {
