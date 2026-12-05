@@ -84,13 +84,17 @@ public fun Modifier.birchLetter(colors: MeadowmarkColors): Modifier = drawWithCa
         1f to colors.bark.copy(alpha = if (colors.isNight) 0.040f else 0.028f),
     )
     val fiberCount = 142
+    val fiberBasePx = 2.2f.dp.toPx()
+    val fiberStepPx = 0.72f.dp.toPx()
+    val longFiberBasePx = 14f.dp.toPx()
+    val longFiberStepPx = 4f.dp.toPx()
     val fibers = buildList {
         // Prime-step spacing gives a quiet, non-repeating distribution without
         // a random source or work during drawing.
         for (i in 0 until fiberCount) {
             val x = ((i * 73 + 19) % 997) / 997f * paperWidth
             val y = ((i * 137 + 41) % 991) / 991f * paperHeight
-            val length = (2.2f + (i * 7 % 11) * 0.72f).dp.toPx()
+            val length = fiberBasePx + (i * 7 % 11) * fiberStepPx
             val rise = ((i * 5 % 9) - 4) * 0.22f
             val stronger = i % 9 == 0
             val color = if (i % 4 == 0) {
@@ -105,7 +109,7 @@ public fun Modifier.birchLetter(colors: MeadowmarkColors): Modifier = drawWithCa
         for (i in 0 until 20) {
             val x = ((i * 191 + 67) % 983) / 983f * paperWidth
             val y = ((i * 313 + 83) % 977) / 977f * paperHeight
-            val length = (14f + (i % 5) * 4f).dp.toPx()
+            val length = longFiberBasePx + (i % 5) * longFiberStepPx
             val rise = ((i % 7) - 3) * 0.38f
             add(PaperFiber(Offset(x, y), Offset(x + length, y + rise), colors.bark.copy(alpha = 0.025f), 0.55f))
         }
