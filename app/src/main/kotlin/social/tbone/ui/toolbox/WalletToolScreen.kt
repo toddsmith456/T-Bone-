@@ -1,5 +1,8 @@
 package social.tbone.ui.toolbox
 
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchIvyRoom
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -75,7 +78,7 @@ fun WalletToolScreen(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(BonyColors.Bg).statusBarsPadding(),
+        modifier = Modifier.fillMaxSize().then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg)).statusBarsPadding(),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
@@ -101,7 +104,7 @@ fun WalletToolScreen(
                     Text("Zaps open an invoice in your external wallet. No wallet connection or private key is stored.", style = BonyType.caption.copy(color = BonyColors.TextDim))
                 }
                 item {
-                    Row(modifier = Modifier.fillMaxWidth().appBorder(1.dp, BonyColors.Rule).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(modifier = Modifier.fillMaxWidth().appBorder(1.dp, BonyColors.Rule).then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Show Lightning zap buttons", style = BonyType.body.copy(color = BonyColors.Text))
                             Text(if (lightningEnabled) "⚡ buttons shown on notes" else "⚡ buttons hidden", style = BonyType.caption.copy(color = BonyColors.TextMute))
@@ -110,11 +113,11 @@ fun WalletToolScreen(
                     }
                 }
                 item {
-                    Column(modifier = Modifier.fillMaxWidth().appBorder(1.dp, BonyColors.Rule).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().appBorder(1.dp, BonyColors.Rule).then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Your Lightning receiving address", style = BonyType.body.copy(color = BonyColors.Text))
                         Text("Publish your Lightning address in your public Nostr profile so clients can find it. Publishing or removing it changes the public profile; it does not change your Monero target.", style = BonyType.caption.copy(color = BonyColors.TextMute))
                         OutlinedTextField(value = lightningAddress, onValueChange = viewModel::setOwnLightningAddress,
-                            modifier = Modifier.fillMaxWidth(), label = { Text("Lightning address or LNURL") },
+                            modifier = Modifier.fillMaxWidth(), textStyle = androidx.compose.ui.text.TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), label = { Text("Lightning address or LNURL") },
                             placeholder = { Text("you@example.com") }, singleLine = true,
                             enabled = activePubkey != null && !loadingLightning,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.None), colors = walletFieldColors())
@@ -142,7 +145,7 @@ fun WalletToolScreen(
                 }
                 item {
                     Row(
-                        modifier = Modifier.fillMaxWidth().appBorder(1.dp, BonyColors.Rule).padding(12.dp),
+                        modifier = Modifier.fillMaxWidth().appBorder(1.dp, BonyColors.Rule).then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
@@ -157,7 +160,7 @@ fun WalletToolScreen(
                 }
                 item {
                     Column(
-                        modifier = Modifier.fillMaxWidth().appBorder(1.dp, BonyColors.Rule).padding(12.dp),
+                        modifier = Modifier.fillMaxWidth().appBorder(1.dp, BonyColors.Rule).then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier).padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text("Your receiving address", style = BonyType.body.copy(color = BonyColors.Text))
@@ -169,6 +172,7 @@ fun WalletToolScreen(
                             value = moneroAddress,
                             onValueChange = viewModel::setOwnMoneroAddress,
                             modifier = Modifier.fillMaxWidth(),
+                            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
                             label = { Text("Monero address") },
                             placeholder = { Text("4… or 8…") },
                             singleLine = true,

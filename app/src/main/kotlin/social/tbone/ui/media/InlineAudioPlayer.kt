@@ -1,5 +1,7 @@
 package social.tbone.ui.media
 
+import dev.meadowmark.material.meadowmarkMediaGlass
+
 import androidx.compose.material3.MaterialTheme
 import social.tbone.ui.theme.appCornerShape
 import androidx.compose.foundation.background
@@ -134,7 +136,7 @@ private fun AudioPlayerCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(BonyColors.SurfaceAlt, shape)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.meadowmarkMediaGlass(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.SurfaceAlt, shape))
             .border(1.dp, BonyColors.Rule, shape)
             .combinedClickable(onClick = {}, onLongClick = onCopyLink)
             .padding(horizontal = 10.dp, vertical = 8.dp),

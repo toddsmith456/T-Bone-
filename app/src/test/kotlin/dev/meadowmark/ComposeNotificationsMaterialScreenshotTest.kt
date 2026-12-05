@@ -28,6 +28,12 @@ import dev.meadowmark.material.birchIvyPlaque
 import dev.meadowmark.material.birchIvyRoom
 import dev.meadowmark.material.birchIvyToolroom
 import dev.meadowmark.material.ivyFrame
+import dev.meadowmark.material.birchCalendarCell
+import dev.meadowmark.material.brassZapShimmer
+import dev.meadowmark.material.geohashStone
+import dev.meadowmark.material.geohashTerrain
+import dev.meadowmark.material.meadowmarkGrassTrace
+import dev.meadowmark.material.meadowmarkMediaGlass
 import dev.meadowmark.material.birchLetter
 import dev.meadowmark.material.morningDewCard
 import dev.meadowmark.material.morningDewChip
@@ -67,7 +73,38 @@ class ComposeNotificationsMaterialScreenshotTest {
                     save(render(activity, screen, colors, notifications = true), File(out, "notifications-dew-${mode(night)}-${screen.label}.png"))
                     save(render(activity, screen, colors, notifications = false, settings = true), File(out, "settings-birch-ivy-${mode(night)}-${screen.label}.png"))
                     save(render(activity, screen, colors, notifications = false, toolbox = true), File(out, "toolbox-birch-ivy-${mode(night)}-${screen.label}.png"))
+                    save(render(activity, screen, colors, notifications = false, phaseNine = true), File(out, "phase9-toolbox-ii-${mode(night)}-${screen.label}.png"))
                 }
+            }
+        } finally {
+            controller.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun renderMeadowmarkShareCardFramesForDayAndNight() {
+        val out = File(System.getProperty("meadowmark.shots") ?: "build/meadowmark-shots").apply { mkdirs() }
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val context = controller.get()
+        try {
+            val event = social.tbone.nostr.Event(
+                id = "ab".repeat(32),
+                pubkey = "cd".repeat(32),
+                createdAt = 1_735_000_000L,
+                kind = 1,
+                tags = emptyList(),
+                content = "Share card Birch and Ivy frame preview.",
+                sig = "",
+            )
+            for (night in listOf(false, true)) {
+                val card = social.tbone.ui.feed.NoteShareCardGenerator.renderCard(
+                    context = context,
+                    event = event,
+                    authorName = "Meadowmark preview",
+                    meadowmarkBrand = true,
+                    night = night,
+                )
+                card.file.copyTo(File(out, "share-card-frame-${mode(night)}.png"), overwrite = true)
             }
         } finally {
             controller.pause().stop().destroy()
@@ -81,6 +118,7 @@ class ComposeNotificationsMaterialScreenshotTest {
         notifications: Boolean,
         settings: Boolean = false,
         toolbox: Boolean = false,
+        phaseNine: Boolean = false,
     ): Bitmap {
         val widthPx = (screen.widthDp * screen.density).toInt()
         val heightPx = (screen.heightDp * screen.density).toInt()
@@ -91,7 +129,33 @@ class ComposeNotificationsMaterialScreenshotTest {
         try {
             compose.setContent {
                 CompositionLocalProvider(LocalDensity provides Density(screen.density)) {
-                    if (toolbox) {
+                    if (phaseNine) {
+                        Column(
+                            modifier = Modifier.fillMaxSize().birchIvyToolroom(colors).padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Column(Modifier.fillMaxWidth().meadowmarkMediaGlass(colors).padding(12.dp)) {
+                                Box(Modifier.fillMaxWidth().height(38.dp).meadowmarkGrassTrace(colors))
+                                Box(Modifier.fillMaxWidth().height(12.dp).birchIvyPlaque(colors))
+                            }
+                            Box(Modifier.fillMaxWidth().height(68.dp).geohashTerrain(colors).padding(8.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Box(Modifier.weight(1f).height(42.dp).geohashStone(colors, own = false))
+                                    Box(Modifier.weight(1f).height(42.dp).geohashStone(colors, own = true))
+                                }
+                            }
+                            Column(Modifier.fillMaxWidth().birchIvyPlaque(colors).padding(8.dp)) {
+                                repeat(3) { row ->
+                                    Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        repeat(7) { col ->
+                                            Box(Modifier.weight(1f).height(30.dp).birchCalendarCell(colors, hasEvents = row == 1 && col == 3, selected = row == 0 && col == 4))
+                                        }
+                                    }
+                                }
+                            }
+                            Box(Modifier.fillMaxWidth().height(44.dp).brassZapShimmer(colors))
+                        }
+                    } else if (toolbox) {
                         Column(
                             modifier = Modifier.fillMaxSize().birchIvyToolroom(colors).padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),

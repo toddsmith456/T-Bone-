@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
@@ -87,6 +88,8 @@ object NoteShareCardGenerator {
         authorPictureUrl: String? = null,
         animatedVideoUrl: String? = null,
         quote: ShareCardQuote? = null,
+        meadowmarkBrand: Boolean = false,
+        night: Boolean = false,
     ): RenderedShareCard {
         val media = ShareCardMediaParser.parse(event)
         val quotedId = event.parsedTags.quotedEventId ?: extractInlineQuoteId(event.content)
@@ -203,16 +206,18 @@ object NoteShareCardGenerator {
         val bitmap = Bitmap.createBitmap(WIDTH, imageHeight, Bitmap.Config.ARGB_8888)
         try {
             val canvas = Canvas(bitmap)
-            drawBackground(canvas, imageHeight)
+            drawBackground(canvas, imageHeight, meadowmarkBrand, night)
             val card = RectF(cardLeft, CARD_TOP, cardRight, cardBottom)
             canvas.drawRoundRect(card, CARD_RADIUS, CARD_RADIUS, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.rgb(15, 24, 27)
                 style = Paint.Style.FILL
             })
             canvas.drawRoundRect(card, CARD_RADIUS, CARD_RADIUS, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.rgb(44, 69, 70)
+                color = if (meadowmarkBrand) {
+                    if (night) Color.rgb(114, 174, 119) else Color.rgb(93, 132, 62)
+                } else Color.rgb(44, 69, 70)
                 style = Paint.Style.STROKE
-                strokeWidth = 1f
+                strokeWidth = if (meadowmarkBrand) 2.5f else 1f
             })
 
             val accent = Color.rgb(112, 226, 185)
@@ -530,17 +535,71 @@ object NoteShareCardGenerator {
     private fun insetRect(rect: RectF, amount: Float): RectF =
         RectF(rect.left + amount, rect.top + amount, rect.right - amount, rect.bottom - amount)
 
-    private fun drawBackground(canvas: Canvas, height: Int) {
+    private fun drawBackground(canvas: Canvas, height: Int, meadowmarkBrand: Boolean, night: Boolean) {
+        if (!meadowmarkBrand) {
+            canvas.drawRect(0f, 0f, WIDTH.toFloat(), height.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(
+                    0f, 0f, WIDTH.toFloat(), height.toFloat(),
+                    intArrayOf(Color.rgb(7, 16, 20), Color.rgb(13, 28, 32), Color.rgb(7, 13, 19)),
+                    null,
+                    Shader.TileMode.CLAMP,
+                )
+            })
+            canvas.drawCircle(WIDTH - 40f, 40f, 260f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(12, 112, 226, 185) })
+            canvas.drawCircle(20f, height - 20f, 240f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(9, 112, 226, 185) })
+            return
+        }
+        val paperTop = if (night) Color.rgb(31, 33, 30) else Color.rgb(239, 231, 213)
+        val paperMid = if (night) Color.rgb(42, 47, 37) else Color.rgb(226, 218, 197)
+        val paperBottom = if (night) Color.rgb(22, 29, 25) else Color.rgb(211, 216, 193)
         canvas.drawRect(0f, 0f, WIDTH.toFloat(), height.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                0f, 0f, WIDTH.toFloat(), height.toFloat(),
-                intArrayOf(Color.rgb(7, 16, 20), Color.rgb(13, 28, 32), Color.rgb(7, 13, 19)),
-                null,
-                Shader.TileMode.CLAMP,
-            )
+            shader = LinearGradient(0f, 0f, WIDTH.toFloat(), height.toFloat(),
+                intArrayOf(paperTop, paperMid, paperBottom), null, Shader.TileMode.CLAMP)
         })
-        canvas.drawCircle(WIDTH - 40f, 40f, 260f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(12, 112, 226, 185) })
-        canvas.drawCircle(20f, height - 20f, 240f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(9, 112, 226, 185) })
+        val ivy = if (night) Color.rgb(113, 177, 123) else Color.rgb(58, 112, 55)
+        val brass = if (night) Color.rgb(219, 183, 109) else Color.rgb(161, 112, 36)
+        val vinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = ivy
+            alpha = if (night) 116 else 94
+            style = Paint.Style.STROKE
+            strokeWidth = 4f
+            strokeCap = Paint.Cap.ROUND
+        }
+        // Fine twin vines frame the card, staying outside the text and media area.
+        val leftVine = Path().apply {
+            moveTo(20f, 170f); cubicTo(92f, 310f, 8f, 510f, 52f, 690f)
+            cubicTo(86f, 880f, 5f, 1100f, 48f, 1320f)
+        }
+        canvas.drawPath(leftVine, vinePaint)
+        val rightVine = Path().apply {
+            moveTo(WIDTH - 20f, 180f); cubicTo(WIDTH - 86f, 355f, WIDTH - 8f, 520f, WIDTH - 50f, 720f)
+            cubicTo(WIDTH - 80f, 900f, WIDTH - 8f, 1110f, WIDTH - 46f, 1320f)
+        }
+        canvas.drawPath(rightVine, vinePaint)
+        val leafPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ivy; alpha = if (night) 96 else 74 }
+        for (i in 0..5) {
+            val y = 250f + i * 220f
+            val direction = if (i % 2 == 0) 1f else -1f
+            canvas.save()
+            canvas.rotate(direction * 34f, 48f, y)
+            canvas.drawOval(28f, y - 12f, 74f, y + 12f, leafPaint)
+            canvas.restore()
+            canvas.save()
+            canvas.rotate(-direction * 34f, WIDTH - 48f, y + 82f)
+            canvas.drawOval(WIDTH - 76f, y + 70f, WIDTH - 30f, y + 94f, leafPaint)
+            canvas.restore()
+        }
+        // Pressed five-petal blossoms at the top corners; purely decorative.
+        val flowerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = brass; alpha = if (night) 154 else 132 }
+        listOf(PointF(54f, 74f), PointF(WIDTH - 54f, 74f), PointF(54f, height - 72f), PointF(WIDTH - 54f, height - 72f)).forEach { center ->
+            for (petal in 0..4) {
+                val angle = Math.toRadians(petal * 72.0 - 90.0)
+                val cx = center.x + kotlin.math.cos(angle).toFloat() * 9f
+                val cy = center.y + kotlin.math.sin(angle).toFloat() * 9f
+                canvas.drawCircle(cx, cy, 4.5f, flowerPaint)
+            }
+            canvas.drawCircle(center.x, center.y, 3.2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = brass })
+        }
     }
 
     private fun downloadBitmap(url: String, maxDimension: Int): Bitmap? = runCatching {

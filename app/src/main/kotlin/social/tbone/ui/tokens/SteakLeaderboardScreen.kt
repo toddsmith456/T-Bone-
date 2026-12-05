@@ -1,5 +1,8 @@
 package social.tbone.ui.tokens
 
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchIvyRoom
+
 import social.tbone.ui.meadowmark.MeadowmarkAwareSnackbarHost
 
 import androidx.compose.foundation.background
@@ -101,7 +104,7 @@ fun SteakLeaderboardScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(feedPageBackground()),
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(feedPageBackground())),
     ) {
         Column(
             modifier = Modifier
@@ -113,7 +116,7 @@ fun SteakLeaderboardScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(feedPageBackground())
+                    .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier else Modifier.background(feedPageBackground()))
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -190,7 +193,7 @@ fun SteakLeaderboardScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 14.dp, vertical = 12.dp)
                             .appBorder(1.dp, BonyColors.Rule)
-                            .background(BonyColors.Surface)
+                            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                             .padding(12.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -363,7 +366,7 @@ private fun LeaderboardRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (isMe) BonyColors.SurfaceAlt else Color.Transparent)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(if (isMe) BonyColors.SurfaceAlt else Color.Transparent))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,

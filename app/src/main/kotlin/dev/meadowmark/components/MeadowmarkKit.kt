@@ -100,6 +100,7 @@ public fun MeadowmarkOutlinedField(
     modifier: Modifier = Modifier,
     singleLine: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    textStyle: androidx.compose.ui.text.TextStyle = androidx.compose.ui.text.TextStyle.Default,
 ) {
     val colors = Meadowmark.colors
     OutlinedTextField(
@@ -109,6 +110,7 @@ public fun MeadowmarkOutlinedField(
         label = { Text(label) },
         singleLine = singleLine,
         keyboardOptions = keyboardOptions,
+        textStyle = textStyle,
         shape = RoundedCornerShape(16.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = colors.accent,

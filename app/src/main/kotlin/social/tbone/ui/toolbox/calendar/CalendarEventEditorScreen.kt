@@ -1,5 +1,7 @@
 package social.tbone.ui.toolbox.calendar
 
+import dev.meadowmark.material.birchIvyRoom
+
 import social.tbone.ui.theme.appBorder
 import android.Manifest
 import android.content.Context
@@ -227,7 +229,7 @@ fun CalendarEventEditorScreen(
     BackHandler { back() }
 
     if (!loaded) {
-        Box(Modifier.fillMaxSize().background(BonyColors.Bg), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg)), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(if (loadFailed) "event unavailable" else "loading event…", color = BonyColors.TextMute)
                 Text("← back", Modifier.clickable { back() }.padding(16.dp), color = BonyColors.Accent)
@@ -239,7 +241,7 @@ fun CalendarEventEditorScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding()
             .imePadding()
             .navigationBarsPadding(),

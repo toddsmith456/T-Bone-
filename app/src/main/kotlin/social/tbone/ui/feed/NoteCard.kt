@@ -1,5 +1,7 @@
 package social.tbone.ui.feed
 
+import dev.meadowmark.material.brassZapShimmer
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.PushPin
@@ -1219,6 +1221,7 @@ private fun NoteEngagementRow(
                             label = "Amount (sats)",
                             singleLine = true,
                             keyboardOptions = numericKeyboard,
+                            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
                         )
                     } else {
                         androidx.compose.material3.OutlinedTextField(
@@ -1227,12 +1230,16 @@ private fun NoteEngagementRow(
                             label = { Text("Amount (sats)") },
                             singleLine = true,
                             keyboardOptions = numericKeyboard,
+                            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
                         )
                     }
                 }
             },
             confirmButton = {
-                androidx.compose.material3.TextButton(enabled = sats != null && sats in 1L..1_000_000L && !zapPending && zapLookupDone && zapRecipient != null && zapSender != null && activePubkey == zapSender, onClick = {
+                androidx.compose.material3.TextButton(
+                    modifier = if (dev.meadowmark.theme.Meadowmark.active) Modifier.brassZapShimmer(dev.meadowmark.theme.Meadowmark.colors) else Modifier,
+                    enabled = sats != null && sats in 1L..1_000_000L && !zapPending && zapLookupDone && zapRecipient != null && zapSender != null && activePubkey == zapSender,
+                    onClick = {
                     val amount = sats ?: return@TextButton
                     val address = zapRecipient?.address ?: return@TextButton
                     val sender = zapSender ?: return@TextButton

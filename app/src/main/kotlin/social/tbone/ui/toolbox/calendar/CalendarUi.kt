@@ -1,5 +1,7 @@
 package social.tbone.ui.toolbox.calendar
 
+import dev.meadowmark.material.birchCalendarCell
+
 import social.tbone.ui.theme.appBorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -162,6 +164,7 @@ private fun DayCell(
     val isSelected = date != null && date == selected
     Box(
         modifier = modifier
+            .then(if (date != null && dev.meadowmark.theme.Meadowmark.active) Modifier.birchCalendarCell(dev.meadowmark.theme.Meadowmark.colors, hasEvents = titles.isNotEmpty(), selected = isSelected) else Modifier)
             .then(if (date != null) Modifier.clickable(onClick = onClick) else Modifier)
             // Selection = thin line around the ENTIRE square.
             .then(if (isSelected) Modifier.appBorder(1.dp, BonyColors.Accent) else Modifier),

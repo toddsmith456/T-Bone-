@@ -1,5 +1,9 @@
 package social.tbone.ui.audio
 
+import dev.meadowmark.material.birchIvyToolroom
+import dev.meadowmark.material.meadowmarkMediaGlass
+import dev.meadowmark.material.meadowmarkGrassTrace
+
 import dev.meadowmark.components.MeadowmarkModalBottomSheet
 
 import androidx.compose.foundation.Image
@@ -210,7 +214,7 @@ fun AudioPlayerScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyToolroom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding(),
     ) {
         Row(
@@ -736,6 +740,9 @@ private fun PlaybackControls(snapshot: PlaybackSnapshot, controller: MediaContro
             Text(formatDuration(snapshot.positionMs), style = BonyType.caption.copy(color = BonyColors.TextMute))
             Text(if (snapshot.isBuffering) "Buffering…" else formatDuration(snapshot.durationMs), style = BonyType.caption.copy(color = BonyColors.TextMute))
         }
+        if (dev.meadowmark.theme.Meadowmark.active) {
+            Box(Modifier.fillMaxWidth().height(12.dp).meadowmarkGrassTrace(dev.meadowmark.theme.Meadowmark.colors))
+        }
         Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { controller?.seekToPreviousMediaItem() }, enabled = controller != null && snapshot.hasPrevious) {
                 Icon(Icons.Default.SkipPrevious, "Previous track", Modifier.size(32.dp), tint = if (snapshot.hasPrevious) BonyColors.Text else BonyColors.TextMute)
@@ -869,7 +876,8 @@ private fun FullPlayer(snapshot: PlaybackSnapshot, controller: MediaController?,
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val compact = maxHeight < 420.dp || LocalDensity.current.fontScale > 1.4f
         val artSize = if (compact) 88.dp else minOf(maxWidth - 32.dp, maxHeight * 0.48f, 320.dp).coerceAtLeast(88.dp)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 12.dp)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.meadowmarkMediaGlass(dev.meadowmark.theme.Meadowmark.colors).padding(12.dp) else Modifier), horizontalAlignment = Alignment.CenterHorizontally) {
             if (compact) Row(verticalAlignment = Alignment.CenterVertically) {
                 TrackArt(snapshot.artworkUri, snapshot.artwork, Modifier.size(artSize))
                 Column(Modifier.weight(1f).padding(start = 12.dp)) { NowPlayingIdentity(snapshot) }
