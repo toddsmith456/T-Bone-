@@ -2247,8 +2247,26 @@ internal fun BonyToggle(
         return
     }
     if (dev.meadowmark.theme.Meadowmark.active) {
-        // Meadowmark: Material switch in Meadowmark colours (Birch & Ivy controls arrive with the Settings phase).
-        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        // Birch thumb with a brass track keeps the familiar switch semantics while
+        // making the control read as part of the Settings material system.
+        val birch = dev.meadowmark.theme.Meadowmark.colors
+        androidx.compose.material3.Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            colors = androidx.compose.material3.SwitchDefaults.colors(
+                checkedThumbColor = birch.birch,
+                checkedTrackColor = birch.brass.copy(alpha = 0.78f),
+                checkedBorderColor = birch.brass,
+                uncheckedThumbColor = birch.birchShade,
+                uncheckedTrackColor = birch.bark.copy(alpha = 0.36f),
+                uncheckedBorderColor = birch.bark.copy(alpha = 0.62f),
+                disabledCheckedThumbColor = birch.birch.copy(alpha = 0.52f),
+                disabledCheckedTrackColor = birch.brass.copy(alpha = 0.28f),
+                disabledUncheckedThumbColor = birch.birchShade.copy(alpha = 0.46f),
+                disabledUncheckedTrackColor = birch.bark.copy(alpha = 0.16f),
+            ),
+        )
         return
     }
     val label = if (checked) "◉ ON" else "○ OFF"

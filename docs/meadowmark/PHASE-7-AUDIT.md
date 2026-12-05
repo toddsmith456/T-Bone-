@@ -6,7 +6,7 @@ Scope: `BLUEPRINT.md` §7, Phase 7. Settings uses Birch & Ivy materials without 
 
 - `dev.meadowmark.material.BirchIvy.kt` provides a deterministic, low-contrast birch-plank room backing with subtle lenticels and an outlined Birch plaque for interactive panels. Drawing is modifier-only; it adds no layout size, state, or per-frame animation.
 - Meadowmark Settings, account/relay/Blossom/filter/screen-time/offline-list screens, home-feed manager, PIN setup/lock, and onboarding now use the Birch room backdrop. Interactive panel surfaces in Settings and its manager/filter/onboarding surfaces use the plaque material. Non-Meadowmark branches keep their former Bony/M3 backgrounds.
-- Settings values, row semantics, PIN behavior, relays, home-feed ordering/visibility rules, filters, onboarding copy and actions are unchanged.
+- Meadowmark Settings toggles now use Birch thumbs and brass tracks, with night/day-aware Meadowmark token colors. Settings values, row semantics, PIN behavior, relays, home-feed ordering/visibility rules, filters, onboarding copy and actions are unchanged.
 - Owner-requested Phase 6 refinements are included: removed the decorative bead/highlight from each notification card while retaining card glass; made the summary strip transparent in Meadowmark and placed its content above the regular Meadowmark landscape; increased the dark Birch paper tokens slightly without changing day tokens.
 
 ## Verification status
