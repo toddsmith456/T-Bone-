@@ -233,7 +233,7 @@ public class NoteSurfacePainter {
             // tiny marks are generated once per note, never in the frame loop.
             clipPath(path) {
                 drawPath(texture.cloudLight, color = Color.White.copy(alpha = 0.34f))
-                drawPath(texture.cloudShade, color = m.cloudEdge.copy(alpha = 0.30f))
+                drawPath(texture.cloudShade, color = m.cloudEdge.copy(alpha = 0.36f))
             }
             if (m.night < 0.5f) drawPath(path, edgeBrush, alpha = 0.55f * (1f - m.night * 2f), style = m.edgeStroke)
         }
@@ -301,8 +301,8 @@ public class NoteSurfacePainter {
         cloudVolumeBrush = Brush.verticalGradient(
             0f to Color.Transparent,
             0.58f to Color.Transparent,
-            0.82f to m.cloudEdge.copy(alpha = 0.05f),
-            1f to m.cloudEdge.copy(alpha = 0.20f),
+            0.78f to m.cloudEdge.copy(alpha = 0.10f),
+            1f to m.cloudEdge.copy(alpha = 0.32f),
             startY = top,
             endY = h,
         )

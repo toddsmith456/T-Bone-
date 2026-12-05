@@ -52,8 +52,8 @@ internal class NoteTexture {
         repeat(CLOUD_MARKS) { i ->
             // Larger, softly elliptical patches read as lobe volume instead of
             // fine mineral grain; the separate stone marks remain much smaller.
-            val rx = rnd.range(5.5f, 11.5f) * density
-            val ry = rx * rnd.range(0.32f, 0.62f)
+            val rx = rnd.range(8f, 16f) * density
+            val ry = rx * rnd.range(0.38f, 0.72f)
             val (x, y) = positionOnEdge(maxOf(rx, ry))
             oval(if (i % 3 == 0) cloudShade else cloudLight, x, y, rx, ry)
         }
@@ -93,7 +93,7 @@ internal class NoteTexture {
     }
 
     private companion object {
-        const val CLOUD_MARKS = 34
+        const val CLOUD_MARKS = 20
         const val STONE_GRAIN_MARKS = 96
         const val MOSS_CLUSTERS = 8
         const val LICHEN_MARKS = 18
