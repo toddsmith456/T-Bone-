@@ -47,7 +47,7 @@ internal fun IconSettings() {
     val context = LocalContext.current
     val manager = remember { StealthManager(context.applicationContext) }
     var chosen by remember { mutableStateOf(manager.selectedAlias()) }
-    val meadowmarkIconAvailable = social.tbone.BuildConfig.FLAVOR == "meadowmark"
+    val meadowmarkIconAvailable = social.tbone.BuildConfig.BUILD_TYPE == "meadowmark"
     var mode by remember { mutableStateOf(when {
         chosen == "LauncherSnowy" -> "snowy"
         chosen == "LauncherAlternative" -> "alternative"
@@ -103,7 +103,7 @@ internal fun StartupAppearance(context: Context) {
     val resource = when {
         choice == "LauncherSnowy" -> social.tbone.R.drawable.icon_snowy_foreground
         choice == "LauncherAlternative" -> social.tbone.R.mipmap.icon_alternative_steak
-        choice == "LauncherMeadowmark" && social.tbone.BuildConfig.FLAVOR == "meadowmark" -> context.resources.getIdentifier("icon_meadowmark_launcher", "mipmap", context.packageName)
+        choice == "LauncherMeadowmark" && social.tbone.BuildConfig.BUILD_TYPE == "meadowmark" -> context.resources.getIdentifier("icon_meadowmark_launcher", "mipmap", context.packageName)
         choice.startsWith("LauncherColor") && choice.length == "LauncherColor00".length -> context.resources.getIdentifier("icon_color_${choice[13]}_${choice[14]}", "drawable", context.packageName)
         else -> social.tbone.R.drawable.ic_launcher_foreground
     }
