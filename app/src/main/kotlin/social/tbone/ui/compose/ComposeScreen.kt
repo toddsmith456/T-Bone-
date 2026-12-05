@@ -136,6 +136,8 @@ fun ComposeScreen(
     val profiles by viewModel.profiles.collectAsStateWithLifecycle()
     var showPreview by rememberSaveable { mutableStateOf(false) }
     var letterFolded by remember { mutableStateOf(false) }
+    val meadowmarkActive = Meadowmark.active
+    val reduceMotion = Meadowmark.environment.reduceMotion
     val foldProgress by animateFloatAsState(
         targetValue = if (letterFolded && Meadowmark.active && !Meadowmark.environment.reduceMotion) 1f else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
@@ -148,7 +150,7 @@ fun ComposeScreen(
         viewModel.effects.collect { effect ->
             when (effect) {
                 ComposeEffect.Published -> {
-                    if (Meadowmark.active && !Meadowmark.environment.reduceMotion) {
+                    if (meadowmarkActive && !reduceMotion) {
                         letterFolded = true
                         delay(280)
                     }
@@ -373,20 +375,26 @@ fun ComposeScreen(
             .fillMaxSize()
             .background(BonyColors.Bg),
     ) {
+        if (Meadowmark.active) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .birchLetter(Meadowmark.colors)
+                    .graphicsLayer {
+                        translationY = -size.height * 0.075f * foldProgress
+                        rotationX = 5.5f * foldProgress
+                        scaleY = 1f - 0.025f * foldProgress
+                        alpha = 1f - 0.07f * foldProgress
+                        cameraDistance = 18f * density
+                    },
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .imePadding()
-                .navigationBarsPadding()
-                .then(if (Meadowmark.active) Modifier.birchLetter(Meadowmark.colors) else Modifier)
-                .graphicsLayer {
-                    translationY = -size.height * 0.075f * foldProgress
-                    rotationX = 5.5f * foldProgress
-                    scaleY = 1f - 0.025f * foldProgress
-                    alpha = 1f - 0.07f * foldProgress
-                    cameraDistance = 18f * density
-                },
+                .navigationBarsPadding(),
         ) {
             // ── Top bar ───────────────────────────────────────────────────────
             Row(

@@ -1,0 +1,141 @@
+package dev.meadowmark
+
+import androidx.activity.ComponentActivity
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import dev.meadowmark.material.birchLetter
+import dev.meadowmark.material.morningDewCard
+import dev.meadowmark.material.morningDewChip
+import dev.meadowmark.theme.MeadowmarkColors
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.io.FileOutputStream
+
+/** Day/night × three pixel densities for the Phase 6 authored material surfaces. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [33])
+class ComposeNotificationsMaterialScreenshotTest {
+    private data class Screen(val density: Float, val widthDp: Int, val heightDp: Int, val label: String)
+
+    private val screens = listOf(
+        Screen(1f, 360, 600, "mdpi"),
+        Screen(2f, 393, 640, "xhdpi"),
+        Screen(2.75f, 411, 660, "xxhdpi"),
+    )
+
+    @Test
+    fun renderComposeAndNotificationMaterials() {
+        val out = File(System.getProperty("meadowmark.shots") ?: "build/meadowmark-shots").apply { mkdirs() }
+        for (night in listOf(false, true)) {
+            val colors = if (night) MeadowmarkColors.Night else MeadowmarkColors.Day
+            for (screen in screens) {
+                save(render(screen, colors, notifications = false), File(out, "compose-letter-${mode(night)}-${screen.label}.png"))
+                save(render(screen, colors, notifications = true), File(out, "notifications-dew-${mode(night)}-${screen.label}.png"))
+            }
+        }
+    }
+
+    private fun render(screen: Screen, colors: MeadowmarkColors, notifications: Boolean): Bitmap {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val widthPx = (screen.widthDp * screen.density).toInt()
+        val heightPx = (screen.heightDp * screen.density).toInt()
+        val compose = ComposeView(activity)
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(screen.density)) {
+                if (!notifications) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().birchLetter(colors),
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(58.dp).background(colors.birch.copy(alpha = 0.70f)))
+                        Column(Modifier.fillMaxSize().padding(20.dp)) {
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(colors.bark.copy(alpha = 0.18f)))
+                            Spacer(Modifier.height(18.dp))
+                            repeat(5) { index ->
+                                Box(
+                                    Modifier.fillMaxWidth(if (index == 4) 0.46f else 0.82f)
+                                        .height(1.dp)
+                                        .background(colors.ink.copy(alpha = 0.10f)),
+                                )
+                                Spacer(Modifier.height(18.dp))
+                            }
+                        }
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxSize().background(colors.page).padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            repeat(4) { index ->
+                                Box(
+                                    Modifier.clip(RoundedCornerShape(50))
+                                        .morningDewChip(colors, selected = index == 0)
+                                        .size(width = 54.dp, height = 30.dp),
+                                )
+                            }
+                        }
+                        repeat(4) { index ->
+                            Column(
+                                modifier = Modifier.fillMaxWidth().morningDewCard(colors).padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Box(Modifier.size(32.dp).clip(CircleShape).background(colors.moss.copy(alpha = 0.45f)))
+                                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Box(Modifier.fillMaxWidth(0.42f + index * 0.06f).height(6.dp).background(colors.text.copy(alpha = 0.7f)))
+                                        Box(Modifier.fillMaxWidth(0.68f).height(4.dp).background(colors.textMute.copy(alpha = 0.48f)))
+                                    }
+                                }
+                                Box(Modifier.fillMaxWidth(0.86f).height(4.dp).background(colors.textDim.copy(alpha = 0.35f)))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        activity.setContentView(compose)
+        compose.measure(
+            View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY),
+        )
+        compose.layout(0, 0, widthPx, heightPx)
+        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        compose.draw(Canvas(bitmap))
+        activity.finish()
+        return bitmap
+    }
+
+    private fun save(bitmap: Bitmap, destination: File) {
+        FileOutputStream(destination).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+    }
+
+    private fun mode(night: Boolean): String = if (night) "night" else "day"
+}

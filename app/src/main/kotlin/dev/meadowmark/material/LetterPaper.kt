@@ -54,6 +54,8 @@ public fun Modifier.birchLetter(colors: MeadowmarkColors): Modifier = drawWithCa
         }
         close()
     }
+    val paperWidth = size.width
+    val paperHeight = size.height
     val paper = Brush.verticalGradient(
         0f to colors.birch.copy(alpha = 0.99f),
         0.52f to colors.birch,
@@ -62,8 +64,8 @@ public fun Modifier.birchLetter(colors: MeadowmarkColors): Modifier = drawWithCa
     val grain = buildList {
         // Precompute a subtle, repeatable set of lenticel-like fine fibers.
         for (i in 0 until 34) {
-            val x = ((i * 73 + 19) % 997) / 997f * size.width
-            val y = ((i * 137 + 41) % 991) / 991f * size.height
+            val x = ((i * 73 + 19) % 997) / 997f * paperWidth
+            val y = ((i * 137 + 41) % 991) / 991f * paperHeight
             val length = 5f + (i % 7) * 2.3f
             add(Triple(Offset(x, y), Offset(x + length, y + (i % 3 - 1) * 1.6f), i % 4 == 0))
         }
