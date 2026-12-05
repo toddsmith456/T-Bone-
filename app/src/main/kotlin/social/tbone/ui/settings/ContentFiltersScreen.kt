@@ -142,7 +142,7 @@ fun ContentFiltersScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg)))
             .statusBarsPadding(),
     ) {
         Row(
@@ -505,7 +505,7 @@ internal fun ParentalPinLock(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding(),
     ) {
         Row(
@@ -608,7 +608,7 @@ private fun ParentalPinSetup(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding(),
     ) {
         Row(
