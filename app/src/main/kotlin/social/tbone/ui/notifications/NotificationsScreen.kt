@@ -234,7 +234,13 @@ fun NotificationsScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            Column(modifier = Modifier.fillMaxSize().background(feedShellBackground())) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (Meadowmark.active) {
+                    // Keep the familiar Meadowmark landscape visible beneath the
+                    // translucent Morning Dew cards and filter controls.
+                    dev.meadowmark.scene.MeadowmarkLandscape(Modifier.matchParentSize()) {}
+                }
+            Column(modifier = Modifier.fillMaxSize().background(if (Meadowmark.active) Color.Transparent else feedShellBackground())) {
                 // The 24h summary bar is ALWAYS visible — even when a selected
                 // filter (e.g. mentions) currently has zero items, the stat
                 // stays up so you can see at a glance what's empty.
@@ -338,6 +344,7 @@ fun NotificationsScreen(
                     }
                     }
                 }
+            }
             }
         }
     }
@@ -539,7 +546,7 @@ private fun DailySummaryBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(BonyColors.Surface)
+            .background(if (Meadowmark.active) Color.Transparent else BonyColors.Surface)
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 10.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),

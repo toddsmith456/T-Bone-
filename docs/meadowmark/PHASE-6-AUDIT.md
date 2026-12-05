@@ -14,8 +14,8 @@ Scope is `BLUEPRINT.md` v2 §7 and §8, Phase 6: Birch Bark Letter for new notes
 
 - `dev.meadowmark.material.LetterPaper.kt` adds the day/night birch paper gradient, deterministic fine fibers, softly shaded deckled edge and quiet highlights; drawing is cached by Compose and does not affect layout or typing bounds. Owner review asked for a more natural finish, so the material is being revised with subtler varied fibers and edge tone before approval.
 - `ComposeScreen.kt` places the full-height content on the letter surface, treats existing sub-surfaces and toolbars in birch, gives send a brass finish, and lifts/folds the letter backing only after `Published`. The 280 ms spring visual wait is skipped whenever Meadowmark/system reduced motion is active; non-Meadowmark behavior is unchanged.
-- `dev.meadowmark.material.MorningDew.kt` adds leaf-glass card and filter-chip treatments. In response to owner feedback, the dew bead has been moved to a quieter open corner and given soft depth/highlights; chip glass and card reflections have been tuned to feel less flat. Updated CI renders and owner re-review are pending.
-- `NotificationsScreen.kt` applies leaf-glass backing around all existing notification row types, glass chips to the existing summary filters, and a refractive aggregate unread bead that ripples away on the existing mark-read state change. The underlying read model and callbacks are unchanged.
+- `dev.meadowmark.material.MorningDew.kt` adds leaf-glass card and filter-chip treatments. On the owner's latest visual refinement request, the decorative bead and its highlight were removed from individual cards; the glass backing, reflections, rim, and filter-chip material remain.
+- `NotificationsScreen.kt` applies leaf-glass backing around all existing notification row types, glass chips to the existing summary filters, and a refractive aggregate unread bead that ripples away on the existing mark-read state change. The summary/list content is transparent over the regular Meadowmark landscape. The underlying aggregate read model and callbacks are unchanged.
 
 ## Gates / remaining
 
@@ -28,4 +28,4 @@ Scope is `BLUEPRINT.md` v2 §7 and §8, Phase 6: Birch Bark Letter for new notes
 - [x] CI run `47542774489` passed signed beta assembly, privacy, unit/art tests, identity/signature/checksum verification, and artifact upload. The signed beta artifact is `T-Bone-Meadowmark-wip-415c26527e`.
 - [ ] Owner review of the Phase 6 beta before declaring the phase complete.
 
-No Phase 7+ work is in scope.
+Owner visual refinement follow-through: the night Birch token was lifted slightly (day tokens unchanged) per the latest review. The owner requested that work continue into Phase 7; Settings implementation and its separate audit are tracked in `PHASE-7-AUDIT.md`. Keep this phase's signed build and visual review evidence attached to the eventual release record.

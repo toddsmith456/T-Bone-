@@ -1,5 +1,6 @@
 package social.tbone.ui.lock
 
+import dev.meadowmark.material.birchIvyRoom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -117,7 +118,7 @@ fun PinSetupScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg),
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom() else Modifier.background(BonyColors.Bg)),
     ) {
         Column(
             modifier = Modifier

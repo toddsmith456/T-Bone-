@@ -1,5 +1,6 @@
 package social.tbone.ui.settings
 
+import dev.meadowmark.material.birchIvyRoom
 import social.tbone.ui.theme.appBorder
 import androidx.compose.runtime.CompositionLocalProvider
 import social.tbone.settings.search.SettingsGroup
@@ -76,7 +77,7 @@ fun ScreenTimeSettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom() else Modifier.background(BonyColors.Bg))
             .statusBarsPadding(),
     ) {
         Row(

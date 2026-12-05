@@ -1,5 +1,8 @@
 package social.tbone.ui.settings
 
+import androidx.compose.ui.graphics.Color
+import dev.meadowmark.material.birchIvyRoom
+import dev.meadowmark.material.birchIvyPlaque
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,6 +69,10 @@ fun AccountManagementScreen(
     var hiddenPinInput by remember { mutableStateOf("") }
 
     Scaffold(
+        modifier = Modifier.then(
+            if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom() else Modifier,
+        ),
+        containerColor = if (dev.meadowmark.theme.Meadowmark.active) Color.Transparent else MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
                 title = { Text("Accounts") },
@@ -154,7 +161,7 @@ fun AccountManagementScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
                     .appBorder(1.dp, BonyColors.Rule)
-                    .background(BonyColors.Surface)
+                    .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque() else Modifier.background(BonyColors.Surface))
                     .padding(12.dp),
             ) {
                 Text("Hidden account", style = BonyType.caption.copy(color = BonyColors.Accent))
@@ -217,7 +224,7 @@ internal fun HideAccountDialog(onCancel: () -> Unit, onHide: (String) -> Unit) {
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp).verticalScroll(rememberScrollState())
-                .appBorder(1.dp, BonyColors.RuleStrong).background(BonyColors.Surface)
+                .appBorder(1.dp, BonyColors.RuleStrong).then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque() else Modifier.background(BonyColors.Surface))
                 .clickable(enabled = false) {}.padding(16.dp),
         ) {
             Text("Hide account", style = BonyType.body.copy(color = BonyColors.Text))

@@ -1,5 +1,7 @@
 package social.tbone.ui.settings
 
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchIvyRoom
 import social.tbone.ui.components.AutoLockMinutesRow
 import social.tbone.ui.theme.appBorder
 import android.content.Context
@@ -179,7 +181,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom() else Modifier.background(BonyColors.Bg))
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState()),
@@ -321,7 +323,7 @@ fun SettingsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 32.dp)
                     .appBorder(1.dp, BonyColors.RuleStrong)
-                    .background(BonyColors.Surface)
+                    .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque() else Modifier.background(BonyColors.Surface))
                     .padding(16.dp),
             ) {
                 Text("Notepad disguise ON", style = BonyType.body.copy(color = BonyColors.Text))
@@ -350,7 +352,7 @@ private fun SettingsTopBar(onBack: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom() else Modifier.background(BonyColors.Bg))
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

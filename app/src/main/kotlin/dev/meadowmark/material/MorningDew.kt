@@ -26,18 +26,6 @@ public fun Modifier.morningDewCard(colors: MeadowmarkColors): Modifier = drawWit
         0.58f to Color.Transparent,
     )
     val border = colors.moss.copy(alpha = if (colors.isNight) 0.28f else 0.22f)
-    // A small bead rests toward the card's open, upper corner instead of
-    // competing with the avatar or text. Layered light gives it a soft lens-like depth.
-    val beadRadius = 5.5.dp.toPx()
-    val beadCenter = Offset(size.width - 17.dp.toPx(), 15.dp.toPx())
-    val beadBrush = Brush.radialGradient(
-        0f to Color.White.copy(alpha = 0.94f),
-        0.22f to colors.dew.copy(alpha = 0.78f),
-        0.72f to colors.dew.copy(alpha = 0.40f),
-        1f to colors.moss.copy(alpha = 0.10f),
-        center = beadCenter - Offset(beadRadius * 0.18f, beadRadius * 0.18f),
-        radius = beadRadius * 1.6f,
-    )
     onDrawBehind {
         drawRoundRect(brush = glass, cornerRadius = radius)
         drawRoundRect(brush = sheen, cornerRadius = radius)
@@ -50,17 +38,6 @@ public fun Modifier.morningDewCard(colors: MeadowmarkColors): Modifier = drawWit
             style = Stroke(width = 0.7.dp.toPx()),
         )
         drawRoundRect(color = border, cornerRadius = radius, style = Stroke(width = 1.dp.toPx()))
-        drawCircle(
-            color = colors.moss.copy(alpha = if (colors.isNight) 0.24f else 0.12f),
-            radius = beadRadius * 1.04f,
-            center = beadCenter + Offset(0f, 1.3.dp.toPx()),
-        )
-        drawCircle(brush = beadBrush, radius = beadRadius, center = beadCenter)
-        drawCircle(
-            color = Color.White.copy(alpha = if (colors.isNight) 0.68f else 0.78f),
-            radius = 1.2.dp.toPx(),
-            center = beadCenter - Offset(1.8.dp.toPx(), 1.9.dp.toPx()),
-        )
     }
 }
 

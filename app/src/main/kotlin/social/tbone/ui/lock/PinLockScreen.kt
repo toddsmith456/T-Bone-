@@ -1,5 +1,6 @@
 package social.tbone.ui.lock
 
+import dev.meadowmark.material.birchIvyRoom
 import social.tbone.ui.theme.appBorder
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
@@ -112,7 +113,7 @@ fun PinLockScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg),
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom() else Modifier.background(BonyColors.Bg)),
     ) {
         Column(
             modifier = Modifier

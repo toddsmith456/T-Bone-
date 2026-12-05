@@ -1,5 +1,7 @@
 package social.tbone.ui.onboarding
 
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchIvyRoom
 import social.tbone.ui.meadowmark.MeadowmarkAwareSnackbarHost
 
 import social.tbone.ui.theme.appBorder
@@ -92,7 +94,7 @@ fun OnboardingScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg),
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom() else Modifier.background(BonyColors.Bg)),
     ) {
         Column(
             modifier = Modifier
@@ -182,7 +184,7 @@ private fun MethodPicker(
         modifier = Modifier
             .fillMaxWidth()
             .appBorder(1.dp, BonyColors.Rule)
-            .background(BonyColors.Surface)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque() else Modifier.background(BonyColors.Surface))
             .padding(14.dp),
     ) {
         Text("> sign in", style = BonyType.body.copy(color = BonyColors.TextDim))
