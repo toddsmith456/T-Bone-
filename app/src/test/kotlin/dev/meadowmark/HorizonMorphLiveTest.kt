@@ -103,6 +103,11 @@ class HorizonMorphLiveTest {
                 frame()
             }
             list.dispatchRawDelta(delta)
+            // PixelCopy completes on the hardware renderer's frame boundary.
+            // Drain the subsequent Compose draw as well before comparing the
+            // layout snapshot to the last draw spy value; this avoids sampling
+            // a pre-scroll render node during Robolectric's native frame handoff.
+            frame()
             frame()
             val visible = list.layoutInfo.visibleItemsInfo
             assertTrue("rows are visible", visible.isNotEmpty())
