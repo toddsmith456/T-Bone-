@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.account.AccountRepositoryTest" tests="29" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:46:54" hostname="runnervm5g69j" time="4.129">
+  <properties/>
+  <testcase name="startup distinguishes empty from corrupt and inconsistent account storage" classname="social.tbone.account.AccountRepositoryTest" time="0.224"/>
+  <testcase name="corrupt key map rolls back account removal and account addition" classname="social.tbone.account.AccountRepositoryTest" time="0.035"/>
+  <testcase name="verified hidden account cannot unlock after removal" classname="social.tbone.account.AccountRepositoryTest" time="0.355"/>
+  <testcase name="all account mutations refuse to replace malformed account json" classname="social.tbone.account.AccountRepositoryTest" time="0.17"/>
+  <testcase name="unknown future account fields are not erased by older app mutations" classname="social.tbone.account.AccountRepositoryTest" time="0.038"/>
+  <testcase name="newly added accounts get seventeen relays without changing existing accounts" classname="social.tbone.account.AccountRepositoryTest" time="0.015"/>
+  <testcase name="legacy empty account is preserved while a new identity receives defaults" classname="social.tbone.account.AccountRepositoryTest" time="0.01"/>
+  <testcase name="full wipe session reset clears hidden decoy and parental unlocks" classname="social.tbone.account.AccountRepositoryTest" time="0.005"/>
+  <testcase name="new account seeded list is a stored snapshot not a legacy fallback" classname="social.tbone.account.AccountRepositoryTest" time="0.011"/>
+  <testcase name="unrelated datastore writes do not re-emit activeAccount" classname="social.tbone.account.AccountRepositoryTest" time="0.175"/>
+  <testcase name="switching to a removed account does not restore its active identifier" classname="social.tbone.account.AccountRepositoryTest" time="0.014"/>
+  <testcase name="hiding missing account reports failure without creating one" classname="social.tbone.account.AccountRepositoryTest" time="0.127"/>
+  <testcase name="late hidden session transition stays rejected after wipe completes" classname="social.tbone.account.AccountRepositoryTest" time="0.002"/>
+  <testcase name="wipe waits for already started account creation before clearing store" classname="social.tbone.account.AccountRepositoryTest" time="0.012"/>
+  <testcase name="legacy hidden pin is migrated only after successful verification" classname="social.tbone.account.AccountRepositoryTest" time="0.249"/>
+  <testcase name="older account records with omitted optional fields remain usable" classname="social.tbone.account.AccountRepositoryTest" time="0.009"/>
+  <testcase name="stale account update does not recreate a cleared account list" classname="social.tbone.account.AccountRepositoryTest" time="0.009"/>
+  <testcase name="concurrent hidden session unlocks do not overwrite one another" classname="social.tbone.account.AccountRepositoryTest" time="0.005"/>
+  <testcase name="readding existing empty and intentional-empty accounts never reseeds them" classname="social.tbone.account.AccountRepositoryTest" time="0.008"/>
+  <testcase name="hide does not overwrite unreadable account data" classname="social.tbone.account.AccountRepositoryTest" time="0.125"/>
+  <testcase name="first account on a new install receives only the new install relay defaults" classname="social.tbone.account.AccountRepositoryTest" time="0.006"/>
+  <testcase name="correct pin migrates every legacy match without changing other accounts" classname="social.tbone.account.AccountRepositoryTest" time="0.743"/>
+  <testcase name="hidden account verifies salted pin and rejects wrong pin" classname="social.tbone.account.AccountRepositoryTest" time="0.484"/>
+  <testcase name="onboarding completion captured before a wipe cannot recreate accounts" classname="social.tbone.account.AccountRepositoryTest" time="0.008"/>
+  <testcase name="shared pin reveals every matching hidden account without revealing others" classname="social.tbone.account.AccountRepositoryTest" time="0.775"/>
+  <testcase name="first account custom relay list is preserved" classname="social.tbone.account.AccountRepositoryTest" time="0.005"/>
+  <testcase name="unreadable accounts do not masquerade as wrong hidden pin" classname="social.tbone.account.AccountRepositoryTest" time="0.005"/>
+  <testcase name="verified hidden account cannot unlock after its pin is changed" classname="social.tbone.account.AccountRepositoryTest" time="0.497"/>
+  <testcase name="unknown nested account fields are preserved by rejecting mutations" classname="social.tbone.account.AccountRepositoryTest" time="0.007"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

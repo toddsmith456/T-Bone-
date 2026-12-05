@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.util.BoundedCopyTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:20" hostname="runnervm5g69j" time="0.003">
+  <properties/>
+  <testcase name="exactLimitSucceedsAndOversizeIsRejected" classname="social.tbone.util.BoundedCopyTest" time="0.001"/>
+  <testcase name="stalledStreamFailsInsteadOfSpinning" classname="social.tbone.util.BoundedCopyTest" time="0.001"/>
+  <testcase name="alreadyCancelledCopyDoesNotReadSource" classname="social.tbone.util.BoundedCopyTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.search.EventQueryTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:20" hostname="runnervm5g69j" time="0.003">
+  <properties/>
+  <testcase name="plain text and empty queries are not event references" classname="social.tbone.ui.search.EventQueryTest" time="0.001"/>
+  <testcase name="an invalid nevent reports an invalid reference instead of falling through" classname="social.tbone.ui.search.EventQueryTest" time="0.0"/>
+  <testcase name="a nevent embedded in a pasted link resolves" classname="social.tbone.ui.search.EventQueryTest" time="0.0"/>
+  <testcase name="nostr URI prefix is accepted" classname="social.tbone.ui.search.EventQueryTest" time="0.001"/>
+  <testcase name="raw 64 char hex is treated as an event id" classname="social.tbone.ui.search.EventQueryTest" time="0.0"/>
+  <testcase name="a hashtag query is never an event reference" classname="social.tbone.ui.search.EventQueryTest" time="0.0"/>
+  <testcase name="bare note1 resolves to the hex id" classname="social.tbone.ui.search.EventQueryTest" time="0.0"/>
+  <testcase name="bare nevent1 resolves and keeps relay hints" classname="social.tbone.ui.search.EventQueryTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.media.InlineVideoPolicyTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:20" hostname="runnervm5g69j" time="0.001">
+  <properties/>
+  <testcase name="VideoPlaybackMode defaults to LOAD_ON_TAP and round-trips prefs" classname="social.tbone.ui.media.InlineVideoPolicyTest" time="0.0"/>
+  <testcase name="prepared video starts on tap and pauses for viewer" classname="social.tbone.ui.media.InlineVideoPolicyTest" time="0.001"/>
+  <testcase name="shouldMountInlineVideo respects mode quality viewer and ai veil" classname="social.tbone.ui.media.InlineVideoPolicyTest" time="0.0"/>
+  <testcase name="load and play starts on first reveal and pauses for viewer" classname="social.tbone.ui.media.InlineVideoPolicyTest" time="0.0"/>
+  <testcase name="autoplay does not play behind the viewer" classname="social.tbone.ui.media.InlineVideoPolicyTest" time="0.0"/>
+  <testcase name="shouldAutoClaimInlineVideo only auto-claims in autoplay mode when unpaused" classname="social.tbone.ui.media.InlineVideoPolicyTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

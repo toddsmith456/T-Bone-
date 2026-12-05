@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.lists.FollowerSnapshotsTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:07" hostname="runnervm5g69j" time="0.007">
+  <properties/>
+  <testcase name="backwardsClockDoesNotKeepOldCacheIndefinitely" classname="social.tbone.lists.FollowerSnapshotsTest" time="0.002"/>
+  <testcase name="unionRetainsBothSamplesAndDeduplicatesCase" classname="social.tbone.lists.FollowerSnapshotsTest" time="0.0"/>
+  <testcase name="cacheExpiresAndDoesNotMixRelayConfigurations" classname="social.tbone.lists.FollowerSnapshotsTest" time="0.001"/>
+  <testcase name="simultaneousSourceUpdatesRetainBothSets" classname="social.tbone.lists.FollowerSnapshotsTest" time="0.003"/>
+  <testcase name="capIsEnforcedAndSourceCoverageIsVisible" classname="social.tbone.lists.FollowerSnapshotsTest" time="0.001"/>
+  <testcase name="invalidationPreventsAnOldFetchFromRepopulatingCache" classname="social.tbone.lists.FollowerSnapshotsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

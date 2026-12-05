@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.settings.search.SettingsSearchNavigationTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:18" hostname="runnervm5g69j" time="0.015">
+  <properties/>
+  <testcase name="reactionHitsStayInTheRealSettingsSection" classname="social.tbone.settings.search.SettingsSearchNavigationTest" time="0.005"/>
+  <testcase name="secondarySettingsScreensCannotHideControlsBehindSearch" classname="social.tbone.settings.search.SettingsSearchNavigationTest" time="0.003"/>
+  <testcase name="eachClickedResultUsesItsOwnDestinationNotTheTopHit" classname="social.tbone.settings.search.SettingsSearchNavigationTest" time="0.002"/>
+  <testcase name="ordinaryCallbacksMustConcretizeQueryPatterns" classname="social.tbone.settings.search.SettingsSearchNavigationTest" time="0.001"/>
+  <testcase name="ordinaryNavigationNeverInjectsTheTemplateAsAQuery" classname="social.tbone.settings.search.SettingsSearchNavigationTest" time="0.0"/>
+  <testcase name="generatedDestinationsExistInTheNavigationGraph" classname="social.tbone.settings.search.SettingsSearchNavigationTest" time="0.003"/>
+  <testcase name="playerSecondaryActionsStayIconOnlyAndInOneRow" classname="social.tbone.settings.search.SettingsSearchNavigationTest" time="0.0"/>
+  <testcase name="arbitraryQueriesAreEncodedExactlyOnce" classname="social.tbone.settings.search.SettingsSearchNavigationTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

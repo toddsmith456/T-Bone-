@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.nostr.Nip19Test" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:13" hostname="runnervm5g69j" time="0.005">
+  <properties/>
+  <testcase name="encodes a plain nevent with just the event id" classname="social.tbone.nostr.Nip19Test" time="0.001"/>
+  <testcase name="encodes a nevent reference with author and kind hints" classname="social.tbone.nostr.Nip19Test" time="0.001"/>
+  <testcase name="address references round trip and reject malformed input" classname="social.tbone.nostr.Nip19Test" time="0.002"/>
+  <testcase name="neventToReference extracts relay hints, author pubkey, and kind" classname="social.tbone.nostr.Nip19Test" time="0.001"/>
+  <testcase name="naddrToAddress preserves embedded TLV relay hints" classname="social.tbone.nostr.Nip19Test" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

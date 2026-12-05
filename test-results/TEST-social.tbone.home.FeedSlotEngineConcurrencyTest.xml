@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.home.FeedSlotEngineConcurrencyTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:07" hostname="runnervm5g69j" time="0.018">
+  <properties/>
+  <testcase name="concurrent slot activations and subscription mutations never race or throw" classname="social.tbone.home.FeedSlotEngineConcurrencyTest" time="0.018"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

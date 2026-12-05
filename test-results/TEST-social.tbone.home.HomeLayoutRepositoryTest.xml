@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.home.HomeLayoutRepositoryTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:07" hostname="runnervm5g69j" time="0.093">
+  <properties/>
+  <testcase name="slot count is capped" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.017"/>
+  <testcase name="loaded becomes true after the first read" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.012"/>
+  <testcase name="upsert updates in place without changing the id" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.006"/>
+  <testcase name="reordering keeps the follow slot first" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.003"/>
+  <testcase name="added slots persist across a new instance" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.007"/>
+  <testcase name="importing junk fails cleanly and changes nothing" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.004"/>
+  <testcase name="a fresh install gets the four default tabs" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.003"/>
+  <testcase name="export and import round-trip the layout" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.008"/>
+  <testcase name="reordering does not lose slots that were not mentioned" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.003"/>
+  <testcase name="an unreadable stored layout falls back to defaults" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.004"/>
+  <testcase name="the follow slot cannot be removed" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.004"/>
+  <testcase name="two feeds of the same type keep distinct identities" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.007"/>
+  <testcase name="reset brings back exactly the shipped tabs" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.004"/>
+  <testcase name="the landing slot defaults to the first visible one" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.001"/>
+  <testcase name="hiding a slot keeps it in the layout so it can come back" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.006"/>
+  <testcase name="the follow slot cannot be hidden" classname="social.tbone.home.HomeLayoutRepositoryTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

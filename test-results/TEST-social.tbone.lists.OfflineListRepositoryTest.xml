@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.lists.OfflineListRepositoryTest" tests="18" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:07" hostname="runnervm5g69j" time="0.13">
+  <properties/>
+  <testcase name="bothListTypesUseCachedCopyOnlyWhenNoLocalStateExists" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.017"/>
+  <testcase name="addByNpubHexAndRejectsGarbageDuplicatesAndSelf" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.011"/>
+  <testcase name="persistsAcrossRepositoryInstances" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.006"/>
+  <testcase name="startFromCopyDoesNotStampSyncTime" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.003"/>
+  <testcase name="mergeImportOnlyAddsNewEntriesAndSkipsOwner" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.005"/>
+  <testcase name="listsAreIsolatedPerAccountAndPerType" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.006"/>
+  <testcase name="startsOffAndEmpty" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.002"/>
+  <testcase name="followsSwitchOnWithoutNetworkOrInitialSync" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.005"/>
+  <testcase name="replaceImportSwapsListButNotFlags" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.005"/>
+  <testcase name="removingAnAccountWipesItsLists" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.015"/>
+  <testcase name="exportFromOneAccountImportIntoAnother" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.01"/>
+  <testcase name="muteSyncUnionsAndKeepsLocalLabelsAndOtherAccounts" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.007"/>
+  <testcase name="storedStateHoldsNoPictureData" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.003"/>
+  <testcase name="syncReplacesTheLocalListWholesaleAndKeepsSwitch" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.005"/>
+  <testcase name="initialSyncEnablesAndSwitchRemembersState" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.007"/>
+  <testcase name="removeAndUndo" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.011"/>
+  <testcase name="followsSyncAddsWithoutDiscardingLocalOnlyEntriesOrLabels" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.005"/>
+  <testcase name="enablingNeverOverwritesImportedOrManuallyEditedLocalData" classname="social.tbone.lists.OfflineListRepositoryTest" time="0.007"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

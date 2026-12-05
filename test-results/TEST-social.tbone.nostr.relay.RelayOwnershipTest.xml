@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.nostr.relay.RelayOwnershipTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:13" hostname="runnervm5g69j" time="0.012">
+  <properties/>
+  <testcase name="switching accounts removes only unowned old relays" classname="social.tbone.nostr.relay.RelayOwnershipTest" time="0.002"/>
+  <testcase name="all seventeen personal relays connect without a total cap" classname="social.tbone.nostr.relay.RelayOwnershipTest" time="0.003"/>
+  <testcase name="legacy empty account uses defaults but intentional empty stays empty" classname="social.tbone.nostr.relay.RelayOwnershipTest" time="0.001"/>
+  <testcase name="transport reset preserves both personal and temporary ownership" classname="social.tbone.nostr.relay.RelayOwnershipTest" time="0.002"/>
+  <testcase name="global session connects only while active and removes disabled relays" classname="social.tbone.nostr.relay.RelayOwnershipTest" time="0.001"/>
+  <testcase name="overlapping leases survive until last owner leaves" classname="social.tbone.nostr.relay.RelayOwnershipTest" time="0.001"/>
+  <testcase name="temporary lease cannot remove a configured relay" classname="social.tbone.nostr.relay.RelayOwnershipTest" time="0.001"/>
+  <testcase name="global and personal pools have no shared connection state" classname="social.tbone.nostr.relay.RelayOwnershipTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

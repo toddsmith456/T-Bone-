@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.spam.ExtraSpamSignalsTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:18" hostname="runnervm5g69j" time="0.005">
+  <properties/>
+  <testcase name="disguiseUsesActualUrlComponentsNotAtSignsInPaths" classname="social.tbone.spam.ExtraSpamSignalsTest" time="0.001"/>
+  <testcase name="invisibleChecksAreConservativeAndMultilingualSafe" classname="social.tbone.spam.ExtraSpamSignalsTest" time="0.0"/>
+  <testcase name="repeatRequiresThreeDistinctEventsFromSameAuthor" classname="social.tbone.spam.ExtraSpamSignalsTest" time="0.003"/>
+  <testcase name="newChecksStartOff" classname="social.tbone.spam.ExtraSpamSignalsTest" time="0.0"/>
+  <testcase name="orderOfRelayArrivalDoesNotChangeWhichCopyIsThird" classname="social.tbone.spam.ExtraSpamSignalsTest" time="0.001"/>
+  <testcase name="togglesGateChecksAndOwnNotesRemainExempt" classname="social.tbone.spam.ExtraSpamSignalsTest" time="0.0"/>
+  <testcase name="repeatWindowAndMinimumAreEnforced" classname="social.tbone.spam.ExtraSpamSignalsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

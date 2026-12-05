@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.spam.AdvancedFiltersTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:18" hostname="runnervm5g69j" time="0.004">
+  <properties/>
+  <testcase name="profileFieldsAreIndependentAndSupportWholeOrAnywhere" classname="social.tbone.spam.AdvancedFiltersTest" time="0.002"/>
+  <testcase name="linksAreAuthorSpecific" classname="social.tbone.spam.AdvancedFiltersTest" time="0.0"/>
+  <testcase name="notification-only authors never activate or hide feed notes" classname="social.tbone.spam.AdvancedFiltersTest" time="0.0"/>
+  <testcase name="instantUsesImmediateParentAndInclusiveSecondsNotArrivalTime" classname="social.tbone.spam.AdvancedFiltersTest" time="0.001"/>
+  <testcase name="defaultsAreInactive" classname="social.tbone.spam.AdvancedFiltersTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

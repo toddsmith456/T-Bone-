@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.media.audio.AudioPlaylistsTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:12" hostname="runnervm5g69j" time="0.005">
+  <properties/>
+  <testcase name="playlistTitlesRemainOrdinaryOnlineBookmarkSets" classname="social.tbone.media.audio.AudioPlaylistsTest" time="0.001"/>
+  <testcase name="onlyAudioAttachmentsAreReturned" classname="social.tbone.media.audio.AudioPlaylistsTest" time="0.003"/>
+  <testcase name="readsTitleArtistAndAlbumFromMatchingAttachmentOnly" classname="social.tbone.media.audio.AudioPlaylistsTest" time="0.0"/>
+  <testcase name="noteProseAndPosterAreNotMusicIdentity" classname="social.tbone.media.audio.AudioPlaylistsTest" time="0.0"/>
+  <testcase name="imetaMimeRecognizesExtensionlessAudioAndIgnoresOtherMedia" classname="social.tbone.media.audio.AudioPlaylistsTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

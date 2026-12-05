@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.wallet.ZapProtocolTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:20" hostname="runnervm5g69j" time="0.011">
+  <properties/>
+  <testcase name="removingMoneroTargetPreservesAllNonMoneroTags" classname="social.tbone.wallet.ZapProtocolTest" time="0.001"/>
+  <testcase name="nip44PayloadDecryptsWithAmethystVector" classname="social.tbone.wallet.ZapProtocolTest" time="0.005"/>
+  <testcase name="parsesMoneroAndXmrPaymentTargetsOnly" classname="social.tbone.wallet.ZapProtocolTest" time="0.0"/>
+  <testcase name="nip44ConversationKeyMatchesAmethystVector" classname="social.tbone.wallet.ZapProtocolTest" time="0.003"/>
+  <testcase name="acceptsMoneroBase58AddressShapesAndRejectsMalformedInput" classname="social.tbone.wallet.ZapProtocolTest" time="0.0"/>
+  <testcase name="createsMoneroWalletUris" classname="social.tbone.wallet.ZapProtocolTest" time="0.001"/>
+  <testcase name="nip44MessageKeysMatchAmethystVector" classname="social.tbone.wallet.ZapProtocolTest" time="0.0"/>
+  <testcase name="updatesMoneroTargetWithoutDroppingOtherOrUnknownTags" classname="social.tbone.wallet.ZapProtocolTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

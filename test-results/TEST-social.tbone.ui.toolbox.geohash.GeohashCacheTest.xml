@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.toolbox.geohash.GeohashCacheTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:20" hostname="runnervm5g69j" time="0.334">
+  <properties/>
+  <testcase name="identity seed is stable under concurrent first use" classname="social.tbone.ui.toolbox.geohash.GeohashCacheTest" time="0.021"/>
+  <testcase name="identity lookup cannot create a seed during a wipe" classname="social.tbone.ui.toolbox.geohash.GeohashCacheTest" time="0.013"/>
+  <testcase name="multiple geohash tags match any watched prefix" classname="social.tbone.ui.toolbox.geohash.GeohashCacheTest" time="0.004"/>
+  <testcase name="bitchat hues are deterministic and avoid the self orange region" classname="social.tbone.ui.toolbox.geohash.GeohashCacheTest" time="0.005"/>
+  <testcase name="retention is local receipt time and duplicate ids can be stored in multiple channels" classname="social.tbone.ui.toolbox.geohash.GeohashCacheTest" time="0.012"/>
+  <testcase name="disabled cache cannot write after the setting commits" classname="social.tbone.ui.toolbox.geohash.GeohashCacheTest" time="0.279"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

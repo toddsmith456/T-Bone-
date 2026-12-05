@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.security.PinHasherTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:17" hostname="runnervm5g69j" time="0.503">
+  <properties/>
+  <testcase name="legacyHashVerifies" classname="social.tbone.security.PinHasherTest" time="0.001"/>
+  <testcase name="malformedOrUnboundedPbkdf2ParametersAreRejected" classname="social.tbone.security.PinHasherTest" time="0.0"/>
+  <testcase name="samePinUsesRandomSaltAndCanBeVerified" classname="social.tbone.security.PinHasherTest" time="0.501"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

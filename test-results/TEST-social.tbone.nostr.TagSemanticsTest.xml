@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.nostr.TagSemanticsTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:13" hostname="runnervm5g69j" time="0.001">
+  <properties/>
+  <testcase name="singleETagIsBothRootAndParent" classname="social.tbone.nostr.TagSemanticsTest" time="0.0"/>
+  <testcase name="quoteTagIsNotAReply" classname="social.tbone.nostr.TagSemanticsTest" time="0.0"/>
+  <testcase name="mentionOnlyNoteIsNotAReply" classname="social.tbone.nostr.TagSemanticsTest" time="0.0"/>
+  <testcase name="mentionMarkedEventsAreQuoteReferencesButRepliesAreNot" classname="social.tbone.nostr.TagSemanticsTest" time="0.0"/>
+  <testcase name="noTagsMeansNoParent" classname="social.tbone.nostr.TagSemanticsTest" time="0.0"/>
+  <testcase name="legacyPositionalTagsStillResolve" classname="social.tbone.nostr.TagSemanticsTest" time="0.0"/>
+  <testcase name="mentionTagsDoNotMasqueradeAsTheParent" classname="social.tbone.nostr.TagSemanticsTest" time="0.0"/>
+  <testcase name="markedReplyAndRootArePreferred" classname="social.tbone.nostr.TagSemanticsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.tokens.SurfaceRefCounterTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:18" hostname="runnervm5g69j" time="0.001">
+  <properties/>
+  <testcase name="only the first holder starts the work" classname="social.tbone.tokens.SurfaceRefCounterTest" time="0.001"/>
+  <testcase name="an open surface survives an account switch" classname="social.tbone.tokens.SurfaceRefCounterTest" time="0.0"/>
+  <testcase name="work stops only when the last holder leaves" classname="social.tbone.tokens.SurfaceRefCounterTest" time="0.0"/>
+  <testcase name="interleaved open and close sequences stay balanced" classname="social.tbone.tokens.SurfaceRefCounterTest" time="0.0"/>
+  <testcase name="a double release cannot strand the subscription or go negative" classname="social.tbone.tokens.SurfaceRefCounterTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

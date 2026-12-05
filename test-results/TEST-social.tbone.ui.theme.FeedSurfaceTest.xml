@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.theme.FeedSurfaceTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:20" hostname="runnervm5g69j" time="0.002">
+  <properties/>
+  <testcase name="schemes with identical background and surface are exactly the problem" classname="social.tbone.ui.theme.FeedSurfaceTest" time="0.0"/>
+  <testcase name="post dividers classic always youniversal only at high contrast" classname="social.tbone.ui.theme.FeedSurfaceTest" time="0.0"/>
+  <testcase name="bridge lifts surfaces above the page in every scheme" classname="social.tbone.ui.theme.FeedSurfaceTest" time="0.001"/>
+  <testcase name="cards lift off the page in every youniversal scheme" classname="social.tbone.ui.theme.FeedSurfaceTest" time="0.001"/>
+  <testcase name="high-contrast schemes keep the same lift direction" classname="social.tbone.ui.theme.FeedSurfaceTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

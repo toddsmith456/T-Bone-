@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.feed.FeedPerformanceTuningsTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:18" hostname="runnervm5g69j" time="0.004">
+  <properties/>
+  <testcase name="initialFeedLimitScalesDownWithRelayCount" classname="social.tbone.ui.feed.FeedPerformanceTuningsTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

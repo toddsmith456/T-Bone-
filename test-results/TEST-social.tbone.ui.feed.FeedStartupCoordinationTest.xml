@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.feed.FeedStartupCoordinationTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:18" hostname="runnervm5g69j" time="0.009">
+  <properties/>
+  <testcase name="activates landing slot when layout loads before account arrives" classname="social.tbone.ui.feed.FeedStartupCoordinationTest" time="0.004"/>
+  <testcase name="activates landing slot when account is ready before layout finishes loading" classname="social.tbone.ui.feed.FeedStartupCoordinationTest" time="0.002"/>
+  <testcase name="cold start preloads room cache for the active account but account switches skip it" classname="social.tbone.ui.feed.FeedStartupCoordinationTest" time="0.0"/>
+  <testcase name="same-pubkey metadata updates do not restart the active feed" classname="social.tbone.ui.feed.FeedStartupCoordinationTest" time="0.002"/>
+  <testcase name="identical follow list avoids tearing down an already-subscribed home feed" classname="social.tbone.ui.feed.FeedStartupCoordinationTest" time="0.0"/>
+  <testcase name="honours custom lastActiveSlotId as the cold-start landing slot" classname="social.tbone.ui.feed.FeedStartupCoordinationTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

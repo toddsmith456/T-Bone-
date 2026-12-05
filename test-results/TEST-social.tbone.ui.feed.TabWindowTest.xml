@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.feed.TabWindowTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:20" hostname="runnervm5g69j" time="0.001">
+  <properties/>
+  <testcase name="everyTabIsReachableFromTheFirstPage" classname="social.tbone.ui.feed.TabWindowTest" time="0.0"/>
+  <testcase name="aFifthFeedAddsOnlyARightArrow" classname="social.tbone.ui.feed.TabWindowTest" time="0.0"/>
+  <testcase name="fourOrFewerFeedsNeedNoArrows" classname="social.tbone.ui.feed.TabWindowTest" time="0.001"/>
+  <testcase name="arrowsAppearAndDisappearAtTheEnds" classname="social.tbone.ui.feed.TabWindowTest" time="0.0"/>
+  <testcase name="theWindowNeverGoesPastTheLastFeed" classname="social.tbone.ui.feed.TabWindowTest" time="0.0"/>
+  <testcase name="eightFeedsNeedFourPagesOfOne" classname="social.tbone.ui.feed.TabWindowTest" time="0.0"/>
+  <testcase name="theArrowIsNarrowerThanATabSoItCostsAlmostNothing" classname="social.tbone.ui.feed.TabWindowTest" time="0.0"/>
+  <testcase name="selectingATabOffWindowBringsItIntoView" classname="social.tbone.ui.feed.TabWindowTest" time="0.0"/>
+  <testcase name="theWindowNeverGoesBackPastTheFirstFeed" classname="social.tbone.ui.feed.TabWindowTest" time="0.0"/>
+  <testcase name="removingFeedsClampsTheWindowRatherThanShowingA" classname="social.tbone.ui.feed.TabWindowTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

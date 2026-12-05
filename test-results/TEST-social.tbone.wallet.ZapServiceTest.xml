@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.wallet.ZapServiceTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:20" hostname="runnervm5g69j" time="0.003">
+  <properties/>
+  <testcase name="profilePrefersLightningAddressAndFallsBackToLnurl" classname="social.tbone.wallet.ZapServiceTest" time="0.0"/>
+  <testcase name="callbackIncludesNip57LnurlParameterAndExactSignedZapRequest" classname="social.tbone.wallet.ZapServiceTest" time="0.001"/>
+  <testcase name="callbackMustBeHttpsAndZapRequestMustHaveOneLnurlTag" classname="social.tbone.wallet.ZapServiceTest" time="0.001"/>
+  <testcase name="rejectsPrivateNetworkAddressesAndUnsafeUrls" classname="social.tbone.wallet.ZapServiceTest" time="0.0"/>
+  <testcase name="providerReceiptKeyIsNotRequiredToEqualRecipientKey" classname="social.tbone.wallet.ZapServiceTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

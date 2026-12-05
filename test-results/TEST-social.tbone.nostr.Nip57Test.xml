@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.nostr.Nip57Test" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:13" hostname="runnervm5g69j" time="0.007">
+  <properties/>
+  <testcase name="readsRecipientSenderAmountAndComment" classname="social.tbone.nostr.Nip57Test" time="0.005"/>
+  <testcase name="receiptWithoutRecipientIsRejected" classname="social.tbone.nostr.Nip57Test" time="0.0"/>
+  <testcase name="amountlessInvoiceYieldsNull" classname="social.tbone.nostr.Nip57Test" time="0.001"/>
+  <testcase name="nonReceiptKindIsRejected" classname="social.tbone.nostr.Nip57Test" time="0.0"/>
+  <testcase name="senderFallsBackToTheZapRequestAuthorWhenPIsMissing" classname="social.tbone.nostr.Nip57Test" time="0.0"/>
+  <testcase name="amountFallsBackToTheBolt11Invoice" classname="social.tbone.nostr.Nip57Test" time="0.0"/>
+  <testcase name="bolt11UnitsConvertToMsats" classname="social.tbone.nostr.Nip57Test" time="0.0"/>
+  <testcase name="malformedDescriptionStillYieldsAReceipt" classname="social.tbone.nostr.Nip57Test" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

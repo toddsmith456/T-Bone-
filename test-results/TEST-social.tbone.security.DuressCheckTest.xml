@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.security.DuressCheckTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:17" hostname="runnervm5g69j" time="0.005">
+  <properties/>
+  <testcase name="matchedDuressStartsWipeEvenIfCallerDisappears" classname="social.tbone.security.DuressCheckTest" time="0.004"/>
+  <testcase name="nonMatchingPinNeverStartsWipe" classname="social.tbone.security.DuressCheckTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

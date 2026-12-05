@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.util.BlurHashTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:20" hostname="runnervm5g69j" time="0.005">
+  <properties/>
+  <testcase name="invalid hashes are rejected" classname="social.tbone.util.BlurHashTest" time="0.001"/>
+  <testcase name="encode then decode preserves a solid colour" classname="social.tbone.util.BlurHashTest" time="0.002"/>
+  <testcase name="a two-tone image keeps its average colour" classname="social.tbone.util.BlurHashTest" time="0.001"/>
+  <testcase name="a known hash decodes to a non-blank image" classname="social.tbone.util.BlurHashTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

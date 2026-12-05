@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.feed.QuoteLookupTrackerTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:20" hostname="runnervm5g69j" time="0.002">
+  <properties/>
+  <testcase name="late arrival clears terminal unavailable state" classname="social.tbone.ui.feed.QuoteLookupTrackerTest" time="0.001"/>
+  <testcase name="resolving one quote does not mark still-in-flight siblings unavailable" classname="social.tbone.ui.feed.QuoteLookupTrackerTest" time="0.0"/>
+  <testcase name="finishSubscription with markTerminal false keeps offline lookups retryable" classname="social.tbone.ui.feed.QuoteLookupTrackerTest" time="0.0"/>
+  <testcase name="overlapping subscriptions do not mark terminal until all covering subs finish" classname="social.tbone.ui.feed.QuoteLookupTrackerTest" time="0.0"/>
+  <testcase name="retry clears terminal unavailable state and re-queues only eligible ids" classname="social.tbone.ui.feed.QuoteLookupTrackerTest" time="0.0"/>
+  <testcase name="enqueue deduplicates and reset allows fresh retries" classname="social.tbone.ui.feed.QuoteLookupTrackerTest" time="0.0"/>
+  <testcase name="stage-1 handoff with keepPending keeps missing ids loading until stage-2 ends" classname="social.tbone.ui.feed.QuoteLookupTrackerTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

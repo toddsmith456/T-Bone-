@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.home.HomeLayoutCodecTest" tests="18" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:07" hostname="runnervm5g69j" time="0.024">
+  <properties/>
+  <testcase name="hashtags are normalised on read" classname="social.tbone.home.HomeLayoutCodecTest" time="0.003"/>
+  <testcase name="two clock feeds at different windows coexist" classname="social.tbone.home.HomeLayoutCodecTest" time="0.001"/>
+  <testcase name="the default layout is the four shipped tabs in order" classname="social.tbone.home.HomeLayoutCodecTest" time="0.0"/>
+  <testcase name="the follow slot is forced visible and first even if stored hidden or late" classname="social.tbone.home.HomeLayoutCodecTest" time="0.0"/>
+  <testcase name="an unknown feed type becomes a placeholder slot, not a crash" classname="social.tbone.home.HomeLayoutCodecTest" time="0.0"/>
+  <testcase name="a layout with no visible slot un-hides the first one" classname="social.tbone.home.HomeLayoutCodecTest" time="0.0"/>
+  <testcase name="a remembered active slot that is visible is honoured" classname="social.tbone.home.HomeLayoutCodecTest" time="0.0"/>
+  <testcase name="an unreadable slot is dropped and the rest survive" classname="social.tbone.home.HomeLayoutCodecTest" time="0.0"/>
+  <testcase name="round-trips every source type" classname="social.tbone.home.HomeLayoutCodecTest" time="0.014"/>
+  <testcase name="an absent layout decodes to null so the caller keeps its defaults" classname="social.tbone.home.HomeLayoutCodecTest" time="0.0"/>
+  <testcase name="round-trips the remembered active slot" classname="social.tbone.home.HomeLayoutCodecTest" time="0.001"/>
+  <testcase name="two follow slots are collapsed to one" classname="social.tbone.home.HomeLayoutCodecTest" time="0.0"/>
+  <testcase name="clock hours are clamped into the supported range" classname="social.tbone.home.HomeLayoutCodecTest" time="0.0"/>
+  <testcase name="a remembered active slot that is hidden falls back to the first visible" classname="social.tbone.home.HomeLayoutCodecTest" time="0.0"/>
+  <testcase name="a layout missing the follow slot gets one added" classname="social.tbone.home.HomeLayoutCodecTest" time="0.001"/>
+  <testcase name="an oversized payload is rejected before parsing" classname="social.tbone.home.HomeLayoutCodecTest" time="0.003"/>
+  <testcase name="a people feed with no valid pubkeys is dropped" classname="social.tbone.home.HomeLayoutCodecTest" time="0.0"/>
+  <testcase name="malformed JSON is ignored rather than thrown" classname="social.tbone.home.HomeLayoutCodecTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

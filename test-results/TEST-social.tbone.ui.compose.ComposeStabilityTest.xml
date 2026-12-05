@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.compose.ComposeStabilityTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:18" hostname="runnervm5g69j" time="0.021">
+  <properties/>
+  <testcase name="initialComposeTextFieldValue puts caret at top for quotes and at end for drafts" classname="social.tbone.ui.compose.ComposeStabilityTest" time="0.018"/>
+  <testcase name="computeBlurHashSampleSize downsamples high-resolution photos to avoid OOM" classname="social.tbone.ui.compose.ComposeStabilityTest" time="0.0"/>
+  <testcase name="insertReferenceBelowProse keeps caret at top with no trailing space on empty composer" classname="social.tbone.ui.compose.ComposeStabilityTest" time="0.001"/>
+  <testcase name="insertReferenceBelowProse stacks multiple uploads and snaps caret back to top prose" classname="social.tbone.ui.compose.ComposeStabilityTest" time="0.0"/>
+  <testcase name="applyComposerValueChange blocks transient post-upload jump to end but allows typing and post-window taps" classname="social.tbone.ui.compose.ComposeStabilityTest" time="0.0"/>
+  <testcase name="insertReferenceBelowProse preserves caret inside prose and snaps past-prose caret to prose end" classname="social.tbone.ui.compose.ComposeStabilityTest" time="0.0"/>
+  <testcase name="cleanPastedTextFieldValue preserves original value for normal typing or clean paste" classname="social.tbone.ui.compose.ComposeStabilityTest" time="0.001"/>
+  <testcase name="cleanPastedTextFieldValue clamps selection and clears IME composition when tracking params shrink text" classname="social.tbone.ui.compose.ComposeStabilityTest" time="0.0"/>
+  <testcase name="showEmptyProsePlaceholder shows hint for empty or reference-only notes" classname="social.tbone.ui.compose.ComposeStabilityTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

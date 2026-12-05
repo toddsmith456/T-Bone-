@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.nostr.EventCryptoPerformanceTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:12" hostname="runnervm5g69j" time="0.084">
+  <properties/>
+  <testcase name="serializeForIdMatchesBuildJsonArrayByteForByte" classname="social.tbone.nostr.EventCryptoPerformanceTest" time="0.001"/>
+  <testcase name="verifySchnorrAcceptsOfficialBip340VectorsAndRejectsTampering" classname="social.tbone.nostr.EventCryptoPerformanceTest" time="0.08"/>
+  <testcase name="fastToHexMatchesFormatForAllByteValues" classname="social.tbone.nostr.EventCryptoPerformanceTest" time="0.001"/>
+  <testcase name="verifiedEventCacheNeverAllowsTamperedPayloadReusingSameId" classname="social.tbone.nostr.EventCryptoPerformanceTest" time="0.0"/>
+  <testcase name="malformedSignatureLengthReturnsFalseCleanly" classname="social.tbone.nostr.EventCryptoPerformanceTest" time="0.001"/>
+  <system-out><![CDATA[Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

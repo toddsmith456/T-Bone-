@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.notifications.SteakNotificationTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:17" hostname="runnervm5g69j" time="0.008">
+  <properties/>
+  <testcase name="classifyNotification rejects steak offers without 16-bit PoW" classname="social.tbone.notifications.SteakNotificationTest" time="0.0"/>
+  <testcase name="summarizeNotifications counts steaks within the 24h window" classname="social.tbone.notifications.SteakNotificationTest" time="0.0"/>
+  <testcase name="classifyNotification accepts valid 16-bit PoW steak offer addressed to me" classname="social.tbone.notifications.SteakNotificationTest" time="0.008"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

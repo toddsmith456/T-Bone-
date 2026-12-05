@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.nostr.relay.RelayHintPolicyTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:13" hostname="runnervm5g69j" time="0.011">
+  <properties/>
+  <testcase name="planFallbackWaves guarantees Fediverse bridge relay even when hint waves are full" classname="social.tbone.nostr.relay.RelayHintPolicyTest" time="0.004"/>
+  <testcase name="RelayHintCache merges hints per id and deduplicates" classname="social.tbone.nostr.relay.RelayHintPolicyTest" time="0.001"/>
+  <testcase name="sanitizeHintUrl allows onion relays only when Tor is enabled" classname="social.tbone.nostr.relay.RelayHintPolicyTest" time="0.0"/>
+  <testcase name="sanitizeHintUrl permits valid public wss relays, normalizes case, and redirects legacy bridges" classname="social.tbone.nostr.relay.RelayHintPolicyTest" time="0.001"/>
+  <testcase name="real-world Ditto kind-6 empty-content repost extracts relay hint and survives 25-note batch" classname="social.tbone.nostr.relay.RelayHintPolicyTest" time="0.001"/>
+  <testcase name="extractReferencedEventHints collects q tags, mention e tags, kind-16 reposts, and nevent TLVs" classname="social.tbone.nostr.relay.RelayHintPolicyTest" time="0.001"/>
+  <testcase name="RelayPool normalize lowercases scheme and host while preserving validation" classname="social.tbone.nostr.relay.RelayHintPolicyTest" time="0.001"/>
+  <testcase name="metadata-only relays are excluded from note-capable relays" classname="social.tbone.nostr.relay.RelayHintPolicyTest" time="0.0"/>
+  <testcase name="sanitizeHintUrl blocks plaintext ws, http, credentials, and SSRF private hosts" classname="social.tbone.nostr.relay.RelayHintPolicyTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

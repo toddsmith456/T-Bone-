@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.settings.GlobalRelaySettingsTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:47:18" hostname="runnervm5g69j" time="0.017">
+  <properties/>
+  <testcase name="empty global list and zero enabled are preserved, reset is explicit" classname="social.tbone.settings.GlobalRelaySettingsTest" time="0.017"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
