@@ -56,7 +56,10 @@ fun HashtagFeedScreen(
 
     MeadowmarkSocialViewport(
         modifier = Modifier.fillMaxSize(),
-        motionSource = { listState.layoutInfo },
+        motionSource = {
+            listState.firstVisibleItemIndex
+            listState.firstVisibleItemScrollOffset
+        },
     ) {
     Scaffold(
         containerColor = meadowmarkSocialBackground(MaterialTheme.colorScheme.background),

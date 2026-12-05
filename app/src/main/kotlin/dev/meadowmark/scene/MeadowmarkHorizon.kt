@@ -26,17 +26,17 @@ public class MeadowmarkHorizon {
     }
 
     /**
-     * Reads whatever state moves the notes on screen (for a feed, the lazy
-     * list's layout). Not a snapshot state itself: it is read from inside each
-     * surface's draw so that the reads it performs are observed there.
+     * Reads the scroll-position snapshot state that moves the notes (typically
+     * the list state's first visible index and pixel offset). Invoke it from a
+     * surface draw so those reads are observed and invalidate that draw on each
+     * movement; avoid relying on a cached layout-info object.
      */
     internal var motionSource: () -> Unit = NoMotion
 
     /**
      * Called by note surfaces while they draw. Any change to the state read by
-     * [motionSource] (a scroll step, a fling frame, a programmatic jump, a row
-     * above resizing) invalidates the surfaces' draw in that same frame, so the
-     * cloud→stone morph follows the content exactly, at every pixel of travel.
+     * [motionSource] (a scroll step, a fling frame, a programmatic jump) invalidates
+     * the surfaces' draw so the cloud→stone morph follows the content as it moves.
      */
     public fun observeMotion() {
         motionSource()

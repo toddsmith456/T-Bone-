@@ -37,9 +37,13 @@ fun MeadowmarkFeedViewport(
     content: @Composable (Modifier) -> Unit,
 ) {
     if (Meadowmark.active) {
-        // The list's layout changes on every scroll frame and every row move;
-        // note surfaces read it while drawing so the morph tracks it exactly.
-        MeadowmarkLandscape(modifier, motionSource = { listState.layoutInfo }) {
+        // Read the scroll position's snapshot state directly: LazyListInfo can
+        // retain the previous placement while a hardware layer is replayed.
+        // Surface draw nodes observe these reads and redraw for every move.
+        MeadowmarkLandscape(modifier, motionSource = {
+            listState.firstVisibleItemIndex
+            listState.firstVisibleItemScrollOffset
+        }) {
             content(Modifier.fillMaxSize())
         }
     } else {

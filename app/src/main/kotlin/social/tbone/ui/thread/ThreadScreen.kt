@@ -107,7 +107,10 @@ fun ThreadScreen(
 
     MeadowmarkSocialViewport(
         modifier = Modifier.fillMaxSize(),
-        motionSource = { listState.layoutInfo },
+        motionSource = {
+            listState.firstVisibleItemIndex
+            listState.firstVisibleItemScrollOffset
+        },
     ) {
     CompositionLocalProvider(
         social.tbone.ui.feed.LocalQuoteState provides quoteState,

@@ -98,7 +98,10 @@ fun SearchScreen(
 
     MeadowmarkSocialViewport(
         modifier = Modifier.fillMaxSize(),
-        motionSource = { resultsListState.layoutInfo },
+        motionSource = {
+            resultsListState.firstVisibleItemIndex
+            resultsListState.firstVisibleItemScrollOffset
+        },
     ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),

@@ -229,7 +229,10 @@ fun ProfileScreen(
 
     MeadowmarkSocialViewport(
         modifier = Modifier.fillMaxSize(),
-        motionSource = { profileListState.layoutInfo },
+        motionSource = {
+            profileListState.firstVisibleItemIndex
+            profileListState.firstVisibleItemScrollOffset
+        },
     ) {
     Box(
         modifier = Modifier
