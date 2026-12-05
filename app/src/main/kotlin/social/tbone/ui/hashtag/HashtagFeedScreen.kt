@@ -60,6 +60,9 @@ fun HashtagFeedScreen(
             listState.firstVisibleItemIndex
             listState.firstVisibleItemScrollOffset
         },
+        itemPositionSource = { key ->
+            listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset
+        },
     ) {
     Scaffold(
         containerColor = meadowmarkSocialBackground(MaterialTheme.colorScheme.background),

@@ -40,10 +40,16 @@ fun MeadowmarkFeedViewport(
         // Read the scroll position's snapshot state directly: LazyListInfo can
         // retain the previous placement while a hardware layer is replayed.
         // Surface draw nodes observe these reads and redraw for every move.
-        MeadowmarkLandscape(modifier, motionSource = {
-            listState.firstVisibleItemIndex
-            listState.firstVisibleItemScrollOffset
-        }) {
+        MeadowmarkLandscape(
+            modifier = modifier,
+            motionSource = {
+                listState.firstVisibleItemIndex
+                listState.firstVisibleItemScrollOffset
+            },
+            itemPositionSource = { key ->
+                listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset
+            },
+        ) {
             content(Modifier.fillMaxSize())
         }
     } else {

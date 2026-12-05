@@ -111,6 +111,9 @@ fun ThreadScreen(
             listState.firstVisibleItemIndex
             listState.firstVisibleItemScrollOffset
         },
+        itemPositionSource = { key ->
+            listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset
+        },
     ) {
     CompositionLocalProvider(
         social.tbone.ui.feed.LocalQuoteState provides quoteState,

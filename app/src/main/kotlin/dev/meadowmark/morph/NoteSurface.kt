@@ -73,7 +73,7 @@ public fun Modifier.meadowmarkNoteSurface(key: String): Modifier {
     val textures = LocalMeadowmarkTextures.current
     val material = remember(colors, density, textures) { NoteMaterial(colors, density, textures) }
     val seed = remember(key) { SceneRandom.seedOf(key) }
-    return this then NoteSurfaceElement(seed, material, horizon)
+    return this then NoteSurfaceElement(key, seed, material, horizon)
 }
 
 /**
@@ -382,13 +382,15 @@ private class TiledTextureBrush(private val bitmap: ImageBitmap) : ShaderBrush()
 }
 
 private class NoteSurfaceElement(
+    val key: String,
     val seed: Long,
     val material: NoteMaterial,
     val horizon: MeadowmarkHorizon?,
 ) : ModifierNodeElement<NoteSurfaceNode>() {
-    override fun create() = NoteSurfaceNode(seed, material, horizon)
+    override fun create() = NoteSurfaceNode(key, seed, material, horizon)
 
     override fun update(node: NoteSurfaceNode) {
+        node.key = key
         node.seed = seed
         node.material = material
         node.horizon = horizon
@@ -397,9 +399,9 @@ private class NoteSurfaceElement(
     }
 
     override fun equals(other: Any?): Boolean =
-        other is NoteSurfaceElement && other.seed == seed && other.material === material && other.horizon === horizon
+        other is NoteSurfaceElement && other.key == key && other.seed == seed && other.material === material && other.horizon === horizon
 
-    override fun hashCode(): Int = (seed.hashCode() * 31 + material.hashCode()) * 31 + (horizon?.hashCode() ?: 0)
+    override fun hashCode(): Int = ((key.hashCode() * 31 + seed.hashCode()) * 31 + material.hashCode()) * 31 + (horizon?.hashCode() ?: 0)
 
     override fun InspectorInfo.inspectableProperties() {
         name = "meadowmarkNoteSurface"
@@ -422,14 +424,14 @@ internal object NoteSurfaceDebug {
  * - Its modifier node explicitly observes the landscape's motion source (the
  *   feed list's scroll snapshot state), so scroll, fling, and programmatic
  *   movement invalidate this drawing node even when a hardware layer replays it.
- * - Its draw reads its own position from its live layout coordinates (after
- *   layout, before drawing), never from a value cached by a callback. Lazy
- *   lists move rows by re-placing them, and position callbacks are not a
- *   reliable per-frame signal for that.
+ * - For list rows, the keyed visible-item offset corrects the node's root
+ *   anchor for lazy-list layer translations, which layout coordinates alone
+ *   do not reliably include. Coordinates remain the fallback for non-list cards.
  * - Global-position callbacks remain as a backstop for movement the motion
  *   source does not cover (e.g. a surface outside a list).
  */
 private class NoteSurfaceNode(
+    var key: String,
     var seed: Long,
     var material: NoteMaterial,
     var horizon: MeadowmarkHorizon?,
@@ -439,6 +441,7 @@ private class NoteSurfaceNode(
     private val painter = NoteSurfacePainter()
     private var coordinates: LayoutCoordinates? = null
     private var rootY = Float.NaN
+    private var lastItemOffset = Float.NaN
     private var height = 0f
     private var lastPhase = -1
     private var settleStartNanos = 0L
@@ -454,7 +457,10 @@ private class NoteSurfaceNode(
 
     /** Keep scroll-state reads observed even when a hardware layer replays this node. */
     fun refreshMotionObservation() {
-        observeReads { horizon?.observeMotion() }
+        observeReads {
+            horizon?.observeMotion()
+            horizon?.itemOffsetFor(key)
+        }
     }
 
     override fun onPlaced(coordinates: LayoutCoordinates) {
@@ -469,6 +475,7 @@ private class NoteSurfaceNode(
     override fun onDetach() {
         coordinates = null
         rootY = Float.NaN
+        lastItemOffset = Float.NaN
     }
 
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
@@ -484,26 +491,41 @@ private class NoteSurfaceNode(
 
     private fun updatePosition(coordinates: LayoutCoordinates) {
         this.coordinates = coordinates
-        val y = coordinates.positionInRoot().y
-        val h = coordinates.size.height.toFloat()
-        if (y == rootY && h == height) return
         val oldY = rootY
-        rootY = y
-        height = h
+        val oldHeight = height
+        syncRootPosition(coordinates)
         val hz = horizon?.yInRoot ?: return
-        if (hz.isNaN()) return
-        // Only a change of phase (or any movement while crossing) changes pixels.
+        if (hz.isNaN() || rootY.isNaN()) return
         val seam = material.seamHalf
-        val before = if (oldY.isNaN()) -1 else painter.phase(h, hz - oldY, seam)
-        val after = painter.phase(h, hz - y, seam)
+        val before = if (oldY.isNaN()) -1 else painter.phase(oldHeight, hz - oldY, seam)
+        val after = painter.phase(height, hz - rootY, seam)
         if (before != after || after == NoteSurfacePainter.PHASE_MORPH) invalidateDraw()
+    }
+
+    /** Applies the list's post-layout item displacement to the cached root anchor. */
+    private fun syncRootPosition(coordinates: LayoutCoordinates?) {
+        val y = coordinates?.takeIf { it.isAttached }?.positionInRoot()?.y ?: rootY
+        val offset = horizon?.itemOffsetFor(key)?.toFloat() ?: Float.NaN
+        if (!offset.isNaN()) {
+            if (lastItemOffset.isNaN() || rootY.isNaN()) {
+                rootY = y
+            } else {
+                val delta = offset - lastItemOffset
+                if (delta != 0f) rootY += delta
+                else if (!y.isNaN() && y != rootY) rootY = y
+            }
+            lastItemOffset = offset
+        } else {
+            rootY = y
+            lastItemOffset = Float.NaN
+        }
+        if (coordinates != null) height = coordinates.size.height.toFloat()
     }
 
     override fun ContentDrawScope.draw() {
         val h = horizon
         val hzRoot = h?.yInRoot ?: Float.NaN // draw-phase snapshot read: a horizon move re-draws
-        val c = coordinates
-        if (c != null && c.isAttached) rootY = c.positionInRoot().y
+        syncRootPosition(coordinates)
         painter.ensure(size.width, size.height, density, seed)
         val local = if (hzRoot.isNaN() || rootY.isNaN()) Float.NaN else hzRoot - rootY
         val phase = painter.phase(size.height, local, material.seamHalf)

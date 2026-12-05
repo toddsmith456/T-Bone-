@@ -62,12 +62,14 @@ fun Modifier.meadowmarkSharedNote(key: String): Modifier {
 fun MeadowmarkSocialViewport(
     modifier: Modifier = Modifier,
     motionSource: () -> Unit = {},
+    itemPositionSource: (String) -> Int? = { null },
     content: @Composable () -> Unit,
 ) {
     if (Meadowmark.active) {
         MeadowmarkLandscape(
             modifier = modifier,
             motionSource = motionSource,
+            itemPositionSource = itemPositionSource,
             content = { content() },
         )
     } else {

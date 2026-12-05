@@ -233,6 +233,9 @@ fun ProfileScreen(
             profileListState.firstVisibleItemIndex
             profileListState.firstVisibleItemScrollOffset
         },
+        itemPositionSource = { key ->
+            profileListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset
+        },
     ) {
     Box(
         modifier = Modifier

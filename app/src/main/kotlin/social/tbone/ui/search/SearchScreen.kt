@@ -102,6 +102,9 @@ fun SearchScreen(
             resultsListState.firstVisibleItemIndex
             resultsListState.firstVisibleItemScrollOffset
         },
+        itemPositionSource = { key ->
+            resultsListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset
+        },
     ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),

@@ -43,6 +43,7 @@ import dev.meadowmark.theme.MeadowmarkSceneLevel
 public fun MeadowmarkLandscape(
     modifier: Modifier = Modifier,
     motionSource: () -> Unit = {},
+    itemPositionSource: (String) -> Int? = { null },
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = Meadowmark.colors
@@ -54,6 +55,7 @@ public fun MeadowmarkLandscape(
     val horizon = remember { MeadowmarkHorizon() }
     // Set before the first draw: surfaces read it while drawing.
     horizon.motionSource = motionSource
+    horizon.itemPositionSource = itemPositionSource
     val clock = remember { SceneClock() }
 
     val animate = env.ambient != MeadowmarkAmbient.OFF && !env.reduceMotion && level != MeadowmarkSceneLevel.STILL

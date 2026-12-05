@@ -75,10 +75,16 @@ class HorizonMorphLiveTest {
         window = activity.window.decorView
         activity.setContent {
             MeadowmarkTheme(state = state) {
-                MeadowmarkLandscape(Modifier.fillMaxSize(), motionSource = {
-                    list.firstVisibleItemIndex
-                    list.firstVisibleItemScrollOffset
-                }) {
+                MeadowmarkLandscape(
+                    Modifier.fillMaxSize(),
+                    motionSource = {
+                        list.firstVisibleItemIndex
+                        list.firstVisibleItemScrollOffset
+                    },
+                    itemPositionSource = { key ->
+                        list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset
+                    },
+                ) {
                     horizon = LocalMeadowmarkHorizon.current
                     LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
                         items(ROWS, key = { "n$it" }) { i ->

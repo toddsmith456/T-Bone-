@@ -26,17 +26,20 @@ public class MeadowmarkHorizon {
     }
 
     /**
-     * Reads the scroll-position snapshot state that moves the notes (typically
-     * the list state's first visible index and pixel offset). Invoke it from a
-     * surface draw so those reads are observed and invalidate that draw on each
-     * movement; avoid relying on a cached layout-info object.
+     * Reads scroll-position snapshot state (typically the list state's first
+     * visible index and pixel offset). Surface modifier nodes observe these
+     * reads explicitly and invalidate drawing when the scroll state changes.
      */
     internal var motionSource: () -> Unit = NoMotion
+    internal var itemPositionSource: (String) -> Int? = NoItemPosition
+
+    /** Reads the current lazy-list item offset for a stable surface key, if visible. */
+    public fun itemOffsetFor(key: String): Int? = itemPositionSource(key)
 
     /**
-     * Called by note surfaces while they draw. Any change to the state read by
-     * [motionSource] (a scroll step, a fling frame, a programmatic jump) invalidates
-     * the surfaces' draw so the cloud→stone morph follows the content as it moves.
+     * Called by note surfaces while they draw. The motion source observes scroll
+     * snapshots; the keyed item offset accounts for list-layer translations that
+     * are not reflected by a surface's cached root coordinates.
      */
     public fun observeMotion() {
         motionSource()
@@ -52,6 +55,7 @@ public class MeadowmarkHorizon {
 }
 
 private val NoMotion: () -> Unit = {}
+private val NoItemPosition: (String) -> Int? = { null }
 
 /** Non-null only inside a [MeadowmarkLandscape]. */
 public val LocalMeadowmarkHorizon: ProvidableCompositionLocal<MeadowmarkHorizon?> =
