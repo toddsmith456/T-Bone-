@@ -1,5 +1,7 @@
 package social.tbone.ui.bookmarks
 
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchIvyRoom
 import androidx.compose.material3.MaterialTheme
 import social.tbone.ui.theme.appCornerShape
 import androidx.compose.foundation.background
@@ -116,7 +118,7 @@ fun BookmarksScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding(),
     ) {
         Row(
@@ -201,7 +203,7 @@ fun BookmarksScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(BonyColors.Surface)
+                    .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -469,7 +471,7 @@ private fun BookmarkFolderRow(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .clip(appCornerShape(MaterialTheme.shapes.small, RoundedCornerShape(12.dp)))
-            .background(BonyColors.Surface)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
             .border(1.dp, BonyColors.Rule, appCornerShape(MaterialTheme.shapes.small, RoundedCornerShape(12.dp)))
             .clickable(onClick = onOpen)
             .padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
@@ -477,12 +479,21 @@ private fun BookmarkFolderRow(
     ) {
         // House = stored on this device only, encrypted. Globe = published to
         // relays as a NIP-51 set, so it is the same folder on every client.
-        Icon(
-            imageVector = if (folder.isOnline) Icons.Outlined.Public else Icons.Outlined.Home,
-            contentDescription = if (folder.isOnline) "online folder" else "offline folder",
-            tint = BonyColors.Accent,
-            modifier = Modifier.size(22.dp),
-        )
+        if (dev.meadowmark.theme.Meadowmark.active) {
+            dev.meadowmark.components.FlowerIcon(
+                imageVector = if (folder.isOnline) dev.meadowmark.icons.JewelGarden.morningGlory else dev.meadowmark.icons.JewelGarden.forgetMeNot,
+                contentDescription = if (folder.isOnline) "online folder" else "offline folder",
+                active = true,
+                size = 24.dp,
+            )
+        } else {
+            Icon(
+                imageVector = if (folder.isOnline) Icons.Outlined.Public else Icons.Outlined.Home,
+                contentDescription = if (folder.isOnline) "online folder" else "offline folder",
+                tint = BonyColors.Accent,
+                modifier = Modifier.size(22.dp),
+            )
+        }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(folder.name, style = BonyType.body.copy(color = BonyColors.Text), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -694,7 +705,7 @@ private fun BookmarkCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(appCornerShape(MaterialTheme.shapes.small, RoundedCornerShape(14.dp)))
-            .background(BonyColors.Surface)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
             .border(1.dp, if (dragging) BonyColors.Accent else BonyColors.Rule, appCornerShape(MaterialTheme.shapes.small, RoundedCornerShape(14.dp)))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

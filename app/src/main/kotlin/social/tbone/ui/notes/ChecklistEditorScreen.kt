@@ -1,5 +1,7 @@
 package social.tbone.ui.notes
 
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchLetter
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.platform.LocalContext
 import social.tbone.ui.theme.appBorder
@@ -162,7 +164,7 @@ fun ChecklistEditorScreen(
     }
 
     if (!loaded) {
-        Box(Modifier.fillMaxSize().background(BonyColors.Bg), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchLetter(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg)), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(if (loadFailed) "checklist unavailable" else "loading checklist…", color = BonyColors.TextMute)
                 Text("← back", Modifier.clickable { back() }.padding(16.dp), color = BonyColors.Accent)
@@ -174,7 +176,7 @@ fun ChecklistEditorScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchLetter(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding()
             .imePadding()
             .navigationBarsPadding(),
@@ -296,7 +298,7 @@ fun ChecklistEditorScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(BonyColors.Surface)
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -443,7 +445,7 @@ private fun ItemEditOverlay(
                 .fillMaxWidth()
                 .padding(horizontal = 32.dp)
                 .appBorder(1.dp, BonyColors.RuleStrong)
-                .background(BonyColors.Surface)
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                 .clickable(enabled = false) {}
                 .padding(16.dp),
         ) {

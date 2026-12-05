@@ -1,5 +1,7 @@
 package social.tbone.ui.toolbox
 
+import dev.meadowmark.material.birchIvyToolroom
+import dev.meadowmark.material.ivyFrame
 import social.tbone.ui.theme.appBorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -161,7 +163,7 @@ fun ToolboxScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyToolroom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .onGloballyPositioned { containerTopPx = it.positionInWindow().y.roundToInt() },
@@ -213,6 +215,7 @@ fun ToolboxScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(rowHeight)
+                    .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.ivyFrame(dev.meadowmark.theme.Meadowmark.colors) else Modifier)
                     .zIndex(if (isDragging) 1f else 0f)
                     .offset { IntOffset(0, if (isDragging) dragOffsetPx.roundToInt() else 0) }
                     .pointerInput(toolId, index) {
@@ -254,6 +257,7 @@ fun ToolboxScreen(
                     onClick = tool.onClick,
                     hasBadge = tool.hasBadge,
                     customIcon = tool.customIcon,
+                    jewelIcon = if (tool.customIcon == null && dev.meadowmark.theme.Meadowmark.active) jewelForTool(toolId) else null,
                 )
             }
             // Drop indicator while dragging.
@@ -281,6 +285,20 @@ fun ToolboxScreen(
     }
 }
 
+private fun jewelForTool(id: String): ImageVector = when (id) {
+    "notes" -> dev.meadowmark.icons.JewelGarden.forgetMeNot
+    "bookmarks" -> dev.meadowmark.icons.JewelGarden.morningGlory
+    "audio" -> dev.meadowmark.icons.JewelGarden.lilyOfTheValley
+    "voice" -> dev.meadowmark.icons.JewelGarden.beeBalm
+    "geohash" -> dev.meadowmark.icons.JewelGarden.pansy
+    "calendar" -> dev.meadowmark.icons.JewelGarden.dandelion
+    "wallet" -> dev.meadowmark.icons.JewelGarden.buttercup
+    "updates" -> dev.meadowmark.icons.JewelGarden.sunflower
+    "followlists" -> dev.meadowmark.icons.JewelGarden.clover
+    "feedviewer" -> dev.meadowmark.icons.JewelGarden.daisy
+    else -> dev.meadowmark.icons.JewelGarden.hop
+}
+
 private data class ToolEntry(
     val icon: ImageVector,
     val title: String,
@@ -298,6 +316,7 @@ internal fun ToolRow(
     onClick: () -> Unit,
     hasBadge: Boolean = false,
     customIcon: (@Composable () -> Unit)? = null,
+    jewelIcon: ImageVector? = null,
 ) {
     Row(
         modifier = Modifier
@@ -310,11 +329,18 @@ internal fun ToolRow(
             modifier = Modifier
                 .size(40.dp)
                 .appBorder(1.dp, BonyColors.Rule)
-                .background(BonyColors.SurfaceAlt),
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.ivyFrame(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.SurfaceAlt)),
             contentAlignment = Alignment.Center,
         ) {
             if (customIcon != null) {
                 customIcon()
+            } else if (jewelIcon != null) {
+                dev.meadowmark.components.FlowerIcon(
+                    imageVector = jewelIcon,
+                    contentDescription = null,
+                    active = true,
+                    size = 24.dp,
+                )
             } else {
                 Icon(
                     imageVector = icon,

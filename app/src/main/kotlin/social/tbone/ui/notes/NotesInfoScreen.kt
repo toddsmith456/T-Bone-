@@ -1,5 +1,7 @@
 package social.tbone.ui.notes
 
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchIvyRoom
 import social.tbone.ui.theme.appBorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,7 +46,7 @@ fun NotesInfoScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding(),
     ) {
         // ── Top bar ───────────────────────────────────────────────────────────
@@ -139,7 +141,7 @@ private fun InfoCard(title: String, content: @Composable ColumnScope.() -> Unit)
             .fillMaxWidth()
             .padding(bottom = 12.dp)
             .appBorder(1.dp, BonyColors.Rule)
-            .background(BonyColors.Surface)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
             .padding(14.dp),
     ) {
         Text(

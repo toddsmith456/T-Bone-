@@ -1,5 +1,7 @@
 package social.tbone.ui.notes
 
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchLetter
 import android.os.Build
 import social.tbone.ui.theme.appBorder
 import android.Manifest
@@ -538,7 +540,7 @@ fun NoteEditorScreen(
 
     // Do not let typing race with the one-time rebuild of an existing note.
     if (id.isNotBlank() && (!loaded || !builtOnce)) {
-        Box(Modifier.fillMaxSize().background(BonyColors.Bg), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchLetter(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg)), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(if (loadFailed) "note unavailable" else "loading note…",
                     color = BonyColors.TextMute)
@@ -551,7 +553,7 @@ fun NoteEditorScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchLetter(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding()
             .imePadding()
             .navigationBarsPadding(),
@@ -712,7 +714,7 @@ fun NoteEditorScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(BonyColors.Surface)
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,

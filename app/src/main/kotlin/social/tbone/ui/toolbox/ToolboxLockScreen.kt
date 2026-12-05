@@ -1,5 +1,7 @@
 package social.tbone.ui.toolbox
 
+import dev.meadowmark.material.ivyFrame
+import dev.meadowmark.material.birchIvyToolroom
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.background
@@ -108,7 +110,7 @@ fun ToolboxLockScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg),
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyToolroom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg)),
     ) {
         Column(
             modifier = Modifier
@@ -138,7 +140,7 @@ fun ToolboxLockScreen(
             ) {
                 repeat(4) { i ->
                     val filled = i < pin.length
-                    val color = if (isError) BonyColors.Danger else BonyColors.Accent
+                    val color = if (isError) BonyColors.Danger else if (dev.meadowmark.theme.Meadowmark.active) dev.meadowmark.theme.Meadowmark.colors.brass else BonyColors.Accent
                     Box(
                         modifier = Modifier
                             .size(12.dp)
@@ -150,12 +152,20 @@ fun ToolboxLockScreen(
 
             Spacer(Modifier.height(48.dp))
 
-            PinKeypad(
-                digits = keypadDigits,
-                enabled = !isSubmitting,
-                onDigit = { d -> if (!isSubmitting && pin.length < 4) pin += d },
-                onBackspace = { if (!isSubmitting && pin.isNotEmpty()) pin = pin.dropLast(1) },
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.ivyFrame(dev.meadowmark.theme.Meadowmark.colors) else Modifier)
+                    .padding(10.dp),
+            ) {
+                PinKeypad(
+                    digits = keypadDigits,
+                    enabled = !isSubmitting,
+                    toolboxMaterial = dev.meadowmark.theme.Meadowmark.active,
+                    onDigit = { d -> if (!isSubmitting && pin.length < 4) pin += d },
+                    onBackspace = { if (!isSubmitting && pin.isNotEmpty()) pin = pin.dropLast(1) },
+                )
+            }
         }
     }
 }

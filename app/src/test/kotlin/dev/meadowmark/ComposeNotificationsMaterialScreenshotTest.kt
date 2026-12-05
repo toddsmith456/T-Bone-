@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.meadowmark.material.birchIvyPlaque
 import dev.meadowmark.material.birchIvyRoom
+import dev.meadowmark.material.birchIvyToolroom
+import dev.meadowmark.material.ivyFrame
 import dev.meadowmark.material.birchLetter
 import dev.meadowmark.material.morningDewCard
 import dev.meadowmark.material.morningDewChip
@@ -39,7 +41,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.io.FileOutputStream
 
-/** Day/night × three pixel densities for the Phase 6 authored material surfaces. */
+/** Day/night × three pixel densities for authored Compose, notification, Settings and Toolbox materials. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [33])
@@ -53,7 +55,7 @@ class ComposeNotificationsMaterialScreenshotTest {
     )
 
     @Test
-    fun renderComposeNotificationAndSettingsMaterials() {
+    fun renderComposeNotificationSettingsAndToolboxMaterials() {
         val out = File(System.getProperty("meadowmark.shots") ?: "build/meadowmark-shots").apply { mkdirs() }
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = controller.get()
@@ -64,6 +66,7 @@ class ComposeNotificationsMaterialScreenshotTest {
                     save(render(activity, screen, colors, notifications = false), File(out, "compose-letter-${mode(night)}-${screen.label}.png"))
                     save(render(activity, screen, colors, notifications = true), File(out, "notifications-dew-${mode(night)}-${screen.label}.png"))
                     save(render(activity, screen, colors, notifications = false, settings = true), File(out, "settings-birch-ivy-${mode(night)}-${screen.label}.png"))
+                    save(render(activity, screen, colors, notifications = false, toolbox = true), File(out, "toolbox-birch-ivy-${mode(night)}-${screen.label}.png"))
                 }
             }
         } finally {
@@ -77,6 +80,7 @@ class ComposeNotificationsMaterialScreenshotTest {
         colors: MeadowmarkColors,
         notifications: Boolean,
         settings: Boolean = false,
+        toolbox: Boolean = false,
     ): Bitmap {
         val widthPx = (screen.widthDp * screen.density).toInt()
         val heightPx = (screen.heightDp * screen.density).toInt()
@@ -87,7 +91,35 @@ class ComposeNotificationsMaterialScreenshotTest {
         try {
             compose.setContent {
                 CompositionLocalProvider(LocalDensity provides Density(screen.density)) {
-                    if (settings) {
+                    if (toolbox) {
+                        Column(
+                            modifier = Modifier.fillMaxSize().birchIvyToolroom(colors).padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Box(Modifier.fillMaxWidth().height(42.dp).ivyFrame(colors))
+                            repeat(5) { index ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().height(48.dp).ivyFrame(colors).padding(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Box(Modifier.size(30.dp).clip(CircleShape).background(colors.brass.copy(alpha = 0.72f)))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Box(Modifier.fillMaxWidth(0.34f + index * 0.05f).height(5.dp).background(colors.text.copy(alpha = 0.62f)))
+                                        Box(Modifier.fillMaxWidth(0.72f).height(3.dp).background(colors.textMute.copy(alpha = 0.36f)))
+                                    }
+                                }
+                            }
+                            Box(Modifier.fillMaxWidth().ivyFrame(colors).padding(8.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    repeat(3) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            repeat(3) { Box(Modifier.weight(1f).height(27.dp).ivyFrame(colors)) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else if (settings) {
                         Column(
                             modifier = Modifier.fillMaxSize().birchIvyRoom(colors).padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp),
