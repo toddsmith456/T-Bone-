@@ -88,6 +88,7 @@ public fun Modifier.birchLetter(colors: MeadowmarkColors): Modifier = drawWithCa
     val fiberStepPx = 0.72f.dp.toPx()
     val longFiberBasePx = 14f.dp.toPx()
     val longFiberStepPx = 4f.dp.toPx()
+    val edgeLiftPx = 1.6f.dp.toPx()
     val fibers = buildList {
         // Prime-step spacing gives a quiet, non-repeating distribution without
         // a random source or work during drawing.
@@ -116,7 +117,7 @@ public fun Modifier.birchLetter(colors: MeadowmarkColors): Modifier = drawWithCa
     }
     onDrawBehind {
         // A slight lifted edge is visible only at the sheet's perimeter.
-        withTransform({ translate(top = 1.6.dp.toPx()) }) {
+        withTransform({ translate(top = edgeLiftPx) }) {
             drawPath(edge, colors.bark.copy(alpha = if (colors.isNight) 0.17f else 0.12f))
         }
         drawPath(edge, paper)
