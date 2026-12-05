@@ -47,7 +47,7 @@ fun Modifier.meadowmarkSharedNote(key: String): Modifier {
     val visibilityScope = LocalMeadowmarkAnimatedVisibilityScope.current ?: return this
     return with(sharedScope) {
         this@meadowmarkSharedNote.sharedElement(
-            sharedContentState = rememberSharedContentState("meadowmark-note:$key"),
+            state = rememberSharedContentState("meadowmark-note:$key"),
             animatedVisibilityScope = visibilityScope,
         )
     }
