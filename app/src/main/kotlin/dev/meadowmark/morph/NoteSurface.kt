@@ -39,7 +39,9 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.ObserverModifierNode
 import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.node.observeReads
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
@@ -390,6 +392,7 @@ private class NoteSurfaceElement(
         node.seed = seed
         node.material = material
         node.horizon = horizon
+        node.refreshMotionObservation()
         node.invalidateDraw()
     }
 
@@ -416,9 +419,9 @@ internal object NoteSurfaceDebug {
 /*
  * How a surface stays in step with the horizon while its row moves:
  *
- * - Its draw reads the landscape's motion source (the feed list's layout), so
- *   every scroll frame — drag, fling, programmatic jump, or a row above it
- *   resizing — invalidates the draw in that same frame.
+ * - Its modifier node explicitly observes the landscape's motion source (the
+ *   feed list's scroll snapshot state), so scroll, fling, and programmatic
+ *   movement invalidate this drawing node even when a hardware layer replays it.
  * - Its draw reads its own position from its live layout coordinates (after
  *   layout, before drawing), never from a value cached by a callback. Lazy
  *   lists move rows by re-placing them, and position callbacks are not a
@@ -431,7 +434,7 @@ private class NoteSurfaceNode(
     var material: NoteMaterial,
     var horizon: MeadowmarkHorizon?,
 ) : Modifier.Node(), LayoutModifierNode, DrawModifierNode, GlobalPositionAwareModifierNode,
-    LayoutAwareModifierNode {
+    LayoutAwareModifierNode, ObserverModifierNode {
 
     private val painter = NoteSurfacePainter()
     private var coordinates: LayoutCoordinates? = null
@@ -439,6 +442,20 @@ private class NoteSurfaceNode(
     private var height = 0f
     private var lastPhase = -1
     private var settleStartNanos = 0L
+
+    override fun onAttach() {
+        refreshMotionObservation()
+    }
+
+    override fun onObservedReadsChanged() {
+        invalidateDraw()
+        refreshMotionObservation()
+    }
+
+    /** Keep scroll-state reads observed even when a hardware layer replays this node. */
+    fun refreshMotionObservation() {
+        observeReads { horizon?.observeMotion() }
+    }
 
     override fun onPlaced(coordinates: LayoutCoordinates) {
         // LazyList may re-place rows without dispatching a global-position
@@ -482,8 +499,7 @@ private class NoteSurfaceNode(
 
     override fun ContentDrawScope.draw() {
         val h = horizon
-        h?.observeMotion() // observed: any movement of the content re-draws
-        val hzRoot = h?.yInRoot ?: Float.NaN // observed: a horizon move re-draws
+        val hzRoot = h?.yInRoot ?: Float.NaN // draw-phase snapshot read: a horizon move re-draws
         val c = coordinates
         if (c != null && c.isAttached) rootY = c.positionInRoot().y
         painter.ensure(size.width, size.height, density, seed)
