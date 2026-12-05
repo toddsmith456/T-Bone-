@@ -60,6 +60,8 @@ class HorizonMorphLiveTest {
         val rootY: Float,
         val itemOffset: Int?,
         val motionEpoch: Int,
+        val motion: Pair<Int, Int>,
+        val anchorMotion: Pair<Int, Int>,
     )
 
     /** Last surface state (by seed) observed by the hardware draw spy. */
@@ -73,8 +75,8 @@ class HorizonMorphLiveTest {
     @Test
     fun surfacesTrackTheHorizonEveryFrameWhileScrolling() {
         NoteSurfaceDebug.observedReadsChanged = 0
-        NoteSurfaceDebug.spy = NoteSurfaceDrawSpy { seed, hzLocal, rootY, itemOffset, motionEpoch ->
-            drawn[seed] = SurfaceDraw(hzLocal, rootY, itemOffset, motionEpoch)
+        NoteSurfaceDebug.spy = NoteSurfaceDrawSpy { seed, hzLocal, rootY, itemOffset, motionEpoch, motion, anchorMotion ->
+            drawn[seed] = SurfaceDraw(hzLocal, rootY, itemOffset, motionEpoch, motion, anchorMotion)
         }
         val list = LazyListState()
         var listRootY = Float.NaN
@@ -123,14 +125,17 @@ class HorizonMorphLiveTest {
         val seam = MeadowmarkHorizon.SEAM_HALF_DP * activity.resources.displayMetrics.density
         // Plus programmatic jumps (scroll-to-top, open-at-note), each followed by a small drag.
         val jumps = mapOf(40 to 25, 80 to 3, 100 to 0)
+        var observerCallbacksThisStep = 0
         for ((step, delta) in steps.withIndex()) {
             val jump = jumps[step]
             if (jump != null) {
                 list.requestScrollToItem(jump, scrollOffset = 37)
                 frame()
             }
+            val callbacksBeforeScroll = NoteSurfaceDebug.observedReadsChanged
             list.dispatchRawDelta(delta)
             frame()
+            observerCallbacksThisStep = NoteSurfaceDebug.observedReadsChanged - callbacksBeforeScroll
             val visible = list.layoutInfo.visibleItemsInfo
             assertTrue("rows are visible", visible.isNotEmpty())
             for (item in visible) {
@@ -152,7 +157,9 @@ class HorizonMorphLiveTest {
                             "sourceOffset=${draw.itemOffset}, listRootY=$listRootY, " +
                             "listOffset=${item.offset}, drawEpoch=${draw.motionEpoch}, " +
                             "currentEpoch=${horizon?.motionEpoch}, " +
-                            "observerCallbacks=${NoteSurfaceDebug.observedReadsChanged})",
+                            "motion=${draw.motion}, anchorMotion=${draw.anchorMotion}, " +
+                            "observerCallbacks=${NoteSurfaceDebug.observedReadsChanged}, " +
+                            "callbacksThisStep=$observerCallbacksThisStep)",
                         expected,
                         got,
                         0.5f,

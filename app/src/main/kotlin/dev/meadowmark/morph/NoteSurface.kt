@@ -410,7 +410,15 @@ private class NoteSurfaceElement(
 
 /** Test hook: observes every surface draw (seed and the local horizon it used). */
 internal fun interface NoteSurfaceDrawSpy {
-    fun onDraw(seed: Long, hzLocal: Float, rootY: Float, itemOffset: Int?, motionEpoch: Int)
+    fun onDraw(
+        seed: Long,
+        hzLocal: Float,
+        rootY: Float,
+        itemOffset: Int?,
+        motionEpoch: Int,
+        motion: Pair<Int, Int>,
+        anchorMotion: Pair<Int, Int>,
+    )
 }
 
 internal object NoteSurfaceDebug {
@@ -560,6 +568,8 @@ private class NoteSurfaceNode(
         val hzRoot = h?.yInRoot ?: Float.NaN // draw-phase snapshot read: a horizon move re-draws
         val motionEpoch = h?.motionEpoch ?: 0 // explicit scroll invalidation survives parent-layer replay
         if (motionEpoch != lastObservedMotionEpoch) lastObservedMotionEpoch = motionEpoch
+        val motionAtDraw = h?.motionPosition() ?: (0 to 0)
+        val anchorMotionBeforeDraw = lastMotionIndex to lastMotionScrollOffset
         syncRootPosition(coordinates)
         painter.ensure(size.width, size.height, density, seed)
         val local = if (hzRoot.isNaN() || rootY.isNaN()) Float.NaN else hzRoot - rootY
@@ -587,7 +597,10 @@ private class NoteSurfaceNode(
             settleStartNanos = 0L
             with(painter) { drawSurface(material, local) }
         }
-        NoteSurfaceDebug.spy?.onDraw(seed, local, rootY, h?.itemOffsetFor(key), motionEpoch)
+        NoteSurfaceDebug.spy?.onDraw(
+            seed, local, rootY, h?.itemOffsetFor(key), motionEpoch,
+            motionAtDraw, anchorMotionBeforeDraw,
+        )
         drawContent()
     }
 
