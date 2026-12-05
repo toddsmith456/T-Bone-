@@ -441,7 +441,10 @@ private class NoteSurfaceNode(
     private var settleStartNanos = 0L
 
     override fun onPlaced(coordinates: LayoutCoordinates) {
-        this.coordinates = coordinates
+        // LazyList may re-place rows without dispatching a global-position
+        // callback. Record the post-placement root position here and invalidate
+        // a crossing surface in the same layout frame.
+        updatePosition(coordinates)
     }
 
     override fun onDetach() {
@@ -457,6 +460,11 @@ private class NoteSurfaceNode(
     }
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        updatePosition(coordinates)
+    }
+
+    private fun updatePosition(coordinates: LayoutCoordinates) {
+        this.coordinates = coordinates
         val y = coordinates.positionInRoot().y
         val h = coordinates.size.height.toFloat()
         if (y == rootY && h == height) return
