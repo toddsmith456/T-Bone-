@@ -135,6 +135,9 @@ class HorizonMorphLiveTest {
             }
             val callbacksBeforeScroll = NoteSurfaceDebug.observedReadsChanged
             list.dispatchRawDelta(delta)
+            // The first native frame commits the LazyList placement; the second
+            // records the surface against that committed viewport before spying.
+            frame()
             frame()
             observerCallbacksThisStep = NoteSurfaceDebug.observedReadsChanged - callbacksBeforeScroll
             val visible = list.layoutInfo.visibleItemsInfo
@@ -189,6 +192,8 @@ class HorizonMorphLiveTest {
         looper.idle()
         val v = window ?: return
         val bmp = bitmap ?: Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888).also { bitmap = it }
+        v.invalidate()
+        looper.idle()
         // Hardware rendering, as on a phone: draw commands are recorded into
         // render nodes and replayed until something invalidates them.
         var done = false
