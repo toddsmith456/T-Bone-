@@ -1,6 +1,9 @@
 package social.tbone.ui.lists
 
 import social.tbone.ui.meadowmark.MeadowmarkAwareSnackbarHost
+import social.tbone.ui.meadowmark.MeadowmarkSocialViewport
+import social.tbone.ui.meadowmark.meadowmarkSocialBackground
+import dev.meadowmark.theme.Meadowmark
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -135,8 +139,9 @@ fun FollowListsScreen(
         if (uri != null) viewModel.importFrom(uri) { parsed -> pendingImport = parsed }
     }
 
+    MeadowmarkSocialViewport(modifier = Modifier.fillMaxSize()) {
     Box(
-        modifier = Modifier.fillMaxSize().background(BonyColors.Bg)
+        modifier = Modifier.fillMaxSize().background(meadowmarkSocialBackground(BonyColors.Bg))
     ) {
         Column(
             modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
@@ -170,7 +175,7 @@ fun FollowListsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
-                        .background(BonyColors.Surface),
+                        .background(if (Meadowmark.active) Color.Transparent else BonyColors.Surface),
                 ) {
                     listOf(
                         FollowListsTab.FOLLOWING to "FOLLOWING",
@@ -184,8 +189,12 @@ fun FollowListsScreen(
                         val shape = appCornerShape(MaterialTheme.shapes.small, RectangleShape)
                         Box(
                             modifier = Modifier.weight(1f).clickable { tab = t }
-                                .background(if (active) BonyColors.AccentBg else BonyColors.Surface)
-                                .border(1.dp, if (active) BonyColors.Accent else BonyColors.Rule, shape)
+                                .background(
+                                    if (Meadowmark.active) {
+                                        if (active) Meadowmark.colors.cloud.copy(alpha = 0.94f) else Meadowmark.colors.surface.copy(alpha = 0.82f)
+                                    } else if (active) BonyColors.AccentBg else BonyColors.Surface,
+                                )
+                                .border(1.dp, if (Meadowmark.active) Meadowmark.colors.rule else if (active) BonyColors.Accent else BonyColors.Rule, shape)
                                 .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -197,7 +206,7 @@ fun FollowListsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(1.dp)
-                        .background(BonyColors.Rule),
+                        .background(if (Meadowmark.active) Meadowmark.colors.rule else BonyColors.Rule),
                 )
             }
 
@@ -327,6 +336,7 @@ fun FollowListsScreen(
                 }
             )
         }
+    }
     }
 }
 

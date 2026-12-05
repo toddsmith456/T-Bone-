@@ -1,6 +1,7 @@
 package social.tbone.ui.search
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -33,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -57,6 +61,9 @@ import social.tbone.nostr.Event
 import social.tbone.nostr.Nip19
 import social.tbone.ui.feed.NoteMediaContent
 import social.tbone.ui.feed.parseEventContent
+import social.tbone.ui.meadowmark.MeadowmarkSocialViewport
+import social.tbone.ui.meadowmark.meadowmarkSocialBackground
+import dev.meadowmark.theme.Meadowmark
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,6 +80,7 @@ fun SearchScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val focusRequester = remember { FocusRequester() }
     var autoOpened by remember(initialQuery, autoOpenEvent) { mutableStateOf(false) }
+    val resultsListState = rememberLazyListState()
 
     LaunchedEffect(initialQuery) {
         if (initialQuery.isNotBlank()) viewModel.onQueryChange(initialQuery)
@@ -88,7 +96,13 @@ fun SearchScreen(
         }
     }
 
+    MeadowmarkSocialViewport(
+        modifier = Modifier.fillMaxSize(),
+        motionSource = { resultsListState.layoutInfo },
+    ) {
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = meadowmarkSocialBackground(MaterialTheme.colorScheme.background),
         topBar = {
             TopAppBar(
                 title = {
@@ -97,13 +111,19 @@ fun SearchScreen(
                         onValueChange = viewModel::onQueryChange,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .focusRequester(focusRequester),
+                            .focusRequester(focusRequester)
+                            .then(
+                                if (Meadowmark.active) Modifier
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .border(1.dp, Meadowmark.colors.rule.copy(alpha = 0.72f), RoundedCornerShape(22.dp))
+                                else Modifier,
+                            ),
                         placeholder = { Text("nevent / note, npub, #hashtag, or name…") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
+                            focusedContainerColor = if (Meadowmark.active) Meadowmark.colors.surface.copy(alpha = 0.9f) else Color.Transparent,
+                            unfocusedContainerColor = if (Meadowmark.active) Meadowmark.colors.surface.copy(alpha = 0.86f) else Color.Transparent,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
                         ),
@@ -115,6 +135,9 @@ fun SearchScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = meadowmarkSocialBackground(MaterialTheme.colorScheme.surface),
+                ),
             )
         },
     ) { padding ->
@@ -244,6 +267,7 @@ fun SearchScreen(
                 }
             }
         }
+    }
     }
 }
 

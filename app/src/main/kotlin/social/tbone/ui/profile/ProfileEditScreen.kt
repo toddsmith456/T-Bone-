@@ -28,6 +28,9 @@ import social.tbone.ui.media.ImageViewer
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.theme.BonyType
 import social.tbone.ui.theme.appBorder
+import dev.meadowmark.theme.Meadowmark
+import social.tbone.ui.meadowmark.MeadowmarkSocialViewport
+import social.tbone.ui.meadowmark.meadowmarkSocialBackground
 
 @Composable
 fun ProfileEditScreen(onBack: () -> Unit, viewModel: ProfileEditViewModel = hiltViewModel()) {
@@ -38,7 +41,8 @@ fun ProfileEditScreen(onBack: () -> Unit, viewModel: ProfileEditViewModel = hilt
     BackHandler { leave() }
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { viewModel.setImage(it, false) } }
     val bannerPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { viewModel.setImage(it, true) } }
-    Column(Modifier.fillMaxSize().background(BonyColors.Bg).statusBarsPadding().navigationBarsPadding().imePadding()) {
+    MeadowmarkSocialViewport(modifier = Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(meadowmarkSocialBackground(BonyColors.Bg)).statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             EditAction("←", !state.busy, leave)
             Text("edit profile", style = BonyType.body.copy(color = BonyColors.Text), modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
@@ -84,11 +88,18 @@ fun ProfileEditScreen(onBack: () -> Unit, viewModel: ProfileEditViewModel = hilt
         dismissButton = { EditAction("KEEP EDITING", true) { discard = false } },
     )
     viewer?.let { url -> Dialog(onDismissRequest = { viewer = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) { ImageViewer(url, { viewer = null }, authorPubkey = state.owner) } }
+    }
 }
 
 @Composable
 private fun ProfileEditField(label: String, value: String, enabled: Boolean, singleLine: Boolean = true, onChange: (String) -> Unit) {
-    BonyTextField(value, onChange, label, Modifier.fillMaxWidth(), singleLine = singleLine, enabled = enabled)
+    BonyTextField(
+        value, onChange, label,
+        Modifier.fillMaxWidth().then(
+            if (Meadowmark.active) Modifier.appBorder(1.dp, Meadowmark.colors.rule).background(Meadowmark.colors.surface.copy(alpha = 0.84f)) else Modifier,
+        ),
+        singleLine = singleLine, enabled = enabled,
+    )
 }
 
 @Composable

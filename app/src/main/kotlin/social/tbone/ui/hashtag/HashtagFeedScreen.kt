@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -17,9 +18,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -29,6 +32,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import social.tbone.nostr.EventKind
+import social.tbone.ui.meadowmark.MeadowmarkSocialViewport
+import social.tbone.ui.meadowmark.meadowmarkSocialBackground
 import social.tbone.nostr.quotedEventId
 import social.tbone.ui.feed.NoteCard
 import social.tbone.ui.feed.extractInlineQuoteId
@@ -47,8 +52,14 @@ fun HashtagFeedScreen(
     val profiles by viewModel.profiles.collectAsStateWithLifecycle()
     val quotedEvents by viewModel.quotedEvents.collectAsStateWithLifecycle()
     val unresolvedQuoteIds by viewModel.unresolvedQuoteIds.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
 
+    MeadowmarkSocialViewport(
+        modifier = Modifier.fillMaxSize(),
+        motionSource = { listState.layoutInfo },
+    ) {
     Scaffold(
+        containerColor = meadowmarkSocialBackground(MaterialTheme.colorScheme.background),
         topBar = {
             TopAppBar(
                 title = { Text("#${viewModel.hashtag}") },
@@ -57,13 +68,16 @@ fun HashtagFeedScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = meadowmarkSocialBackground(MaterialTheme.colorScheme.surface),
+                ),
             )
         },
     ) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(feedShellBackground())
+                .background(meadowmarkSocialBackground(feedShellBackground()))
                 .padding(padding),
         ) {
             when {
@@ -81,8 +95,11 @@ fun HashtagFeedScreen(
                         social.tbone.ui.feed.LocalQuoteState provides
                             social.tbone.ui.feed.QuoteState(unresolvedQuoteIds, viewModel::retryQuote),
                     ) {
-                    LazyColumn(modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-                        contentPadding = PaddingValues(bottom = 28.dp)) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+                        contentPadding = PaddingValues(bottom = 28.dp),
+                    ) {
                         items(uiState.events, key = { it.id }) { event ->
                             val refId = remember(event.id) {
                                 if (event.kind == EventKind.REPOST || event.kind == EventKind.GENERIC_REPOST) {
@@ -111,5 +128,6 @@ fun HashtagFeedScreen(
                 }
             }
         }
+    }
     }
 }

@@ -47,6 +47,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import social.tbone.ui.meadowmark.MeadowmarkSharedTransitionHost
+import social.tbone.ui.meadowmark.LocalMeadowmarkAnimatedVisibilityScope
 import androidx.navigation.navArgument
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
@@ -285,6 +287,7 @@ fun BonyNavHost() {
                         }
                     }
                 Box(Modifier.fillMaxSize()) {
+                MeadowmarkSharedTransitionHost {
                 NavHost(
                     navController = navController,
                     startDestination = start,
@@ -303,6 +306,7 @@ fun BonyNavHost() {
                         )
                     }
                     composable(ROUTE_FEED) {
+                    CompositionLocalProvider(LocalMeadowmarkAnimatedVisibilityScope provides this) {
                         // Holiday overlays belong to the Classic and Youniversal engines.
                         if (!dev.meadowmark.theme.Meadowmark.active) {
                             social.tbone.ui.settings.ChristmasWelcome(onChoose = { navController.navigate("settings?q=christmas") })
@@ -323,6 +327,7 @@ fun BonyNavHost() {
                             onReplyClick = { event -> navController.navigate("compose?replyToId=${event.id}") },
                             onQuoteClick = { event -> navController.navigate("compose?quoteToId=${event.id}") },
                         )
+                    }
                     }
                 composable(ROUTE_TOOLBOX) {
                     // Bottom bar stays visible here, exactly as on the home tab.
@@ -587,6 +592,7 @@ fun BonyNavHost() {
                     }
                 }
                     composable(ROUTE_THREAD) {
+                    CompositionLocalProvider(LocalMeadowmarkAnimatedVisibilityScope provides this) {
                         ThreadScreen(
                             onBack = { navController.popBackStack() },
                             onProfileClick = { pubkey -> navController.navigate("profile/$pubkey") },
@@ -595,6 +601,7 @@ fun BonyNavHost() {
                             onReplyClick = { event -> navController.navigate("compose?replyToId=${event.id}") },
                             onQuoteClick = { event -> navController.navigate("compose?quoteToId=${event.id}") },
                         )
+                    }
                     }
                     composable(
                         ROUTE_COMPOSE,
@@ -786,6 +793,7 @@ fun BonyNavHost() {
                             onQuoteClick = { event -> navController.navigate("compose?quoteToId=${event.id}") },
                         )
                     }
+                }
                 }
                 val holidayVm: social.tbone.ui.theme.ThemeViewModel = hiltViewModel()
                 val holidayConfig by holidayVm.holidays.config.collectAsStateWithLifecycle()

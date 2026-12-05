@@ -43,6 +43,10 @@ import dev.youniversal.theme.YouniversalTheme
 import social.tbone.settings.uiLabel
 import social.tbone.ui.feed.ObservedNoteCard
 import social.tbone.ui.theme.BonyColors
+import dev.meadowmark.theme.Meadowmark
+import social.tbone.ui.meadowmark.MeadowmarkSocialViewport
+import social.tbone.ui.meadowmark.meadowmarkSocialBackground
+import social.tbone.ui.meadowmark.meadowmarkSharedNote
 import social.tbone.ui.theme.BonyType
 import social.tbone.ui.theme.appBorder
 import kotlinx.coroutines.flow.first
@@ -101,19 +105,23 @@ fun ThreadScreen(
         )
     }
 
+    MeadowmarkSocialViewport(
+        modifier = Modifier.fillMaxSize(),
+        motionSource = { listState.layoutInfo },
+    ) {
     CompositionLocalProvider(
         social.tbone.ui.feed.LocalQuoteState provides quoteState,
     ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(feedPageBackground()),
+            .background(meadowmarkSocialBackground(feedPageBackground())),
     ) {
         // ── Top bar ───────────────────────────────────────────────────────────
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(feedPageBackground())
+                .background(meadowmarkSocialBackground(feedPageBackground()))
                 .statusBarsPadding(),
         ) {
             Row(
@@ -240,6 +248,7 @@ fun ThreadScreen(
         }
     }
     }
+    }
 }
 
 /**
@@ -272,10 +281,10 @@ private fun ThreadRow(
             .threadRail(
                 depth = depth,
                 highlightLastRail = item.highlighted,
-                subtleRailColor = if (YouniversalTheme.enabled) {
-                    MaterialTheme.colorScheme.outlineVariant
-                } else {
-                    BonyColors.RuleStrong
+                subtleRailColor = when {
+                    Meadowmark.active -> Meadowmark.colors.ivy.copy(alpha = 0.48f)
+                    YouniversalTheme.enabled -> MaterialTheme.colorScheme.outlineVariant
+                    else -> BonyColors.RuleStrong
                 },
             ),
     ) {
@@ -301,6 +310,7 @@ private fun ThreadRow(
             onQuote = onQuoteClick,
             onLike = viewModel::react,
             onPollVote = viewModel::voteOnPoll,
+            modifier = if (isThreadRoot) Modifier.meadowmarkSharedNote(event.id) else Modifier,
         )
 
         // The whole thread is always shown expanded — no fold toggles.

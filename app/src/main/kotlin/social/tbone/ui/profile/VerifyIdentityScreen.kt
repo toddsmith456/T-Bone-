@@ -49,6 +49,7 @@ import social.tbone.ui.onboarding.BonyButton
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.theme.BonyType
 import social.tbone.ui.theme.JetBrainsMono
+import dev.meadowmark.theme.Meadowmark
 
 @Composable
 fun VerifyIdentityScreen(
@@ -66,7 +67,7 @@ fun VerifyIdentityScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg),
+            .background(if (Meadowmark.active) Meadowmark.colors.page else BonyColors.Bg),
     ) {
         Column(
             modifier = Modifier
@@ -78,7 +79,7 @@ fun VerifyIdentityScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(BonyColors.Bg)
+                    .background(if (Meadowmark.active) Meadowmark.colors.page else BonyColors.Bg)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -209,8 +210,8 @@ fun VerifyIdentityScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .appBorder(1.dp, BonyColors.Rule)
-                            .background(BonyColors.SurfaceAlt)
+                            .appBorder(1.dp, if (Meadowmark.active) Meadowmark.colors.rule else BonyColors.Rule)
+                            .background(if (Meadowmark.active) Meadowmark.colors.birch else BonyColors.SurfaceAlt)
                             .padding(10.dp),
                     ) {
                         Text(
@@ -245,8 +246,8 @@ fun VerifyIdentityScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .appBorder(1.dp, BonyColors.Rule)
-                            .background(BonyColors.SurfaceAlt)
+                            .appBorder(1.dp, if (Meadowmark.active) Meadowmark.colors.rule else BonyColors.Rule)
+                            .background(if (Meadowmark.active) Meadowmark.colors.birch else BonyColors.SurfaceAlt)
                             .padding(16.dp),
                         contentAlignment = Alignment.Center,
                     ) {

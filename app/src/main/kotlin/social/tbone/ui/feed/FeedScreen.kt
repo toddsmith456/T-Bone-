@@ -89,6 +89,7 @@ import social.tbone.ui.components.UserAvatar
 import social.tbone.ui.components.BottomTab
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.meadowmark.MeadowmarkFeedViewport
+import social.tbone.ui.meadowmark.meadowmarkSharedNote
 import social.tbone.ui.meadowmark.meadowmarkInLandscape
 import social.tbone.ui.meadowmark.meadowmarkNoteContainer
 import social.tbone.ui.meadowmark.MeadowmarkRainRainbowIndicator
@@ -581,6 +582,7 @@ fun FeedScreen(
                                 onQuote = onQuoteClick,
                                 onLike = viewModel::react,
                                 onPollVote = viewModel::voteOnPoll,
+                                modifier = Modifier.meadowmarkSharedNote(row.event.id),
                             )
                             }
                           }

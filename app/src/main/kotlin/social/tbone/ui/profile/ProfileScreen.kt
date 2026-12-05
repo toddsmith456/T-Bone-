@@ -3,6 +3,11 @@ package social.tbone.ui.profile
 import dev.meadowmark.components.MeadowmarkModalBottomSheet
 
 import social.tbone.ui.meadowmark.MeadowmarkAwareSnackbarHost
+import social.tbone.ui.meadowmark.MeadowmarkSocialViewport
+import social.tbone.ui.meadowmark.meadowmarkSocialBackground
+import dev.meadowmark.theme.Meadowmark
+import dev.meadowmark.icons.JewelGarden
+import dev.meadowmark.components.FlowerIcon
 
 import social.tbone.ui.theme.feedPageBackground
 import social.tbone.ui.theme.appBorder
@@ -13,6 +18,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.MaterialTheme
 import dev.youniversal.theme.YouniversalTheme
 import social.tbone.ui.theme.appBackground
@@ -36,6 +45,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,6 +66,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.ContentScale
@@ -188,6 +199,7 @@ fun ProfileScreen(
         else -> tabNotes
     }
     val pinnedIds = remember(pinnedNotes) { pinnedNotes.map { it.id }.toSet() }
+    val profileListState = rememberLazyListState()
 
     // Index of the tapped gallery image (null = viewer closed).
     var profileImage by remember(pubkey) { mutableStateOf<Pair<String, social.tbone.ai.ScanSurface>?>(null) }
@@ -215,15 +227,20 @@ fun ProfileScreen(
         )
     }
 
+    MeadowmarkSocialViewport(
+        modifier = Modifier.fillMaxSize(),
+        motionSource = { profileListState.layoutInfo },
+    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(feedPageBackground()),
+            .background(meadowmarkSocialBackground(feedPageBackground())),
     ) {
         CompositionLocalProvider(
             social.tbone.ui.feed.LocalQuoteState provides quoteState,
         ) {
         LazyColumn(
+            state = profileListState,
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
@@ -285,7 +302,7 @@ fun ProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(BANNER_HEIGHT)
-                            .appBackground(BonyColors.SurfaceAlt, MaterialTheme.shapes.medium),
+                            .appBackground(if (Meadowmark.active) Meadowmark.colors.skyLow else BonyColors.SurfaceAlt, MaterialTheme.shapes.medium),
                     ) {
                         val bannerUrl = profile?.banner?.takeIf { it.isNotBlank() }
                         val bannerContext = LocalContext.current
@@ -347,16 +364,43 @@ fun ProfileScreen(
                         }
                     }
 
-                    // Avatar — overlapping banner
-                    UserAvatar(
-                        pubkeyHex = pubkey,
-                        profile = profile,
-                        size = AVATAR_SIZE,
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .offset(x = 14.dp)
-                            .clickable(enabled = !profile?.picture.isNullOrBlank()) { profile?.picture?.let { profileImage = it to social.tbone.ai.ScanSurface.AVATAR } },
-                    )
+                    // Avatar — overlapping banner, with a light Jewel Garden wreath in Meadowmark.
+                    if (Meadowmark.active) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .offset(x = 10.dp)
+                                .size(AVATAR_SIZE + 8.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .border(1.dp, Meadowmark.colors.accent.copy(alpha = 0.58f), CircleShape),
+                            )
+                            FlowerIcon(JewelGarden.forgetMeNot, null, true, Modifier.align(Alignment.TopStart), 12.dp)
+                            FlowerIcon(JewelGarden.buttercup, null, true, Modifier.align(Alignment.TopEnd), 12.dp)
+                            FlowerIcon(JewelGarden.beeBalm, null, true, Modifier.align(Alignment.BottomStart), 12.dp)
+                            FlowerIcon(JewelGarden.daisy, null, true, Modifier.align(Alignment.BottomEnd), 12.dp)
+                            UserAvatar(
+                                pubkeyHex = pubkey,
+                                profile = profile,
+                                size = AVATAR_SIZE,
+                                modifier = Modifier.align(Alignment.Center).clickable(
+                                    enabled = !profile?.picture.isNullOrBlank(),
+                                ) { profile?.picture?.let { profileImage = it to social.tbone.ai.ScanSurface.AVATAR } },
+                            )
+                        }
+                    } else {
+                        UserAvatar(
+                            pubkeyHex = pubkey,
+                            profile = profile,
+                            size = AVATAR_SIZE,
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .offset(x = 14.dp)
+                                .clickable(enabled = !profile?.picture.isNullOrBlank()) { profile?.picture?.let { profileImage = it to social.tbone.ai.ScanSurface.AVATAR } },
+                        )
+                    }
                 }
 
                 // ── Profile info ──────────────────────────────────────────────
@@ -383,6 +427,21 @@ fun ProfileScreen(
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Column {
+                            if (Meadowmark.active) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(bottom = 4.dp),
+                                ) {
+                                    listOf(Meadowmark.colors.stone, Meadowmark.colors.stoneMid, Meadowmark.colors.stoneDeep).forEachIndexed { index, stone ->
+                                        Box(
+                                            modifier = Modifier
+                                                .size(width = (18 + index * 3).dp, height = 7.dp)
+                                                .background(stone.copy(alpha = 0.88f), RoundedCornerShape(50)),
+                                        )
+                                    }
+                                }
+                            }
                             Text(
                                 text = "FINGERPRINT ↗",
                                 style = BonyType.caption.copy(color = BonyColors.TextMute),
@@ -616,31 +675,56 @@ fun ProfileScreen(
                     Spacer(Modifier.height(16.dp))
                 }
 
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(if (Meadowmark.active) Meadowmark.colors.rule else BonyColors.Rule))
 
                 // ── Note tab header ───────────────────────────────────────────
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(BonyColors.Surface)
+                        .background(if (Meadowmark.active) Color.Transparent else BonyColors.Surface)
                         .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 ) {
                     ProfileTab.entries.forEachIndexed { index, tab ->
                         if (index > 0) Spacer(Modifier.width(20.dp))
                         val isSelected = tab == selectedTab
-                        Text(
-                            text = tab.label,
-                            style = BonyType.tag.copy(
-                                color = if (isSelected) BonyColors.Accent else BonyColors.TextMute,
-                            ),
-                            modifier = Modifier
-                                .clickable { viewModel.selectTab(tab) }
-                                .padding(vertical = 2.dp),
-                        )
+                        if (Meadowmark.active) {
+                            val flower = when (index % 5) {
+                                0 -> JewelGarden.forgetMeNot
+                                1 -> JewelGarden.morningGlory
+                                2 -> JewelGarden.beeBalm
+                                3 -> JewelGarden.dandelion
+                                else -> JewelGarden.buttercup
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(if (isSelected) Meadowmark.colors.cloud.copy(alpha = 0.86f) else Color.Transparent)
+                                    .clickable { viewModel.selectTab(tab) }
+                                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                FlowerIcon(flower, null, isSelected, size = 16.dp)
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    text = tab.label,
+                                    style = BonyType.tag.copy(color = if (isSelected) Meadowmark.colors.accent else BonyColors.TextMute),
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = tab.label,
+                                style = BonyType.tag.copy(
+                                    color = if (isSelected) BonyColors.Accent else BonyColors.TextMute,
+                                ),
+                                modifier = Modifier
+                                    .clickable { viewModel.selectTab(tab) }
+                                    .padding(vertical = 2.dp),
+                            )
+                        }
                     }
                 }
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(if (Meadowmark.active) Meadowmark.colors.rule else BonyColors.Rule))
             }
 
             if (isLoading && visibleNotes.isEmpty() && mediaItems.isEmpty()) {
@@ -806,6 +890,7 @@ fun ProfileScreen(
             )
         }
         }
+    }
     }
 }
 
