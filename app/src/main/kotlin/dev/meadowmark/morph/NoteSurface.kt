@@ -3,7 +3,6 @@ package dev.meadowmark.morph
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -53,7 +52,6 @@ import dev.meadowmark.scene.MeadowmarkHorizon
 import dev.meadowmark.scene.SceneRandom
 import dev.meadowmark.theme.Meadowmark
 import dev.meadowmark.theme.MeadowmarkColors
-import kotlinx.coroutines.launch
 
 /**
  * Paints a note's backing surface: a cloud above the horizon, a river stone
@@ -445,7 +443,8 @@ private class NoteSurfaceNode(
     private var rootY = Float.NaN
     private var lastItemOffset = Float.NaN
     private var height = 0f
-    private var followupDrawPending = false
+    private var lastMotionIndex = -1
+    private var lastMotionScrollOffset = Int.MIN_VALUE
     private var lastPhase = -1
     private var settleStartNanos = 0L
 
@@ -456,25 +455,6 @@ private class NoteSurfaceNode(
     override fun onObservedReadsChanged() {
         invalidateDraw()
         refreshMotionObservation()
-        scheduleFollowupDraw()
-    }
-
-    /**
-     * Lazy-list scroll snapshots can invalidate before the list publishes its
-     * post-placement item offsets. Request one follow-up draw on the next frame
-     * so a cached hardware layer cannot remain painted for the previous offset.
-     */
-    private fun scheduleFollowupDraw() {
-        if (followupDrawPending) return
-        followupDrawPending = true
-        coroutineScope.launch {
-            try {
-                withFrameNanos { }
-                invalidateDraw()
-            } finally {
-                followupDrawPending = false
-            }
-        }
     }
 
     /** Keep scroll-state reads observed even when a hardware layer replays this node. */
@@ -524,22 +504,47 @@ private class NoteSurfaceNode(
         if (before != after || after == NoteSurfacePainter.PHASE_MORPH) invalidateDraw()
     }
 
-    /** Applies the list's post-layout item displacement to the cached root anchor. */
+    /** Applies current scroll motion immediately, even before LazyListInfo catches up. */
     private fun syncRootPosition(coordinates: LayoutCoordinates?) {
         val y = coordinates?.takeIf { it.isAttached }?.positionInRoot()?.y ?: rootY
+        val motion = horizon?.motionPosition()
+        val oldOffset = lastItemOffset
+        val scrollDelta = if (
+            motion != null && motion.first == lastMotionIndex && lastMotionScrollOffset != Int.MIN_VALUE
+        ) {
+            motion.second - lastMotionScrollOffset
+        } else {
+            0
+        }
+
+        // Scroll snapshots update before LazyListInfo's item placement is
+        // published. Within the same first-visible item, the scroll-offset
+        // delta gives the row's exact displacement; move the cached anchor now
+        // and ignore the still-old keyed offset for this draw.
+        if (scrollDelta != 0 && !rootY.isNaN()) {
+            rootY -= scrollDelta
+            if (!lastItemOffset.isNaN()) lastItemOffset -= scrollDelta
+        }
+
         val offset = horizon?.itemOffsetFor(key)?.toFloat() ?: Float.NaN
         if (!offset.isNaN()) {
             if (lastItemOffset.isNaN() || rootY.isNaN()) {
                 rootY = y
+                lastItemOffset = offset
             } else {
-                val delta = offset - lastItemOffset
-                if (delta != 0f) rootY += delta
-                else if (!y.isNaN() && y != rootY) rootY = y
+                val keyedOffsetIsStale = scrollDelta != 0 && offset == oldOffset
+                if (!keyedOffsetIsStale && offset != lastItemOffset) {
+                    rootY += offset - lastItemOffset
+                    lastItemOffset = offset
+                }
             }
-            lastItemOffset = offset
         } else {
             rootY = y
             lastItemOffset = Float.NaN
+        }
+        if (motion != null) {
+            lastMotionIndex = motion.first
+            lastMotionScrollOffset = motion.second
         }
         if (coordinates != null) height = coordinates.size.height.toFloat()
     }

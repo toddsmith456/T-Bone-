@@ -57,8 +57,7 @@ fun HashtagFeedScreen(
     MeadowmarkSocialViewport(
         modifier = Modifier.fillMaxSize(),
         motionSource = {
-            listState.firstVisibleItemIndex
-            listState.firstVisibleItemScrollOffset
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
         },
         itemPositionSource = { key ->
             listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset

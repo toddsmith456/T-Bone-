@@ -61,7 +61,7 @@ fun Modifier.meadowmarkSharedNote(key: String): Modifier {
 @Composable
 fun MeadowmarkSocialViewport(
     modifier: Modifier = Modifier,
-    motionSource: () -> Unit = {},
+    motionSource: () -> Pair<Int, Int> = { 0 to 0 },
     itemPositionSource: (String) -> Int? = { null },
     content: @Composable () -> Unit,
 ) {

@@ -85,8 +85,7 @@ class HorizonMorphLiveTest {
                 MeadowmarkLandscape(
                     Modifier.fillMaxSize(),
                     motionSource = {
-                        list.firstVisibleItemIndex
-                        list.firstVisibleItemScrollOffset
+                        list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset
                     },
                     itemPositionSource = { key ->
                         list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset

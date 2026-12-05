@@ -30,7 +30,7 @@ public class MeadowmarkHorizon {
      * visible index and pixel offset). Surface modifier nodes observe these
      * reads explicitly and invalidate drawing when the scroll state changes.
      */
-    internal var motionSource: () -> Unit = NoMotion
+    internal var motionSource: () -> Pair<Int, Int> = NoMotion
     internal var itemPositionSource: (String) -> Int? = NoItemPosition
 
     /** Reads the current lazy-list item offset for a stable surface key, if visible. */
@@ -45,6 +45,9 @@ public class MeadowmarkHorizon {
         motionSource()
     }
 
+    /** Current first-visible list index and pixel offset, read from snapshot state. */
+    internal fun motionPosition(): Pair<Int, Int> = motionSource()
+
     public companion object {
         /** The horizon sits exactly halfway down the feed viewport. */
         public const val FRACTION: Float = 0.5f
@@ -54,7 +57,7 @@ public class MeadowmarkHorizon {
     }
 }
 
-private val NoMotion: () -> Unit = {}
+private val NoMotion: () -> Pair<Int, Int> = { 0 to 0 }
 private val NoItemPosition: (String) -> Int? = { null }
 
 /** Non-null only inside a [MeadowmarkLandscape]. */

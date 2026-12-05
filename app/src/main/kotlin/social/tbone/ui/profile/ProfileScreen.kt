@@ -230,8 +230,7 @@ fun ProfileScreen(
     MeadowmarkSocialViewport(
         modifier = Modifier.fillMaxSize(),
         motionSource = {
-            profileListState.firstVisibleItemIndex
-            profileListState.firstVisibleItemScrollOffset
+            profileListState.firstVisibleItemIndex to profileListState.firstVisibleItemScrollOffset
         },
         itemPositionSource = { key ->
             profileListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset

@@ -42,7 +42,7 @@ import dev.meadowmark.theme.MeadowmarkSceneLevel
 @Composable
 public fun MeadowmarkLandscape(
     modifier: Modifier = Modifier,
-    motionSource: () -> Unit = {},
+    motionSource: () -> Pair<Int, Int> = { 0 to 0 },
     itemPositionSource: (String) -> Int? = { null },
     content: @Composable BoxScope.() -> Unit,
 ) {
