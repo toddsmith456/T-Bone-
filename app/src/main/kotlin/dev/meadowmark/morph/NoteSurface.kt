@@ -170,6 +170,7 @@ public class NoteSurfacePainter {
     private var brushFor: NoteMaterial? = null
     private var brushH = -1f
     private lateinit var cloudBrush: Brush
+    private lateinit var cloudVolumeBrush: Brush
     private lateinit var stoneBrush: Brush
     private lateinit var rimBrush: Brush
     private lateinit var edgeBrush: Brush
@@ -227,11 +228,12 @@ public class NoteSurfacePainter {
         if (phase != PHASE_STONE) {
             drawPath(path, cloudBrush)
             cloudGrainBrush?.let { drawPath(path, it, alpha = 0.42f) }
+            drawPath(path, cloudVolumeBrush)
             // Baked cloud-volume shading is clipped to the current contour; the
             // tiny marks are generated once per note, never in the frame loop.
             clipPath(path) {
-                drawPath(texture.cloudLight, color = m.cloudTop.copy(alpha = 0.16f))
-                drawPath(texture.cloudShade, color = m.cloudBottom.copy(alpha = 0.12f))
+                drawPath(texture.cloudLight, color = Color.White.copy(alpha = 0.34f))
+                drawPath(texture.cloudShade, color = m.cloudEdge.copy(alpha = 0.30f))
             }
             if (m.night < 0.5f) drawPath(path, edgeBrush, alpha = 0.55f * (1f - m.night * 2f), style = m.edgeStroke)
         }
@@ -293,6 +295,16 @@ public class NoteSurfacePainter {
         cloudBrush = Brush.verticalGradient(
             0f to m.cloudTop, 0.5f to m.cloudTop, 1f to m.cloudBottom,
             startY = top, endY = h,
+        )
+        // Cool, soft underside shading gives the cloud lobes depth without
+        // changing the stone treatment or intruding into note content.
+        cloudVolumeBrush = Brush.verticalGradient(
+            0f to Color.Transparent,
+            0.58f to Color.Transparent,
+            0.82f to m.cloudEdge.copy(alpha = 0.05f),
+            1f to m.cloudEdge.copy(alpha = 0.20f),
+            startY = top,
+            endY = h,
         )
         stoneBrush = Brush.verticalGradient(
             0f to m.stoneTop, 0.4f to m.stoneBody, 1f to m.stoneBottom,

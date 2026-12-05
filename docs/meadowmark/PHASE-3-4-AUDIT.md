@@ -1,12 +1,12 @@
 # Meadowmark Phase 3/4 blueprint audit
 
-Scope checked against `BLUEPRINT.md` v2 §§2–6 and phase table §8, then compared to current source. This is a source audit, not a reading of the changelog. CI run 47393164415 passed the visual corrections and uploaded a signed APK artifact; owner visual review remains pending.
+Scope checked against `BLUEPRINT.md` v2 §§2–6 and phase table §8, then compared to current source. This is a source audit, not a reading of the changelog. CI run 47393164415 passed the heart/contour correction; the subsequent puffier-cloud shading/contour adjustment still needs its own CI artifact and owner visual review.
 
 ## Phase 3 — The Settling
 
 | Blueprint requirement | Source audit | Current continuation |
 |---|---|---|
-| Cloud and stone are closed contours with matched control points | `NoteContour` had a variable number of lobes/points (bounded by a large maximum), not the blueprint's exact 48. | Restored the earlier eight-lobe silhouette (six samples per lobe) so its familiar puff profile is retained while keeping exactly 48 paired points. Added output clamps to keep control points within the designed card/gutter bounds and the fixed-count test assertion. |
+| Cloud and stone are closed contours with matched control points | `NoteContour` had a variable number of lobes/points (bounded by a large maximum), not the blueprint's exact 48. | Uses 12 compact cloud puffs × four samples (48 paired control points), with rounder top/side lobes and stricter bounds. Cloud-volume highlights and cool underside shading are stronger than the prior flat treatment; stone material and its morph contract are unchanged. |
 | Per-point morph follows the point's screen Y | `NoteSurfacePainter.buildMorph` weighted by the average of the cloud and stone point Y values. | Changed to a short fixed-point solve using each interpolated point Y against the horizon seam. |
 | Strict Horizon material seam, independent of card centre | A ±60 dp mask and live horizon coordinates are present; scroll/layout observation invalidates drawing during crossings. | Preserved, and the contour weight now follows the interpolated point. Existing live-morph test remains the guard. |
 | Per-note stable shape and mineral/moss/lichen details | Event id seeds the contour and cached `NoteTexture` paths. | Preserved. Added seamless 128 × 128 generated cloud/stone grain tiles as a separate light texture layer. |

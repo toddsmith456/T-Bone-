@@ -88,9 +88,9 @@ public class NoteContour {
         val fit = perimeter / sum
         for (i in 0 until lobes) lobeWidths[i] *= fit
 
-        // Six points per lobe sampled from a circular arc (valley, two rising
-        // points, crest, two falling points). Arcs meet at narrow valleys, which
-        // is what makes a cloud read as a cluster of round puffs.
+        // Four points per compact lobe sampled from a circular arc (valley,
+        // rising shoulder, crest, falling shoulder). The next lobe begins at
+        // the closing valley; Catmull-Rom smoothing rounds the puffs together.
         var s = start * 40f * d
         var n = 0
         var top = 0f
@@ -204,8 +204,10 @@ public class NoteContour {
     }
 
     public companion object {
-        public const val POINTS_PER_LOBE: Int = 6
-        public const val MAX_LOBES: Int = 8
+        // Twelve compact puffs × four samples keep the fixed 48-point morph
+        // while avoiding the broad, rounded-rectangle outline of eight wide lobes.
+        public const val POINTS_PER_LOBE: Int = 4
+        public const val MAX_LOBES: Int = 12
         public const val MAX_POINTS: Int = MAX_LOBES * POINTS_PER_LOBE
 
         // Inner core insets (dp). Card content is padded ≥ 14 dp, so the core
@@ -222,20 +224,20 @@ public class NoteContour {
         private const val STONE_RADIUS = 26f
         private const val STONE_TILT_RAD = 0.016f // ≈ 0.9°
 
-        private const val TOP_LOBE_MIN = 50f
-        private const val TOP_LOBE_MAX = 86f
-        private const val SIDE_LOBE_MIN = 34f
-        private const val SIDE_LOBE_MAX = 52f
+        private const val TOP_LOBE_MIN = 40f
+        private const val TOP_LOBE_MAX = 60f
+        private const val SIDE_LOBE_MIN = 28f
+        private const val SIDE_LOBE_MAX = 44f
         private const val BOTTOM_LOBE_MIN = 46f
         private const val BOTTOM_LOBE_MAX = 70f
-        private const val TOP_RATIO = 0.25f
-        private const val SIDE_RATIO = 0.17f
+        private const val TOP_RATIO = 0.30f
+        private const val SIDE_RATIO = 0.21f
         private const val BOTTOM_RATIO = 0.06f
         private const val TOP_MAX = 16f
         private const val SIDE_MAX = 7.5f
         private const val BOTTOM_MAX = 3.5f
 
-        private val LOBE_U = floatArrayOf(0f, 0.09f, 0.28f, 0.5f, 0.72f, 0.91f)
+        private val LOBE_U = floatArrayOf(0f, 0.2f, 0.5f, 0.8f)
 
         private const val TWO_PI = (PI * 2).toFloat()
         private const val HALF_PI = (PI / 2).toFloat()

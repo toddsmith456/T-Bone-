@@ -50,8 +50,10 @@ internal class NoteTexture {
         // Broad, softly shaded cloud volume: quiet radial-looking patches rather
         // than a flat white cutout. Kept sparse so text never picks up noise.
         repeat(CLOUD_MARKS) { i ->
-            val rx = rnd.range(2.8f, 7.5f) * density
-            val ry = rx * rnd.range(0.35f, 0.8f)
+            // Larger, softly elliptical patches read as lobe volume instead of
+            // fine mineral grain; the separate stone marks remain much smaller.
+            val rx = rnd.range(5.5f, 11.5f) * density
+            val ry = rx * rnd.range(0.32f, 0.62f)
             val (x, y) = positionOnEdge(maxOf(rx, ry))
             oval(if (i % 3 == 0) cloudShade else cloudLight, x, y, rx, ry)
         }
