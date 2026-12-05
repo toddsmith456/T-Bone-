@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.sharedBounds
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -47,8 +46,8 @@ fun Modifier.meadowmarkSharedNote(key: String): Modifier {
     val sharedScope = LocalMeadowmarkSharedTransitionScope.current ?: return this
     val visibilityScope = LocalMeadowmarkAnimatedVisibilityScope.current ?: return this
     return with(sharedScope) {
-        this@meadowmarkSharedNote.sharedBounds(
-            state = rememberSharedContentState("meadowmark-note:$key"),
+        this@meadowmarkSharedNote.sharedElement(
+            sharedContentState = rememberSharedContentState("meadowmark-note:$key"),
             animatedVisibilityScope = visibilityScope,
         )
     }
