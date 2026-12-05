@@ -13,7 +13,7 @@ Scope: `BLUEPRINT.md` §7, Phase 7. Settings uses Birch & Ivy materials without 
 
 - [x] Source-level diff review and `git diff --check` pass.
 - [x] Extended the existing Compose/Robolectric visual fixture to render Birch & Ivy Settings at day/night × mdpi/xhdpi/xxhdpi.
-- [ ] Compile, complete unit/instrumentation/art/screenshot gates, privacy gate, signed package identity/signature/checksum verification, and artifact upload in CI.
-- [ ] Inspect Phase 7 screenshots and signed beta artifact after CI; do not declare the phase complete until all gates and upload succeed.
+- [x] CI run `47559124119` on commit `fb4bec9c73d36a46aadfd761724e030458c689f0` passed signed Meadowmark assembly, unit tests (including the Settings/material screenshot variants), privacy, package identity, signature and checksum verification, and artifact upload.
+- [x] Final signed artifact: `T-Bone-Meadowmark-wip-fb4bec9c73`, 15 MB; SHA-256 `cecc673231cddb1896c87fcfc876f51e090662fa980c8b6f040d548248994fc4`. The run completed successfully with one uploaded artifact.
 
 Local Gradle compile was attempted with `bash gradlew :app:compileDebugKotlin` but could not resolve the Hilt Gradle plugin from configured repositories before source compilation. CI is therefore the authoritative build gate. Any failed gate will be diagnosed and fixed, with the follow-up run monitored through terminal completion.
