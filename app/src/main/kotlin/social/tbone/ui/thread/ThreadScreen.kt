@@ -310,6 +310,7 @@ private fun ThreadRow(
             onQuote = onQuoteClick,
             onLike = viewModel::react,
             onPollVote = viewModel::voteOnPoll,
+            landmark = isThreadRoot && Meadowmark.active,
             modifier = if (isThreadRoot) Modifier.meadowmarkSharedNote(event.id) else Modifier,
         )
 

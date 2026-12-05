@@ -151,6 +151,8 @@ fun NoteCard(
     showReplyContext: Boolean = true,
     /** When true, displays a pin badge at the top of the card (profile pinned posts). */
     isPinned: Boolean = false,
+    /** Meadowmark thread root receives a broader landmark surface. */
+    landmark: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val contentFilter = LocalContentFilter.current
@@ -198,7 +200,7 @@ fun NoteCard(
 
     // Inside the Meadowmark feed landscape every card sits on its own cloud /
     // stone surface (null everywhere else, including Meadowmark's other screens).
-    val meadowmarkContainer = meadowmarkNoteContainer(event.id)
+    val meadowmarkContainer = meadowmarkNoteContainer(event.id, landmark = landmark)
 
     // Content-warning veil: in COVER mode a labelled note stays in the
     // timeline behind a tap-to-reveal cover (text and media alike).

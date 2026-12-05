@@ -6,7 +6,7 @@ Scope is copied from `BLUEPRINT.md` v2 §8, Phase 5: thread/shared-element trans
 
 - App-wide Meadowmark palette/typography is supplied by the Phase 1 BonyColors bridge, but that alone is not the Phase 5 scene/material treatment.
 - The feed has a reusable `MeadowmarkLandscape` viewport and horizon-aware note surfaces. Thread, hashtag, profile-note, and search-result screens did not consistently host those adapters.
-- Thread replies use existing depth rails; the root note is full-content. A shared-element transition is now wired between feed cards and the thread root, with an ivy-tinted rail, but the root's landmark sizing/material treatment remains outstanding.
+- Thread replies use existing depth rails; the root note is full-content. A shared-element transition is wired between feed cards and the thread root, the ivy-tinted rail is active, and the root uses a wider landmark surface without changing note text or behavior.
 - Profile already has banner/avatar, tabs, stats, profile-note and media flows. The Meadowmark path now adds a sky-toned banner fallback, a lightweight floral avatar wreath, flower tab chips, and a three-stone motif while preserving the six-word verification copy.
 - Search, follow lists, identity verification, account switching, image/video viewers, and signing overlay retain their existing layouts/behaviors; only the global palette currently adapts them.
 
@@ -26,7 +26,7 @@ Scope is copied from `BLUEPRINT.md` v2 §8, Phase 5: thread/shared-element trans
 - [x] Search field and selected profile-tab chips receive Meadowmark material treatment; existing text/action behavior retained.
 - [x] Profile banner fallback, floral avatar wreath, and three-stone fingerprint motif added without changing existing labels or actions.
 - [x] Follow-list, account-switcher, profile-edit, verification panels, viewer controls, and signing overlay receive Meadowmark palette/material treatment; no known behavior changes intended.
-- [ ] Thread root landmark surface treatment beyond the shared transition and existing full-content root.
+- [x] Thread root uses a wider landmark surface when Meadowmark is active; the existing full-content root and reply behavior are unchanged.
 - [ ] Screenshot review of the new glass/scene treatments and the cloud correction.
 - [ ] Screenshot/art tests day/night × mdpi/xhdpi/xxhdpi, privacy check, signed beta CI, and artifact gate must pass before Phase 5 is called complete.
 - [ ] Owner review of the latest cloud screenshot remains pending: `review/clouds-final-day.png`.

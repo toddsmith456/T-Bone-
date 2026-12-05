@@ -57,10 +57,11 @@ fun meadowmarkInLandscape(): Boolean = Meadowmark.active && LocalMeadowmarkHoriz
  * surface. Null outside the landscape (callers keep their existing container).
  */
 @Composable
-fun meadowmarkNoteContainer(key: String): Modifier? {
+fun meadowmarkNoteContainer(key: String, landmark: Boolean = false): Modifier? {
     if (!meadowmarkInLandscape()) return null
+    val gutter = if (landmark) 11.dp else NoteGutter
     return Modifier
-        .padding(horizontal = NoteGutter, vertical = NoteHalfGap)
+        .padding(horizontal = gutter, vertical = NoteHalfGap)
         .meadowmarkNoteSurface(key)
         .clip(MeadowmarkNoteCoreShape)
 }
