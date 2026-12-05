@@ -114,9 +114,14 @@ jobs:
             rm -f test.log
           fi
           [ -f privacy.log ] && mv privacy.log privacy.txt || true
-          # Art-gate renders from the Robolectric screenshot test.
+          # Art-gate renders and JUnit XML are useful when a native screenshot
+          # or Robolectric assertion fails; keep both on the diagnostic branch.
           if [ -d "$GITHUB_WORKSPACE/app/build/meadowmark-shots" ]; then
             cp -r "$GITHUB_WORKSPACE/app/build/meadowmark-shots" shots || true
+          fi
+          if [ -d "$GITHUB_WORKSPACE/app/build/test-results/testMeadowmarkUnitTest" ]; then
+            mkdir -p test-results
+            cp -r "$GITHUB_WORKSPACE/app/build/test-results/testMeadowmarkUnitTest"/* test-results/ || true
           fi
           {
             echo "sha=${{ github.sha }}"
