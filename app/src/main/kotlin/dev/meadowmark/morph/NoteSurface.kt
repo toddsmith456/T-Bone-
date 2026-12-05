@@ -445,6 +445,7 @@ private class NoteSurfaceNode(
     private var height = 0f
     private var lastMotionIndex = -1
     private var lastMotionScrollOffset = Int.MIN_VALUE
+    private var lastObservedMotionEpoch = -1
     private var lastPhase = -1
     private var settleStartNanos = 0L
 
@@ -552,6 +553,8 @@ private class NoteSurfaceNode(
     override fun ContentDrawScope.draw() {
         val h = horizon
         val hzRoot = h?.yInRoot ?: Float.NaN // draw-phase snapshot read: a horizon move re-draws
+        val motionEpoch = h?.motionEpoch ?: 0 // explicit scroll invalidation survives parent-layer replay
+        if (motionEpoch != lastObservedMotionEpoch) lastObservedMotionEpoch = motionEpoch
         syncRootPosition(coordinates)
         painter.ensure(size.width, size.height, density, seed)
         val local = if (hzRoot.isNaN() || rootY.isNaN()) Float.NaN else hzRoot - rootY

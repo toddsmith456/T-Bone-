@@ -5,6 +5,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
@@ -20,6 +21,14 @@ public class MeadowmarkHorizon {
     /** Horizon line in root coordinates (px). NaN until the landscape is laid out. */
     public var yInRoot: Float by mutableFloatStateOf(Float.NaN)
         internal set
+
+    /** Scroll revision observed by surface draw nodes to bypass parent-layer replay. */
+    internal var motionEpoch: Int by mutableIntStateOf(0)
+        private set
+
+    internal fun signalMotion() {
+        motionEpoch++
+    }
 
     internal fun update(y: Float) {
         if (y != yInRoot) yInRoot = y
