@@ -12,6 +12,7 @@ Scope: `BLUEPRINT.md` §7, Phase 7. Settings uses Birch & Ivy materials without 
 ## Verification status
 
 - [x] Source-level diff review and `git diff --check` pass.
+- [x] Extended the existing Compose/Robolectric visual fixture to render Birch & Ivy Settings at day/night × mdpi/xhdpi/xxhdpi.
 - [ ] Compile, complete unit/instrumentation/art/screenshot gates, privacy gate, signed package identity/signature/checksum verification, and artifact upload in CI.
 - [ ] Inspect Phase 7 screenshots and signed beta artifact after CI; do not declare the phase complete until all gates and upload succeed.
 

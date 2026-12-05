@@ -24,6 +24,8 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchIvyRoom
 import dev.meadowmark.material.birchLetter
 import dev.meadowmark.material.morningDewCard
 import dev.meadowmark.material.morningDewChip
@@ -51,7 +53,7 @@ class ComposeNotificationsMaterialScreenshotTest {
     )
 
     @Test
-    fun renderComposeAndNotificationMaterials() {
+    fun renderComposeNotificationAndSettingsMaterials() {
         val out = File(System.getProperty("meadowmark.shots") ?: "build/meadowmark-shots").apply { mkdirs() }
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = controller.get()
@@ -61,6 +63,7 @@ class ComposeNotificationsMaterialScreenshotTest {
                 for (screen in screens) {
                     save(render(activity, screen, colors, notifications = false), File(out, "compose-letter-${mode(night)}-${screen.label}.png"))
                     save(render(activity, screen, colors, notifications = true), File(out, "notifications-dew-${mode(night)}-${screen.label}.png"))
+                    save(render(activity, screen, colors, notifications = false, settings = true), File(out, "settings-birch-ivy-${mode(night)}-${screen.label}.png"))
                 }
             }
         } finally {
@@ -73,6 +76,7 @@ class ComposeNotificationsMaterialScreenshotTest {
         screen: Screen,
         colors: MeadowmarkColors,
         notifications: Boolean,
+        settings: Boolean = false,
     ): Bitmap {
         val widthPx = (screen.widthDp * screen.density).toInt()
         val heightPx = (screen.heightDp * screen.density).toInt()
@@ -83,7 +87,23 @@ class ComposeNotificationsMaterialScreenshotTest {
         try {
             compose.setContent {
                 CompositionLocalProvider(LocalDensity provides Density(screen.density)) {
-                    if (!notifications) {
+                    if (settings) {
+                        Column(
+                            modifier = Modifier.fillMaxSize().birchIvyRoom(colors).padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            Box(Modifier.fillMaxWidth().height(46.dp).background(colors.birch.copy(alpha = 0.70f)))
+                            repeat(5) { index ->
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().birchIvyPlaque(colors).padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Box(Modifier.fillMaxWidth(0.34f + (index % 2) * 0.12f).height(6.dp).background(colors.text.copy(alpha = 0.68f)))
+                                    Box(Modifier.fillMaxWidth(0.78f).height(4.dp).background(colors.textMute.copy(alpha = 0.36f)))
+                                }
+                            }
+                        }
+                    } else if (!notifications) {
                         Column(
                             modifier = Modifier.fillMaxSize().birchLetter(colors),
                         ) {
