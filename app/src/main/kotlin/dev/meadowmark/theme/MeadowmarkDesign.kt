@@ -4,6 +4,7 @@ package dev.meadowmark.theme
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -95,7 +96,7 @@ public object MeadowmarkMotion {
     public fun <T> settle(): AnimationSpec<T> = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
 
     /** Large, slow changes: the sky turning from day to night. */
-    public fun <T> sky(): AnimationSpec<T> = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 38f)
+    public fun <T> sky(): AnimationSpec<T> = tween(durationMillis = 900)
 
     /** Layout/offset movement. */
     public val offset: AnimationSpec<IntOffset> = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)

@@ -9,8 +9,8 @@ Scope: `BLUEPRINT.md` §8, Phase 9. Theme audio, voice, geohash, calendar, walle
 - Calendar and event editor use Birch & Ivy; day cells have a subtle birch grain and dates with events receive a pressed Jewel-style flower marker in the active theme accent.
 - Wallet settings use a Birch ledger/plaque treatment. Address and amount values remain selectable/functional and use tabular monospace; the existing zap handoff action receives a quiet brass glint.
 - Update center and steak leaderboard use the Birch & Ivy room and plaque materials.
-- Share cards receive an outer Birch-and-Ivy frame only when generated from active Meadowmark UI. The existing card typography, content, T-Bone identity, event information, media/video slot geometry, and non-Meadowmark rendering remain unchanged.
-- Added Meadowmark build-variant adaptive and density-specific launcher icons. Base/release icons are untouched.
+- Correction carried into Phase 10: share cards use the regular, unthemed T-Bone rendering in every theme. The Meadowmark-only frame and theme-dependent card styling have been removed; card content, identity, media/video geometry, and regular rendering remain intact.
+- Correction carried into Phase 10: Meadowmark launcher art is an optional, disabled-by-default alias offered in Settings' alternative launcher icon choices. The standard Meadowmark launcher alias continues to use the regular T-Bone icon.
 
 ## Verification status
 

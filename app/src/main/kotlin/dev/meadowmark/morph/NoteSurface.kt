@@ -121,6 +121,7 @@ public class NoteMaterial(
     internal val stoneBottom: Color = stoneShade(colors)
     internal val stoneEdge: Color = colors.stoneDeep
     internal val moss: Color = colors.moss
+    internal val mossGlow: Color = lerp(colors.moss, Color.White, 0.32f)
     internal val lichen: Color = colors.lichen
     internal val cloudEdge: Color = lerp(colors.cloudShade, colors.skyHigh, 0.35f)
     internal val rim: Color = lerp(Color.White, MOONLIGHT, night)
@@ -273,6 +274,10 @@ public class NoteSurfacePainter {
             drawPath(texture.stoneGrain, color = m.stoneEdge.copy(alpha = 0.13f))
             drawPath(texture.stoneLight, color = m.rim.copy(alpha = 0.18f))
             drawPath(texture.lichen, color = m.lichen.copy(alpha = 0.28f))
+            if (m.night > 0.5f) {
+                // Two quiet passes make the moss feel moonlit without a costly blur layer.
+                drawPath(texture.moss, color = m.mossGlow.copy(alpha = 0.12f))
+            }
             drawPath(texture.moss, color = m.moss.copy(alpha = if (m.night > 0.5f) 0.27f else 0.24f))
         }
         // A soft sheen toward the light (top-left), kept well inside the outline.

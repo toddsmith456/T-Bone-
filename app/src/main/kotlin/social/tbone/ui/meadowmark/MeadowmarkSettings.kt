@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -131,6 +132,7 @@ private fun <T> SegmentRow(
                     .clip(shape)
                     .border(1.dp, if (active) BonyColors.Accent else BonyColors.Rule, shape)
                     .clickable(role = Role.RadioButton) { onSelect(option) }
+                    .heightIn(min = 48.dp)
                     .padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {

@@ -111,8 +111,6 @@ fun NoteActionsMenu(
     viewModel: NoteActionsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val meadowmarkShareCard = dev.meadowmark.theme.Meadowmark.active
-    val meadowmarkShareCardNight = dev.meadowmark.theme.Meadowmark.colors.isNight
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val moderationActionsEnabled by viewModel.moderationActionsEnabled.collectAsStateWithLifecycle()
@@ -222,8 +220,6 @@ fun NoteActionsMenu(
                                         authorPictureUrl = authorPictureUrl,
                                         animatedVideoUrl = video?.url,
                                         quote = quote,
-                                        meadowmarkBrand = meadowmarkShareCard,
-                                        night = meadowmarkShareCardNight,
                                     )
                                     if (video != null && card.videoSlot != null) {
                                         runCatching {

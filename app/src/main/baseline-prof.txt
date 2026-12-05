@@ -12,3 +12,11 @@ HSPLsocial/tbone/account/**;->**(**)**
 HSPLsocial/tbone/ui/feed/**;->**(**)**
 HSPLsocial/tbone/ui/components/**;->**(**)**
 HSPLsocial/tbone/ui/theme/**;->**(**)**
+
+# Meadowmark Phase 10: warm the first themed feed and its night scene.
+HSPLdev/meadowmark/theme/MeadowmarkThemeKt;->**(**)**
+HSPLdev/meadowmark/theme/Meadowmark;->**(**)**
+HSPLdev/meadowmark/theme/MeadowmarkThemeState;->**(**)**
+HSPLdev/meadowmark/theme/MeadowmarkColors;->**(**)**
+HSPLdev/meadowmark/scene/**;->**(**)**
+HSPLdev/meadowmark/morph/NoteSurfacePainter;->**(**)**
