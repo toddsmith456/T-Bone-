@@ -7,11 +7,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import dev.meadowmark.theme.Meadowmark
 
 /** Quiet birch-plank room backdrop for Settings and its companion surfaces. */
-public fun Modifier.birchIvyRoom(): Modifier = drawBehind {
-    val colors = Meadowmark.colors
+public fun Modifier.birchIvyRoom(colors: dev.meadowmark.theme.MeadowmarkColors): Modifier = drawBehind {
     val plank = colors.birch
     drawRect(
         Brush.verticalGradient(
@@ -46,8 +44,7 @@ public fun Modifier.birchIvyRoom(): Modifier = drawBehind {
 }
 
 /** Birch plaque for interactive rows; disabled outside Meadowmark. */
-public fun Modifier.birchIvyPlaque(): Modifier = drawBehind {
-    val colors = Meadowmark.colors
+public fun Modifier.birchIvyPlaque(colors: dev.meadowmark.theme.MeadowmarkColors): Modifier = drawBehind {
     val radius = 12.dp.toPx()
     drawRoundRect(
         brush = Brush.verticalGradient(

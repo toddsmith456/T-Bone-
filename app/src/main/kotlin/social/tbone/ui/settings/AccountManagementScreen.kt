@@ -70,7 +70,7 @@ fun AccountManagementScreen(
 
     Scaffold(
         modifier = Modifier.then(
-            if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom() else Modifier,
+            if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier,
         ),
         containerColor = if (dev.meadowmark.theme.Meadowmark.active) Color.Transparent else MaterialTheme.colorScheme.surface,
         topBar = {
@@ -161,7 +161,7 @@ fun AccountManagementScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
                     .appBorder(1.dp, BonyColors.Rule)
-                    .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque() else Modifier.background(BonyColors.Surface))
+                    .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                     .padding(12.dp),
             ) {
                 Text("Hidden account", style = BonyType.caption.copy(color = BonyColors.Accent))
@@ -224,7 +224,7 @@ internal fun HideAccountDialog(onCancel: () -> Unit, onHide: (String) -> Unit) {
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp).verticalScroll(rememberScrollState())
-                .appBorder(1.dp, BonyColors.RuleStrong).then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque() else Modifier.background(BonyColors.Surface))
+                .appBorder(1.dp, BonyColors.RuleStrong).then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                 .clickable(enabled = false) {}.padding(16.dp),
         ) {
             Text("Hide account", style = BonyType.body.copy(color = BonyColors.Text))

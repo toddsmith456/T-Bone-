@@ -94,7 +94,7 @@ fun OnboardingScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom() else Modifier.background(BonyColors.Bg)),
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg)),
     ) {
         Column(
             modifier = Modifier
@@ -184,7 +184,7 @@ private fun MethodPicker(
         modifier = Modifier
             .fillMaxWidth()
             .appBorder(1.dp, BonyColors.Rule)
-            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque() else Modifier.background(BonyColors.Surface))
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
             .padding(14.dp),
     ) {
         Text("> sign in", style = BonyType.body.copy(color = BonyColors.TextDim))

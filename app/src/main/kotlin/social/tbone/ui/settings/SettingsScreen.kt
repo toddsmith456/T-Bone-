@@ -181,7 +181,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom() else Modifier.background(BonyColors.Bg))
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState()),
@@ -323,7 +323,7 @@ fun SettingsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 32.dp)
                     .appBorder(1.dp, BonyColors.RuleStrong)
-                    .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque() else Modifier.background(BonyColors.Surface))
+                    .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                     .padding(16.dp),
             ) {
                 Text("Notepad disguise ON", style = BonyType.body.copy(color = BonyColors.Text))
@@ -352,7 +352,7 @@ private fun SettingsTopBar(onBack: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom() else Modifier.background(BonyColors.Bg))
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

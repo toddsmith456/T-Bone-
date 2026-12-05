@@ -62,7 +62,7 @@ fun HomeFeedsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom() else Modifier.background(BonyColors.Bg))
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding(),
     ) {
         Row(
@@ -193,7 +193,7 @@ private fun FeedSlotRow(
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 6.dp)
             .appBorder(1.dp, if (slot.visible) BonyColors.Rule else BonyColors.RuleStrong)
-            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque() else Modifier.background(BonyColors.Surface))
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -295,7 +295,7 @@ private fun SourcePickerSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .appBorder(1.dp, BonyColors.RuleStrong)
-                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque() else Modifier.background(BonyColors.Surface))
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                 .clickable(enabled = false) {}
                 .padding(16.dp),
         ) {
@@ -392,7 +392,7 @@ private fun AddFeedSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .appBorder(1.dp, BonyColors.RuleStrong)
-                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque() else Modifier.background(BonyColors.Surface))
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                 .clickable(enabled = false) {}
                 .padding(16.dp),
         ) {

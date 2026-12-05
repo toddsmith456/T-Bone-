@@ -104,7 +104,7 @@ fun OfflineListScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom() else Modifier.background(BonyColors.Bg)),
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg)),
     ) {
         Column(
             modifier = Modifier
@@ -431,7 +431,7 @@ private fun ListSection(title: String, content: @Composable () -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 8.dp)
             .appBorder(1.dp, BonyColors.Rule)
-            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque() else Modifier.background(BonyColors.Surface))
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
             .padding(12.dp),
     ) {
         Text(
