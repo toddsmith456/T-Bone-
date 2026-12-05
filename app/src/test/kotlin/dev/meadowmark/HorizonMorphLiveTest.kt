@@ -55,7 +55,12 @@ import java.time.Duration
 @Config(sdk = [33], manifest = Config.NONE)
 class HorizonMorphLiveTest {
 
-    private data class SurfaceDraw(val localHorizon: Float, val rootY: Float, val itemOffset: Int?)
+    private data class SurfaceDraw(
+        val localHorizon: Float,
+        val rootY: Float,
+        val itemOffset: Int?,
+        val motionEpoch: Int,
+    )
 
     /** Last surface state (by seed) observed by the hardware draw spy. */
     private val drawn = HashMap<Long, SurfaceDraw>()
@@ -67,8 +72,9 @@ class HorizonMorphLiveTest {
 
     @Test
     fun surfacesTrackTheHorizonEveryFrameWhileScrolling() {
-        NoteSurfaceDebug.spy = NoteSurfaceDrawSpy { seed, hzLocal, rootY, itemOffset ->
-            drawn[seed] = SurfaceDraw(hzLocal, rootY, itemOffset)
+        NoteSurfaceDebug.observedReadsChanged = 0
+        NoteSurfaceDebug.spy = NoteSurfaceDrawSpy { seed, hzLocal, rootY, itemOffset, motionEpoch ->
+            drawn[seed] = SurfaceDraw(hzLocal, rootY, itemOffset, motionEpoch)
         }
         val list = LazyListState()
         var listRootY = Float.NaN
@@ -144,7 +150,9 @@ class HorizonMorphLiveTest {
                         "step $step: row ${item.index} drawn for wrong position " +
                             "(expected local=$expected, got=$got, rootY=${draw.rootY}, " +
                             "sourceOffset=${draw.itemOffset}, listRootY=$listRootY, " +
-                            "listOffset=${item.offset})",
+                            "listOffset=${item.offset}, drawEpoch=${draw.motionEpoch}, " +
+                            "currentEpoch=${horizon?.motionEpoch}, " +
+                            "observerCallbacks=${NoteSurfaceDebug.observedReadsChanged})",
                         expected,
                         got,
                         0.5f,

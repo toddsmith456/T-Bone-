@@ -410,12 +410,15 @@ private class NoteSurfaceElement(
 
 /** Test hook: observes every surface draw (seed and the local horizon it used). */
 internal fun interface NoteSurfaceDrawSpy {
-    fun onDraw(seed: Long, hzLocal: Float, rootY: Float, itemOffset: Int?)
+    fun onDraw(seed: Long, hzLocal: Float, rootY: Float, itemOffset: Int?, motionEpoch: Int)
 }
 
 internal object NoteSurfaceDebug {
     @JvmField
     var spy: NoteSurfaceDrawSpy? = null
+
+    @JvmField
+    var observedReadsChanged = 0
 }
 
 /*
@@ -454,6 +457,7 @@ private class NoteSurfaceNode(
     }
 
     override fun onObservedReadsChanged() {
+        NoteSurfaceDebug.observedReadsChanged++
         invalidateDraw()
         refreshMotionObservation()
     }
@@ -582,7 +586,7 @@ private class NoteSurfaceNode(
             settleStartNanos = 0L
             with(painter) { drawSurface(material, local) }
         }
-        NoteSurfaceDebug.spy?.onDraw(seed, local, rootY, h?.itemOffsetFor(key))
+        NoteSurfaceDebug.spy?.onDraw(seed, local, rootY, h?.itemOffsetFor(key), motionEpoch)
         drawContent()
     }
 
