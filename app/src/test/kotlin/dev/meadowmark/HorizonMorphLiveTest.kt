@@ -53,8 +53,10 @@ import java.time.Duration
 @Config(sdk = [33], manifest = Config.NONE)
 class HorizonMorphLiveTest {
 
-    /** Last local horizon each surface (by seed) was drawn with. */
-    private val drawn = HashMap<Long, Float>()
+    private data class SurfaceDraw(val localHorizon: Float, val rootY: Float, val itemOffset: Int?)
+
+    /** Last surface state (by seed) observed by the hardware draw spy. */
+    private val drawn = HashMap<Long, SurfaceDraw>()
 
     @After
     fun tearDown() {
@@ -63,7 +65,9 @@ class HorizonMorphLiveTest {
 
     @Test
     fun surfacesTrackTheHorizonEveryFrameWhileScrolling() {
-        NoteSurfaceDebug.spy = NoteSurfaceDrawSpy { seed, hzLocal -> drawn[seed] = hzLocal }
+        NoteSurfaceDebug.spy = NoteSurfaceDrawSpy { seed, hzLocal, rootY, itemOffset ->
+            drawn[seed] = SurfaceDraw(hzLocal, rootY, itemOffset)
+        }
         val list = LazyListState()
         var horizon: MeadowmarkHorizon? = null
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
@@ -118,13 +122,21 @@ class HorizonMorphLiveTest {
             for (item in visible) {
                 val seed = SceneRandom.seedOf("n${item.index}")
                 val expected = hz - item.offset
-                val got = drawn[seed]
+                val draw = drawn[seed]
                     ?: throw AssertionError("row ${item.index} at y=${item.offset} was never drawn")
+                val got = draw.localHorizon
                 // What is on screen must match where the row is now: whenever any
                 // part of the row is inside the seam, the exact position matters.
                 val inSeam = expected > -seam && expected - item.size < seam
                 if (inSeam) {
-                    assertEquals("step $step: row ${item.index} drawn for the wrong position", expected, got, 0.5f)
+                    assertEquals(
+                        "step $step: row ${item.index} drawn for wrong position " +
+                            "(expected local=$expected, got=$got, rootY=${draw.rootY}, " +
+                            "sourceOffset=${draw.itemOffset}, listOffset=${item.offset})",
+                        expected,
+                        got,
+                        0.5f,
+                    )
                     crossings++
                 } else {
                     val gotSide = if (got <= 0f) "stone" else if (got >= item.size) "cloud" else "seam"

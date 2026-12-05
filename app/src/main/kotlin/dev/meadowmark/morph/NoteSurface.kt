@@ -410,7 +410,7 @@ private class NoteSurfaceElement(
 
 /** Test hook: observes every surface draw (seed and the local horizon it used). */
 internal fun interface NoteSurfaceDrawSpy {
-    fun onDraw(seed: Long, hzLocal: Float)
+    fun onDraw(seed: Long, hzLocal: Float, rootY: Float, itemOffset: Int?)
 }
 
 internal object NoteSurfaceDebug {
@@ -552,7 +552,7 @@ private class NoteSurfaceNode(
             settleStartNanos = 0L
             with(painter) { drawSurface(material, local) }
         }
-        NoteSurfaceDebug.spy?.onDraw(seed, local)
+        NoteSurfaceDebug.spy?.onDraw(seed, local, rootY, h?.itemOffsetFor(key))
         drawContent()
     }
 
