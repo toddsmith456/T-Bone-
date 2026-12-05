@@ -1,6 +1,6 @@
 # Meadowmark Phase 3/4 blueprint audit
 
-Scope checked against `BLUEPRINT.md` v2 §§2–6 and phase table §8, then compared to current source. This is a source audit, not a reading of the changelog. CI run 47393164415 passed the heart/contour correction; the subsequent puffier-cloud shading/contour adjustment still needs its own CI artifact and owner visual review.
+Scope checked against `BLUEPRINT.md` v2 §§2–6 and phase table §8, then compared to current source. This is a source audit, not a reading of the changelog. CI run 47457699829 passed the final puffier-cloud correction and uploaded a signed APK; owner visual review remains pending.
 
 ## Phase 3 — The Settling
 
