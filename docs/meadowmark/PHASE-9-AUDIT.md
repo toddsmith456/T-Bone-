@@ -14,6 +14,11 @@ Scope: `BLUEPRINT.md` §8, Phase 9. Theme audio, voice, geohash, calendar, walle
 
 ## Verification status
 
-- [x] Source-level diff review started; all phase work is confined to theme materials, UI rendering, share-card frame, screenshot fixture, launcher resources, and this audit.
-- [x] Screenshot fixture extended for Phase 9 materials at day/night × mdpi/xhdpi/xxhdpi.
-- [ ] `git diff --check`, compile, complete unit/screenshot suite, privacy gate, signed package identity/signature/checksum verification, and artifact upload in CI. Keep Phase 9 open until all gates pass and the signed artifact is verified and uploaded.
+- [x] Source-level review and `git diff --check` pass; all phase work is confined to theme materials, UI rendering, share-card frame, screenshot fixture, launcher resources, and this audit.
+- [x] Screenshot fixture covers Phase 9 materials at day/night × mdpi/xhdpi/xxhdpi; share-card renderer also has day/night bitmap captures.
+- [x] Signed CI build and complete unit/screenshot suite passed on retry run [47575806885](https://github.com/toddsmith456/T-Bone-/actions/runs/47575806885), built from the Phase 9 source tree at `124752ab421980b2f284c741c110fd5156cbb4d2` (retry commit `0dd335ae25b42330d4d0a755662a83fbee4f2226`). CI diagnostics record `assemble=success tests=success privacy=success`.
+- [x] Privacy gate passed in CI; local `bash scripts/privacy-check.sh` also passed.
+- [x] CI's Verify identity, signature and checksum step passed, verifying the expected signer certificate, Meadowmark application ID, and permission constraints.
+- [x] Signed beta artifact uploaded: `T-Bone-Meadowmark-phase-9-0dd335ae25`, 15 MB, GitHub artifact digest `sha256:32b537227b25cb1d6218753e2527048d013a9d573aaa6a79bd636152bc9cff8f` (90-day Actions retention).
+- [x] The first CI attempt, 47574797780, assembled successfully and passed privacy but Robolectric test setup received Maven Central HTTP 429 responses; retry 47575806885 passed without source changes.
+- Note: Local Gradle compile could not resolve the configured Hilt Gradle plugin from repositories; CI completed the Meadowmark compile and build successfully.
