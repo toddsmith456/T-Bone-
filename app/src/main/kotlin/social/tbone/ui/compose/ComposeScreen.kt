@@ -20,6 +20,9 @@ import social.tbone.ui.feed.parseNoteContent
 
 import social.tbone.ui.theme.appBorder
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -107,6 +110,9 @@ import social.tbone.ui.search.ProfileMatch
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.theme.BonyType
 import social.tbone.ui.theme.appCornerShape
+import dev.meadowmark.material.birchLetter
+import dev.meadowmark.theme.Meadowmark
+import kotlinx.coroutines.delay
 
 /**
  * The token being typed after "@" — letters, digits, _ . - (e.g. "@jack_1").
@@ -129,12 +135,26 @@ fun ComposeScreen(
     val accountSwitcherStyle by viewModel.accountSwitcherStyle.collectAsStateWithLifecycle()
     val profiles by viewModel.profiles.collectAsStateWithLifecycle()
     var showPreview by rememberSaveable { mutableStateOf(false) }
+    var letterFolded by remember { mutableStateOf(false) }
+    val foldProgress by animateFloatAsState(
+        targetValue = if (letterFolded && Meadowmark.active && !Meadowmark.environment.reduceMotion) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+        label = "birchLetterLift",
+    )
     val currentOnExit by rememberUpdatedState(onExit)
     val exitGate = remember(viewModel) { ComposeExitGate() }
     fun exitComposeOnce() = exitGate.runOnce { currentOnExit() }
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
-            when (effect) { ComposeEffect.Published -> exitComposeOnce() }
+            when (effect) {
+                ComposeEffect.Published -> {
+                    if (Meadowmark.active && !Meadowmark.environment.reduceMotion) {
+                        letterFolded = true
+                        delay(280)
+                    }
+                    exitComposeOnce()
+                }
+            }
         }
     }
     val mentionSuggestions by viewModel.mentionSuggestions.collectAsStateWithLifecycle()
@@ -358,13 +378,21 @@ fun ComposeScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .imePadding()
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
+                .then(if (Meadowmark.active) Modifier.birchLetter(Meadowmark.colors) else Modifier)
+                .graphicsLayer {
+                    translationY = -size.height * 0.075f * foldProgress
+                    rotationX = 5.5f * foldProgress
+                    scaleY = 1f - 0.025f * foldProgress
+                    alpha = 1f - 0.07f * foldProgress
+                    cameraDistance = 18f * density
+                },
         ) {
             // ── Top bar ───────────────────────────────────────────────────────
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(BonyColors.Bg)
+                    .background(if (Meadowmark.active) Meadowmark.colors.birch.copy(alpha = 0.62f) else BonyColors.Bg)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -389,8 +417,8 @@ fun ComposeScreen(
                 } else {
                     Box(
                         modifier = Modifier
-                            .appBorder(1.dp, if (canPublish) BonyColors.Accent else BonyColors.Rule)
-                            .background(if (canPublish) BonyColors.Accent else BonyColors.Bg)
+                             .appBorder(1.dp, if (Meadowmark.active) Meadowmark.colors.brass.copy(alpha = if (canPublish) 0.92f else 0.42f) else if (canPublish) BonyColors.Accent else BonyColors.Rule)
+                            .background(if (Meadowmark.active) { if (canPublish) Meadowmark.colors.brass else Meadowmark.colors.birchShade } else if (canPublish) BonyColors.Accent else BonyColors.Bg)
                             .then(if (canPublish) Modifier.clickable {
                                 // Mentions (@Name) become nostr:npub1… URIs so the
                                 // published note renders a nice, clickable @Name —
@@ -417,13 +445,13 @@ fun ComposeScreen(
                                 else -> "SEND ↗"
                             },
                             style = BonyType.button.copy(
-                                color = if (canPublish) BonyColors.Bg else BonyColors.TextMute,
+                                color = if (Meadowmark.active && canPublish) Meadowmark.colors.bark else if (canPublish) BonyColors.Bg else BonyColors.TextMute,
                             ),
                         )
                     }
                 }
             }
-            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(if (Meadowmark.active) Meadowmark.colors.brass.copy(alpha = 0.32f) else BonyColors.Rule))
 
             // ── Reply/quote context card ──────────────────────────────────────
             if (uiState.replyTargetRequired) {
@@ -518,7 +546,7 @@ fun ComposeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(BonyColors.Surface)
+                        .background(if (Meadowmark.active) Meadowmark.colors.birch.copy(alpha = 0.58f) else BonyColors.Surface)
                         .padding(horizontal = 14.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -569,7 +597,7 @@ fun ComposeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(BonyColors.Surface)
+                        .background(if (Meadowmark.active) Meadowmark.colors.birch.copy(alpha = 0.58f) else BonyColors.Surface)
                         .padding(horizontal = 14.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -598,7 +626,7 @@ fun ComposeScreen(
                 LazyRow(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.background(BonyColors.Surface),
+                    modifier = Modifier.background(if (Meadowmark.active) Meadowmark.colors.birch.copy(alpha = 0.58f) else BonyColors.Surface),
                 ) {
                     item {
                         BlossomChip(
@@ -623,7 +651,7 @@ fun ComposeScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(BonyColors.Surface)
+                    .background(if (Meadowmark.active) Meadowmark.colors.birch.copy(alpha = 0.58f) else BonyColors.Surface)
                     .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -704,7 +732,7 @@ fun ComposeScreen(
                     style = BonyType.caption.copy(color = BonyColors.TextMute),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(BonyColors.Surface)
+                        .background(if (Meadowmark.active) Meadowmark.colors.birch.copy(alpha = 0.58f) else BonyColors.Surface)
                         .padding(horizontal = 14.dp, vertical = 6.dp),
                 )
             }
@@ -849,7 +877,7 @@ private fun MentionPicker(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .background(BonyColors.SurfaceAlt)
+                .background(if (Meadowmark.active) Meadowmark.colors.birchShade.copy(alpha = 0.62f) else BonyColors.SurfaceAlt)
                 .padding(horizontal = 12.dp, vertical = 5.dp),
         ) {
             Text(
@@ -922,7 +950,7 @@ private fun FolderQuoteContextCard(count: Int) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(BonyColors.SurfaceAlt)
+            .background(if (Meadowmark.active) Meadowmark.colors.birchShade.copy(alpha = 0.62f) else BonyColors.SurfaceAlt)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Text("↳ QUOTING BOOKMARK FOLDER", style = BonyType.caption.copy(color = BonyColors.TextMute))
@@ -946,7 +974,7 @@ private fun ComposeContextCard(event: Event, label: String) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(BonyColors.SurfaceAlt)
+            .background(if (Meadowmark.active) Meadowmark.colors.birchShade.copy(alpha = 0.62f) else BonyColors.SurfaceAlt)
             .heightIn(max = 240.dp)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -994,7 +1022,7 @@ private fun PollBuilder(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(BonyColors.SurfaceAlt)
+            .background(if (Meadowmark.active) Meadowmark.colors.birchShade.copy(alpha = 0.62f) else BonyColors.SurfaceAlt)
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1208,7 +1236,7 @@ private fun NotePreviewDialog(
                     .fillMaxWidth(0.94f)
                     .heightIn(max = 560.dp)
                     .clip(appCornerShape(MaterialTheme.shapes.medium))
-                    .background(BonyColors.Surface)
+                    .background(if (Meadowmark.active) Meadowmark.colors.birch.copy(alpha = 0.58f) else BonyColors.Surface)
                     .appBorder(1.dp, BonyColors.RuleStrong)
                     .clickable(enabled = false) {}
                     .padding(14.dp)
@@ -1232,7 +1260,7 @@ private fun NotePreviewDialog(
                     Box(
                         modifier = Modifier
                             .clip(appCornerShape(MaterialTheme.shapes.small))
-                            .background(BonyColors.SurfaceAlt)
+                            .background(if (Meadowmark.active) Meadowmark.colors.birchShade.copy(alpha = 0.62f) else BonyColors.SurfaceAlt)
                             .appBorder(1.dp, BonyColors.Rule)
                             .clickable { onDismiss() }
                             .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -1266,7 +1294,7 @@ private fun NotePreviewDialog(
                                 modifier = Modifier
                                     .size(36.dp)
                                     .clip(appCornerShape(MaterialTheme.shapes.medium, RoundedCornerShape(18.dp)))
-                                    .background(BonyColors.SurfaceAlt),
+                                    .background(if (Meadowmark.active) Meadowmark.colors.birchShade.copy(alpha = 0.62f) else BonyColors.SurfaceAlt),
                             )
                         }
                         Spacer(Modifier.width(10.dp))
@@ -1328,7 +1356,7 @@ private fun NotePreviewDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(appCornerShape(MaterialTheme.shapes.small))
-                                    .background(BonyColors.SurfaceAlt)
+                                    .background(if (Meadowmark.active) Meadowmark.colors.birchShade.copy(alpha = 0.62f) else BonyColors.SurfaceAlt)
                                     .appBorder(1.dp, BonyColors.Rule)
                                     .padding(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1346,7 +1374,7 @@ private fun NotePreviewDialog(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(appCornerShape(MaterialTheme.shapes.small))
-                                            .background(BonyColors.Surface)
+                                            .background(if (Meadowmark.active) Meadowmark.colors.birch.copy(alpha = 0.58f) else BonyColors.Surface)
                                             .appBorder(1.dp, BonyColors.Rule)
                                             .padding(horizontal = 10.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,

@@ -8,9 +8,13 @@ import social.tbone.ui.theme.feedShellBackground
 import dev.youniversal.theme.YouniversalEmptyState
 import dev.youniversal.theme.YouniversalTheme
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -66,6 +71,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -88,6 +95,10 @@ import social.tbone.ui.feed.QuotedNoteCard
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.theme.BonyType
 import social.tbone.ui.theme.appBorder
+import dev.meadowmark.material.morningDewCard
+import dev.meadowmark.material.morningDewChip
+import dev.meadowmark.theme.Meadowmark
+import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -172,6 +183,7 @@ fun NotificationsScreen(
                             text = "  |  24h",
                             style = BonyType.meta.copy(color = BonyColors.TextMute),
                         )
+                        if (Meadowmark.active) UnreadDewBead(hasUnread)
                         Spacer(Modifier.weight(1f))
                         // Expand all / compact all, sitting roughly mid-bar
                         // between the title and the right-hand actions.
@@ -279,6 +291,12 @@ fun NotificationsScreen(
                         // Expand-all wins over the single-row selection; with
                         // the toggle off the list is compact as before.
                         val isExpanded = expandAll || expandedId == item.id
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                .then(if (Meadowmark.active) Modifier.morningDewCard(Meadowmark.colors) else Modifier),
+                        ) {
                         NotificationRow(
                             item = item,
                             profile = profiles[item.actorPubkey],
@@ -304,7 +322,8 @@ fun NotificationsScreen(
                             claimingSteakOfferIds = claimingSteakOfferIds,
                             onAcceptSteak = viewModel::claimSteak,
                         )
-                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+                        }
+                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(if (Meadowmark.active) Meadowmark.colors.rule.copy(alpha = 0.28f) else BonyColors.Rule))
                     }
                     // Load older notifications on demand (older than the 24h cache).
                     item(key = "load_more") {
@@ -329,6 +348,51 @@ fun NotificationsScreen(
             onDisableAll = viewModel::disableAll,
             onDismiss = { showFilterSheet = false },
         )
+    }
+}
+
+
+/** Aggregate unread state only: FlatNotifItem has no per-row read flag. */
+@Composable
+private fun UnreadDewBead(unread: Boolean) {
+    val colors = Meadowmark.colors
+    val reduceMotion = Meadowmark.environment.reduceMotion
+    val progress by animateFloatAsState(
+        targetValue = if (unread) 1f else 0f,
+        animationSpec = if (reduceMotion) spring(stiffness = Spring.StiffnessHigh) else spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "notificationDewRead",
+    )
+    var wasUnread by remember { mutableStateOf(unread) }
+    var ripple by remember { mutableStateOf(false) }
+    LaunchedEffect(unread) {
+        if (unread) ripple = false else if (wasUnread) {
+            ripple = true
+            if (!reduceMotion) delay(280) else delay(1)
+            ripple = false
+        }
+        wasUnread = unread
+    }
+    Canvas(Modifier.size(16.dp)) {
+        val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+        if (ripple) {
+            drawCircle(
+                color = colors.dew.copy(alpha = (1f - progress) * 0.55f),
+                radius = size.minDimension * (0.18f + (1f - progress) * 0.36f),
+                center = center,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+            )
+        }
+        if (unread) {
+            drawCircle(colors.dew.copy(alpha = 0.24f), radius = size.minDimension * 0.46f, center = center)
+            drawCircle(
+                brush = Brush.radialGradient(listOf(Color.White.copy(alpha = 0.98f), colors.dew, colors.skyHigh)),
+                radius = size.minDimension * 0.23f,
+                center = center,
+            )
+        }
     }
 }
 
@@ -539,9 +603,10 @@ private fun SteakSummaryStat(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
+            .then(if (Meadowmark.active) Modifier.clip(RoundedCornerShape(50)).morningDewChip(Meadowmark.colors, active) else Modifier)
             .clickable(onClick = onClick)
             .then(
-                if (active) Modifier.appBorder(1.dp, BonyColors.AccentDim)
+                if (active && !Meadowmark.active) Modifier.appBorder(1.dp, BonyColors.AccentDim)
                 else Modifier
             )
             .padding(horizontal = 8.dp, vertical = 5.dp),
@@ -563,9 +628,10 @@ private fun SummaryStat(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
+            .then(if (Meadowmark.active) Modifier.clip(RoundedCornerShape(50)).morningDewChip(Meadowmark.colors, active) else Modifier)
             .clickable(onClick = onClick)
             .then(
-                if (active) Modifier.appBorder(1.dp, BonyColors.AccentDim)
+                if (active && !Meadowmark.active) Modifier.appBorder(1.dp, BonyColors.AccentDim)
                 else Modifier
             )
             .padding(horizontal = 8.dp, vertical = 5.dp),

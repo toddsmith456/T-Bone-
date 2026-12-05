@@ -31,7 +31,7 @@ Scope is copied from `BLUEPRINT.md` v2 §8, Phase 5: thread/shared-element trans
 - [x] Thread root uses a wider landmark surface when Meadowmark is active; the existing full-content root and reply behavior are unchanged.
 - [ ] Screenshot review of the new glass/scene treatments and the cloud correction.
 - [x] CI screenshot/art renders (day/night × mdpi/xhdpi/xxhdpi), privacy check, signed beta, signing/identity verification, and artifact upload pass on `884d8a4` / run `47464228313`.
-- [ ] Owner real-device art review of the Phase 5 social surfaces and cloud correction remains pending; latest CI image: `review/phase5/landscape-day-xxhdpi.png` (cloud-specific prior capture: `review/clouds-final-day.png`).
-- [ ] Do not mark Phase 5 complete until the owner accepts the visuals and the remaining visual checklist is closed.
+- [x] Owner accepted the improved cloud appearance from the day render as better; feedback: lobes could be rounded slightly more. Treat that small rounding note as future art feedback, not as a rejection of the current correction.
+- [ ] The social surfaces were not separately reviewed on a real device; latest CI landscape image: `review/phase5/landscape-day-xxhdpi.png` (cloud-specific capture: `review/clouds-final-day.png`). Do not claim real-device visual acceptance for those screens.
 
 No Phase 6+ work is included in this phase. This document records partial implementation only; it does not certify Phase 5 or cloud-art visual acceptance.

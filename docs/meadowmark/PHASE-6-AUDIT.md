@@ -1,0 +1,29 @@
+# Meadowmark Phase 6 — Compose & Notifications audit
+
+Scope is `BLUEPRINT.md` v2 §7 and §8, Phase 6: Birch Bark Letter for new notes, replies, quotes, media and polls; Morning Dew notifications with filters. Existing user-facing strings and the compose/publish, signer, upload, privacy, media, poll, notification filtering/read, navigation, and deep-link behavior must remain intact.
+
+## Source baseline and behavior constraints
+
+- `social.tbone.ui.compose.ComposeScreen` contains the toolbar, `BasicTextField`, mention picker, reply/quote context cards, Blossom choices, poll builder, media pickers/uploads, preview dialog, counter, and send action. Existing title and action labels are frozen.
+- Compose invariants include publish validation; one-shot exit; staged mention resolution/NIP-08 tags; caret preservation after system pickers; image/video/audio/file uploads and metadata; poll options; required reply target; signer handoff; URL tracking cleanup. Phase 6 changes only surface/material visuals plus the post-publication visual lift; no publish or signing work is moved.
+- `NotificationsScreen` includes the always-visible 24-hour summary, filter sheet and type state, refresh, compact/expand-all rows, referenced-note/poll handling, load-more, immediate mark-read, and calendar/steak rows. These flows and the empty-state copy remain unchanged.
+- `FlatNotifItem` has no per-row read flag. `NotificationsViewModel` exposes aggregate `hasUnread` and marks items read on entry. Therefore Morning Dew visualizes only the supported aggregate unread state in the title bead/ripple; it does not misrepresent every row as unread.
+- Meadowmark material work is in `dev.meadowmark.material`; app-specific screen adaptation stays in `social.tbone.ui.*`. No existing Compose/publish/notification model API was changed.
+
+## Implementation
+
+- `dev.meadowmark.material.LetterPaper.kt` adds the day/night birch paper gradient, deterministic fine fibers, deckled edge and quiet corner highlights; drawing is cached by Compose and does not affect layout or typing bounds.
+- `ComposeScreen.kt` places the full-height content on the letter surface, treats existing sub-surfaces and toolbars in birch, gives send a brass finish, and lifts/folds the letter backing only after `Published`. The 280 ms spring visual wait is skipped whenever Meadowmark/system reduced motion is active; non-Meadowmark behavior is unchanged.
+- `dev.meadowmark.material.MorningDew.kt` adds leaf-glass card and filter-chip treatments.
+- `NotificationsScreen.kt` applies leaf-glass backing around all existing notification row types, glass chips to the existing summary filters, and a refractive aggregate unread bead that ripples away on the existing mark-read state change. The underlying read model and callbacks are unchanged.
+
+## Gates / remaining
+
+- [x] Existing wording and interactions preserved by source-level inspection; `git diff --check` passes.
+- [x] Privacy gate: `./scripts/privacy-check.sh` passed all 4 checks.
+- [ ] Local Gradle assemble unavailable in this workspace: plugin resolution failed for `com.google.devtools.ksp:2.0.0-1.0.21` before compilation. CI assemble/unit/art checks must resolve this before phase completion.
+- [ ] CI screenshot review for Compose and Notifications, day/night × mdpi/xhdpi/xxhdpi. Phase 5's existing landscape art screenshots do not substitute for this new material review.
+- [ ] Signed beta assemble, privacy, unit, art, package/signature/checksum verification, and artifact upload; monitor the full CI run.
+- [ ] Owner review of the Phase 6 beta before declaring the phase complete.
+
+No Phase 7+ work is in scope.
