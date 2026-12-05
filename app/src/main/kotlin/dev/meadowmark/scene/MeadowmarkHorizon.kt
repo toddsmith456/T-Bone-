@@ -25,9 +25,17 @@ public class MeadowmarkHorizon {
     /** Scroll revision observed by surface draw nodes to bypass parent-layer replay. */
     internal var motionEpoch: Int by mutableIntStateOf(0)
         private set
+    private var publishedMotion: Pair<Int, Int>? = null
 
     internal fun signalMotion() {
         motionEpoch++
+    }
+
+    internal fun publishMotion(position: Pair<Int, Int>) {
+        if (position != publishedMotion) {
+            publishedMotion = position
+            motionEpoch++
+        }
     }
 
     internal fun update(y: Float) {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -53,9 +54,12 @@ public fun MeadowmarkLandscape(
 
     val painter = remember { LandscapePainter() }
     val horizon = remember { MeadowmarkHorizon() }
-    // Set before the first draw: surfaces read it while drawing.
+    // Read list motion in composition so scroll-state changes recompose this
+    // lightweight host; publish a single epoch after commit to invalidate rows.
     horizon.motionSource = motionSource
     horizon.itemPositionSource = itemPositionSource
+    val motionPosition = motionSource()
+    SideEffect { horizon.publishMotion(motionPosition) }
     val clock = remember { SceneClock() }
 
     val animate = env.ambient != MeadowmarkAmbient.OFF && !env.reduceMotion && level != MeadowmarkSceneLevel.STILL
