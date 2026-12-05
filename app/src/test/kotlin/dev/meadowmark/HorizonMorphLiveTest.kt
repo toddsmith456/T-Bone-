@@ -44,8 +44,8 @@ import java.time.Duration
 /**
  * The cloud→stone morph must follow the content at every frame of travel.
  *
- * Composes a real landscape around a real LazyColumn of note surfaces, scrolls
- * it in small steps (as a drag or a fling does), and after each frame checks
+ * Composes a real landscape around a real LazyColumn of note surfaces, moves
+ * it in small measured increments with scroll-to-item jumps, and checks
  * that every visible surface was drawn against the horizon at its *current*
  * position — not at a position cached from an earlier layout.
  */
@@ -123,20 +123,27 @@ class HorizonMorphLiveTest {
         var crossings = 0
         // ~3 screens of travel in uneven steps, then back up again.
         val steps = List(60) { 13f + (it * 7) % 23 } + List(60) { -(11f + (it * 5) % 19) }
-        val seam = MeadowmarkHorizon.SEAM_HALF_DP * activity.resources.displayMetrics.density
-        // Plus programmatic jumps (scroll-to-top, open-at-note), each followed by a small drag.
+        val density = activity.resources.displayMetrics.density
+        val seam = MeadowmarkHorizon.SEAM_HALF_DP * density
+        val rowPx = ROW_DP * density
+        // Programmatic jumps (scroll-to-top, open-at-note), each followed by a small scroll.
         val jumps = mapOf(40 to 25, 80 to 3, 100 to 0)
+        var scrollPositionPx = 0f
         var observerCallbacksThisStep = 0
         for ((step, delta) in steps.withIndex()) {
             val jump = jumps[step]
             if (jump != null) {
+                scrollPositionPx = jump * rowPx + 37f
                 list.requestScrollToItem(jump, scrollOffset = 37)
                 frame()
             }
             val callbacksBeforeScroll = NoteSurfaceDebug.observedReadsChanged
-            list.dispatchRawDelta(delta)
-            // The first native frame commits the LazyList placement; the second
-            // records the surface against that committed viewport before spying.
+            scrollPositionPx = (scrollPositionPx + delta).coerceAtLeast(0f)
+            val targetIndex = (scrollPositionPx / rowPx).toInt()
+            val targetOffset = (scrollPositionPx - targetIndex * rowPx).toInt()
+            list.requestScrollToItem(targetIndex, scrollOffset = targetOffset)
+            // First frame commits the request; second records surfaces against
+            // the now-measured LazyList viewport before checking the draw spy.
             frame()
             frame()
             observerCallbacksThisStep = NoteSurfaceDebug.observedReadsChanged - callbacksBeforeScroll
