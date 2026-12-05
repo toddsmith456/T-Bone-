@@ -99,7 +99,8 @@ fun SearchScreen(
     MeadowmarkSocialViewport(
         modifier = Modifier.fillMaxSize(),
         motionSource = {
-            resultsListState.firstVisibleItemIndex to resultsListState.firstVisibleItemScrollOffset
+            val firstVisible = resultsListState.layoutInfo.visibleItemsInfo.firstOrNull()
+            resultsListState.firstVisibleItemIndex to (firstVisible?.offset?.let { -it } ?: resultsListState.firstVisibleItemScrollOffset)
         },
         itemPositionSource = { key ->
             resultsListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset

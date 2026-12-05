@@ -43,7 +43,8 @@ fun MeadowmarkFeedViewport(
         MeadowmarkLandscape(
             modifier = modifier,
             motionSource = {
-                listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+                val firstVisible = listState.layoutInfo.visibleItemsInfo.firstOrNull()
+                listState.firstVisibleItemIndex to (firstVisible?.offset?.let { -it } ?: listState.firstVisibleItemScrollOffset)
             },
             itemPositionSource = { key ->
                 listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset
