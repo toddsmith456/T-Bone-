@@ -1,9 +1,9 @@
 package dev.meadowmark
 
-import androidx.activity.ComponentActivity
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,21 +53,32 @@ class ComposeNotificationsMaterialScreenshotTest {
     @Test
     fun renderComposeAndNotificationMaterials() {
         val out = File(System.getProperty("meadowmark.shots") ?: "build/meadowmark-shots").apply { mkdirs() }
-        for (night in listOf(false, true)) {
-            val colors = if (night) MeadowmarkColors.Night else MeadowmarkColors.Day
-            for (screen in screens) {
-                save(render(screen, colors, notifications = false), File(out, "compose-letter-${mode(night)}-${screen.label}.png"))
-                save(render(screen, colors, notifications = true), File(out, "notifications-dew-${mode(night)}-${screen.label}.png"))
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val activity = controller.get()
+        val compose = ComposeView(activity)
+        activity.setContentView(compose)
+        try {
+            for (night in listOf(false, true)) {
+                val colors = if (night) MeadowmarkColors.Night else MeadowmarkColors.Day
+                for (screen in screens) {
+                    save(render(compose, screen, colors, notifications = false), File(out, "compose-letter-${mode(night)}-${screen.label}.png"))
+                    save(render(compose, screen, colors, notifications = true), File(out, "notifications-dew-${mode(night)}-${screen.label}.png"))
+                }
             }
+        } finally {
+            compose.disposeComposition()
+            controller.pause().stop().destroy()
         }
     }
 
-    private fun render(screen: Screen, colors: MeadowmarkColors, notifications: Boolean): Bitmap {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
+    private fun render(
+        compose: ComposeView,
+        screen: Screen,
+        colors: MeadowmarkColors,
+        notifications: Boolean,
+    ): Bitmap {
         val widthPx = (screen.widthDp * screen.density).toInt()
         val heightPx = (screen.heightDp * screen.density).toInt()
-        val compose = ComposeView(activity)
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(screen.density)) {
                 if (!notifications) {
@@ -121,7 +132,6 @@ class ComposeNotificationsMaterialScreenshotTest {
                 }
             }
         }
-        activity.setContentView(compose)
         compose.measure(
             View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY),
@@ -129,8 +139,6 @@ class ComposeNotificationsMaterialScreenshotTest {
         compose.layout(0, 0, widthPx, heightPx)
         val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
         compose.draw(Canvas(bitmap))
-        compose.disposeComposition()
-        controller.pause().stop().destroy()
         return bitmap
     }
 

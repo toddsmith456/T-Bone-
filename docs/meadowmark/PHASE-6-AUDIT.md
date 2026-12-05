@@ -23,7 +23,7 @@ Scope is `BLUEPRINT.md` v2 §7 and §8, Phase 6: Birch Bark Letter for new notes
 - [x] Privacy gate: `./scripts/privacy-check.sh` passed all 4 checks.
 - Local Gradle assemble remains unavailable in this workspace: plugin resolution failed for `com.google.devtools.ksp:2.0.0-1.0.21` before compilation.
 - [x] First CI run (`47469383896`) reached Kotlin compilation and exposed three source issues (draw-cache size shadowing, composable locals captured in the publish coroutine, and a missing `clip` import); all were fixed.
-- [x] Follow-up run (`47469710134`) compiled the app and rendered all 12 new material screenshots. The suite reported 880 tests: one failure in the existing `HorizonMorphLiveTest` seam assertion, not in the Phase 6 material test. Explicit Compose/activity teardown has been added to the screenshot harness before retrying the suite.
+- [x] Follow-up run (`47469710134`) compiled the app and rendered all 12 new material screenshots. The suite reported 880 tests: one failure in the existing `HorizonMorphLiveTest` seam assertion, not in the Phase 6 material test. A retry repeated that existing assertion failure; the screenshot harness now reuses one Compose activity for all 12 renders and tears it down explicitly to minimize native render-surface churn before another CI run.
 - [x] `ComposeNotificationsMaterialScreenshotTest` renders paper and notification material at day/night × mdpi/xhdpi/xxhdpi. CI execution succeeded; owner review remains pending. Phase 5 landscape art is not a substitute.
 - [ ] Signed beta assemble, privacy, unit, art, package/signature/checksum verification, and artifact upload; monitor the full CI run.
 - [ ] Owner review of the Phase 6 beta before declaring the phase complete.
