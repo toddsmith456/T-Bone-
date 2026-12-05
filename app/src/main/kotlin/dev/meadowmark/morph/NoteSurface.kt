@@ -458,6 +458,7 @@ private class NoteSurfaceNode(
 
     override fun onObservedReadsChanged() {
         NoteSurfaceDebug.observedReadsChanged++
+        horizon?.signalMotion()
         invalidateDraw()
         refreshMotionObservation()
     }

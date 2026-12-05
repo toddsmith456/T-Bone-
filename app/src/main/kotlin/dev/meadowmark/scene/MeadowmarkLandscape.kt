@@ -10,9 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -25,7 +23,6 @@ import dev.meadowmark.theme.LocalMeadowmarkState
 import dev.meadowmark.theme.Meadowmark
 import dev.meadowmark.theme.MeadowmarkAmbient
 import dev.meadowmark.theme.MeadowmarkSceneLevel
-import kotlinx.coroutines.flow.collect
 
 /**
  * The living landscape behind a feed: sky on the top half, meadow on the
@@ -59,10 +56,6 @@ public fun MeadowmarkLandscape(
     // Set before the first draw: surfaces read it while drawing.
     horizon.motionSource = motionSource
     horizon.itemPositionSource = itemPositionSource
-    val currentMotionSource by rememberUpdatedState(motionSource)
-    LaunchedEffect(horizon) {
-        snapshotFlow { currentMotionSource() }.collect { horizon.signalMotion() }
-    }
     val clock = remember { SceneClock() }
 
     val animate = env.ambient != MeadowmarkAmbient.OFF && !env.reduceMotion && level != MeadowmarkSceneLevel.STILL
