@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.dp
 import dev.meadowmark.morph.NoteSurfaceDebug
 import dev.meadowmark.morph.NoteSurfaceDrawSpy
@@ -69,6 +71,7 @@ class HorizonMorphLiveTest {
             drawn[seed] = SurfaceDraw(hzLocal, rootY, itemOffset)
         }
         val list = LazyListState()
+        var listRootY = Float.NaN
         var horizon: MeadowmarkHorizon? = null
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = controller.get()
@@ -90,7 +93,12 @@ class HorizonMorphLiveTest {
                     },
                 ) {
                     horizon = LocalMeadowmarkHorizon.current
-                    LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        state = list,
+                        modifier = Modifier.fillMaxSize().onGloballyPositioned { coordinates ->
+                            listRootY = coordinates.positionInRoot().y
+                        },
+                    ) {
                         items(ROWS, key = { "n$it" }) { i ->
                             Box(Modifier.fillMaxWidth().height(ROW_DP.dp).meadowmarkNoteSurface("n$i"))
                         }
@@ -101,6 +109,7 @@ class HorizonMorphLiveTest {
         frame()
         val hz = horizon?.yInRoot ?: Float.NaN
         assertTrue("horizon is published", !hz.isNaN() && hz > 0f)
+        assertTrue("list root position is published", !listRootY.isNaN())
 
         var checked = 0
         var crossings = 0
@@ -121,7 +130,10 @@ class HorizonMorphLiveTest {
             assertTrue("rows are visible", visible.isNotEmpty())
             for (item in visible) {
                 val seed = SceneRandom.seedOf("n${item.index}")
-                val expected = hz - item.offset
+                // LazyListItemInfo.offset is viewport-local; add the list viewport's
+                // root-space origin before comparing it with the root-space horizon.
+                val itemRootY = listRootY + item.offset
+                val expected = hz - itemRootY
                 val draw = drawn[seed]
                     ?: throw AssertionError("row ${item.index} at y=${item.offset} was never drawn")
                 val got = draw.localHorizon
@@ -132,7 +144,8 @@ class HorizonMorphLiveTest {
                     assertEquals(
                         "step $step: row ${item.index} drawn for wrong position " +
                             "(expected local=$expected, got=$got, rootY=${draw.rootY}, " +
-                            "sourceOffset=${draw.itemOffset}, listOffset=${item.offset})",
+                            "sourceOffset=${draw.itemOffset}, listRootY=$listRootY, " +
+                            "listOffset=${item.offset})",
                         expected,
                         got,
                         0.5f,
