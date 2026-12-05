@@ -22,8 +22,9 @@ Scope is `BLUEPRINT.md` v2 §7 and §8, Phase 6: Birch Bark Letter for new notes
 - [x] Existing wording and interactions preserved by source-level inspection; `git diff --check` passes.
 - [x] Privacy gate: `./scripts/privacy-check.sh` passed all 4 checks.
 - Local Gradle assemble remains unavailable in this workspace: plugin resolution failed for `com.google.devtools.ksp:2.0.0-1.0.21` before compilation.
-- [x] First CI run (`47469383896`) reached Kotlin compilation and exposed three source issues (draw-cache size shadowing, composable locals captured in the publish coroutine, and a missing `clip` import). These have been corrected in the working tree; the follow-up run must verify the fixes and execute the added material screenshot test.
-- [x] Added `ComposeNotificationsMaterialScreenshotTest`: Compose-hosted paper and notification material renders at day/night × mdpi/xhdpi/xxhdpi. CI execution and owner review of those renders remain pending; Phase 5 landscape art is not a substitute.
+- [x] First CI run (`47469383896`) reached Kotlin compilation and exposed three source issues (draw-cache size shadowing, composable locals captured in the publish coroutine, and a missing `clip` import); all were fixed.
+- [x] Follow-up run (`47469710134`) compiled the app and rendered all 12 new material screenshots. The suite reported 880 tests: one failure in the existing `HorizonMorphLiveTest` seam assertion, not in the Phase 6 material test. Explicit Compose/activity teardown has been added to the screenshot harness before retrying the suite.
+- [x] `ComposeNotificationsMaterialScreenshotTest` renders paper and notification material at day/night × mdpi/xhdpi/xxhdpi. CI execution succeeded; owner review remains pending. Phase 5 landscape art is not a substitute.
 - [ ] Signed beta assemble, privacy, unit, art, package/signature/checksum verification, and artifact upload; monitor the full CI run.
 - [ ] Owner review of the Phase 6 beta before declaring the phase complete.
 

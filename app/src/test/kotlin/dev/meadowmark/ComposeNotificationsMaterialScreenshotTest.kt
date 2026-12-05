@@ -63,7 +63,8 @@ class ComposeNotificationsMaterialScreenshotTest {
     }
 
     private fun render(screen: Screen, colors: MeadowmarkColors, notifications: Boolean): Bitmap {
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val activity = controller.get()
         val widthPx = (screen.widthDp * screen.density).toInt()
         val heightPx = (screen.heightDp * screen.density).toInt()
         val compose = ComposeView(activity)
@@ -128,7 +129,8 @@ class ComposeNotificationsMaterialScreenshotTest {
         compose.layout(0, 0, widthPx, heightPx)
         val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
         compose.draw(Canvas(bitmap))
-        activity.finish()
+        compose.disposeComposition()
+        controller.pause().stop().destroy()
         return bitmap
     }
 
