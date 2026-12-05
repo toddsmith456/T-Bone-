@@ -459,9 +459,11 @@ private class NoteSurfaceNode(
 
     override fun onPlaced(coordinates: LayoutCoordinates) {
         // LazyList may re-place rows without dispatching a global-position
-        // callback. Record the post-placement root position here and invalidate
-        // a crossing surface in the same layout frame.
+        // callback. Refresh the root position and always record the backing
+        // after placement; scroll-state observers can fire just before the
+        // parent has applied its new placement offset.
         updatePosition(coordinates)
+        invalidateDraw()
     }
 
     override fun onDetach() {

@@ -55,91 +55,96 @@ class ComposeNotificationsMaterialScreenshotTest {
         val out = File(System.getProperty("meadowmark.shots") ?: "build/meadowmark-shots").apply { mkdirs() }
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = controller.get()
-        val compose = ComposeView(activity)
-        activity.setContentView(compose)
         try {
             for (night in listOf(false, true)) {
                 val colors = if (night) MeadowmarkColors.Night else MeadowmarkColors.Day
                 for (screen in screens) {
-                    save(render(compose, screen, colors, notifications = false), File(out, "compose-letter-${mode(night)}-${screen.label}.png"))
-                    save(render(compose, screen, colors, notifications = true), File(out, "notifications-dew-${mode(night)}-${screen.label}.png"))
+                    save(render(activity, screen, colors, notifications = false), File(out, "compose-letter-${mode(night)}-${screen.label}.png"))
+                    save(render(activity, screen, colors, notifications = true), File(out, "notifications-dew-${mode(night)}-${screen.label}.png"))
                 }
             }
         } finally {
-            compose.disposeComposition()
             controller.pause().stop().destroy()
         }
     }
 
     private fun render(
-        compose: ComposeView,
+        activity: ComponentActivity,
         screen: Screen,
         colors: MeadowmarkColors,
         notifications: Boolean,
     ): Bitmap {
         val widthPx = (screen.widthDp * screen.density).toInt()
         val heightPx = (screen.heightDp * screen.density).toInt()
-        compose.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(screen.density)) {
-                if (!notifications) {
-                    Column(
-                        modifier = Modifier.fillMaxSize().birchLetter(colors),
-                    ) {
-                        Box(Modifier.fillMaxWidth().height(58.dp).background(colors.birch.copy(alpha = 0.70f)))
-                        Column(Modifier.fillMaxSize().padding(20.dp)) {
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(colors.bark.copy(alpha = 0.18f)))
-                            Spacer(Modifier.height(18.dp))
-                            repeat(5) { index ->
-                                Box(
-                                    Modifier.fillMaxWidth(if (index == 4) 0.46f else 0.82f)
-                                        .height(1.dp)
-                                        .background(colors.ink.copy(alpha = 0.10f)),
-                                )
+        // A fresh view per fixture guarantees the requested density, palette,
+        // and material branch are composed before its bitmap is captured.
+        val compose = ComposeView(activity)
+        activity.setContentView(compose)
+        try {
+            compose.setContent {
+                CompositionLocalProvider(LocalDensity provides Density(screen.density)) {
+                    if (!notifications) {
+                        Column(
+                            modifier = Modifier.fillMaxSize().birchLetter(colors),
+                        ) {
+                            Box(Modifier.fillMaxWidth().height(58.dp).background(colors.birch.copy(alpha = 0.70f)))
+                            Column(Modifier.fillMaxSize().padding(20.dp)) {
+                                Box(Modifier.fillMaxWidth().height(1.dp).background(colors.bark.copy(alpha = 0.18f)))
                                 Spacer(Modifier.height(18.dp))
-                            }
-                        }
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier.fillMaxSize().background(colors.page).padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            repeat(4) { index ->
-                                Box(
-                                    Modifier.clip(RoundedCornerShape(50))
-                                        .morningDewChip(colors, selected = index == 0)
-                                        .size(width = 54.dp, height = 30.dp),
-                                )
-                            }
-                        }
-                        repeat(4) { index ->
-                            Column(
-                                modifier = Modifier.fillMaxWidth().morningDewCard(colors).padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Box(Modifier.size(32.dp).clip(CircleShape).background(colors.moss.copy(alpha = 0.45f)))
-                                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        Box(Modifier.fillMaxWidth(0.42f + index * 0.06f).height(6.dp).background(colors.text.copy(alpha = 0.7f)))
-                                        Box(Modifier.fillMaxWidth(0.68f).height(4.dp).background(colors.textMute.copy(alpha = 0.48f)))
-                                    }
+                                repeat(5) { index ->
+                                    Box(
+                                        Modifier.fillMaxWidth(if (index == 4) 0.46f else 0.82f)
+                                            .height(1.dp)
+                                            .background(colors.ink.copy(alpha = 0.10f)),
+                                    )
+                                    Spacer(Modifier.height(18.dp))
                                 }
-                                Box(Modifier.fillMaxWidth(0.86f).height(4.dp).background(colors.textDim.copy(alpha = 0.35f)))
+                            }
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier.fillMaxSize().background(colors.page).padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                repeat(4) { index ->
+                                    Box(
+                                        Modifier.clip(RoundedCornerShape(50))
+                                            .morningDewChip(colors, selected = index == 0)
+                                            .size(width = 54.dp, height = 30.dp),
+                                    )
+                                }
+                            }
+                            repeat(4) { index ->
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().morningDewCard(colors).padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Box(Modifier.size(32.dp).clip(CircleShape).background(colors.moss.copy(alpha = 0.45f)))
+                                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                            Box(Modifier.fillMaxWidth(0.42f + index * 0.06f).height(6.dp).background(colors.text.copy(alpha = 0.7f)))
+                                            Box(Modifier.fillMaxWidth(0.68f).height(4.dp).background(colors.textMute.copy(alpha = 0.48f)))
+                                        }
+                                    }
+                                    Box(Modifier.fillMaxWidth(0.86f).height(4.dp).background(colors.textDim.copy(alpha = 0.35f)))
+                                }
                             }
                         }
                     }
                 }
             }
+            compose.measure(
+                View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY),
+            )
+            compose.layout(0, 0, widthPx, heightPx)
+            val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+            compose.draw(Canvas(bitmap))
+            return bitmap
+        } finally {
+            compose.disposeComposition()
         }
-        compose.measure(
-            View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY),
-        )
-        compose.layout(0, 0, widthPx, heightPx)
-        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
-        compose.draw(Canvas(bitmap))
-        return bitmap
     }
 
     private fun save(bitmap: Bitmap, destination: File) {
