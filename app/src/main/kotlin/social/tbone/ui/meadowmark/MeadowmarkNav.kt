@@ -132,10 +132,10 @@ private fun MeadowmarkDockGlassSurface(
     val night = colors.isNight
     val solid = Meadowmark.environment.reduceTransparency
     val surfaceAlphas = when {
-        solid && night -> listOf(0.88f, 0.95f, 0.90f)
-        solid -> listOf(0.90f, 0.96f, 0.92f)
-        night -> listOf(0.58f, 0.72f, 0.64f)
-        else -> listOf(0.54f, 0.68f, 0.60f)
+        solid && night -> listOf(0.90f, 0.96f, 0.92f)
+        solid -> listOf(0.92f, 0.97f, 0.94f)
+        night -> listOf(0.40f, 0.56f, 0.46f)
+        else -> listOf(0.36f, 0.50f, 0.40f)
     }
     Box(
         modifier = modifier

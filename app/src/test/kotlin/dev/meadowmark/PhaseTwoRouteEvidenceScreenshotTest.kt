@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -123,6 +125,7 @@ class PhaseTwoRouteEvidenceScreenshotTest {
             updateMode(if (night) MeadowmarkMode.NIGHT else MeadowmarkMode.DAY)
             updateAmbient(if (reduceMotion) MeadowmarkAmbient.OFF else MeadowmarkAmbient.BALANCED)
             updateReduceMotion(reduceMotion)
+            updateReduceTransparency(false)
         }
         val compose = ComposeView(activity)
         activity.setContentView(compose)
@@ -195,6 +198,7 @@ class PhaseTwoRouteEvidenceScreenshotTest {
     private fun SettingsEvidence(state: MeadowmarkThemeState) {
         Column(
             modifier = Modifier.fillMaxSize().birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors)
+                .verticalScroll(rememberScrollState())
                 .padding(top = 24.dp, bottom = 12.dp),
         ) {
             Text("Settings", Modifier.padding(horizontal = 16.dp), color = dev.meadowmark.theme.Meadowmark.colors.text, fontWeight = FontWeight.Bold, fontSize = 22.sp)

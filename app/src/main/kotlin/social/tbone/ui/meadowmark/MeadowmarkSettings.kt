@@ -89,7 +89,7 @@ fun MeadowmarkAppearanceControls(state: MeadowmarkThemeState) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("reduce dock transparency", style = BonyType.body.copy(color = BonyColors.Text))
                 Text(
-                    "Makes the home dock more opaque for clearer separation.",
+                    "Makes the dock more opaque.",
                     style = BonyType.meta.copy(color = BonyColors.TextMute),
                 )
             }
