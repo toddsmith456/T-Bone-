@@ -78,6 +78,10 @@ public class MeadowmarkColors(
 ) {
     public val isNight: Boolean get() = night >= 0.5f
 
+    /** Contrast-conscious bronze inlay; interpolates smoothly with the palette transition. */
+    public val brassInlay: Color
+        get() = lerp(brass, bark, 0.40f * (1f - night.coerceIn(0f, 1f)))
+
     /** Returns a copy with the user's accent swatch, in its tone for this time of day. */
     public fun withAccent(swatch: MeadowmarkAccent): MeadowmarkColors {
         val a = when {

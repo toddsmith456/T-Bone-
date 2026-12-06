@@ -64,6 +64,10 @@ class MeadowmarkPaletteTest {
         // unselected controls remain discernible over both Birch room tones.
         assertContrast("$name appearance segment/birch", p.textDim, p.birch, 3.0)
         assertContrast("$name appearance segment/birchShade", p.textDim, p.birchShade, 3.0)
+        // The short Settings group inlay is a non-text boundary; retain a
+        // three-to-one floor against both Birch room tones.
+        assertContrast("$name brass inlay/birch", p.brassInlay, p.birch, 3.0)
+        assertContrast("$name brass inlay/birchShade", p.brassInlay, p.birchShade, 3.0)
         assertContrast("$name textDim/surface", p.textDim, p.surface, 4.5)
         assertContrast("$name textMute/page", p.textMute, p.page, 4.5)
         assertContrast("$name textMute/surface", p.textMute, p.surface, 4.5)

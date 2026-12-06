@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
@@ -38,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.meadowmark.components.DewBead
 import dev.meadowmark.components.FlowerIcon
-import dev.meadowmark.components.MeadowmarkGlassSurface
 import dev.meadowmark.icons.JewelGarden
 import dev.meadowmark.theme.Meadowmark
 import dev.meadowmark.theme.MeadowmarkMotion
@@ -85,7 +86,7 @@ fun MeadowmarkBottomBar(
 ) {
     val colors = Meadowmark.colors
     val shape = RoundedCornerShape(26.dp)
-    MeadowmarkGlassSurface(
+    MeadowmarkDockGlassSurface(
         modifier = modifier
             .navigationBarsPadding()
             .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -118,6 +119,64 @@ fun MeadowmarkBottomBar(
             }
         }
     }
+}
+
+/** A dock-only translucent surface so the broader glass kit stays unchanged. */
+@Composable
+private fun MeadowmarkDockGlassSurface(
+    modifier: Modifier,
+    shape: RoundedCornerShape,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val colors = Meadowmark.colors
+    val night = colors.isNight
+    val solid = Meadowmark.environment.reduceTransparency
+    val surfaceAlphas = when {
+        solid && night -> listOf(0.88f, 0.95f, 0.90f)
+        solid -> listOf(0.90f, 0.96f, 0.92f)
+        night -> listOf(0.58f, 0.72f, 0.64f)
+        else -> listOf(0.54f, 0.68f, 0.60f)
+    }
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    0f to colors.surface.copy(alpha = surfaceAlphas[0]),
+                    0.16f to colors.surface.copy(alpha = surfaceAlphas[1]),
+                    1f to colors.surface.copy(alpha = surfaceAlphas[2]),
+                ),
+                shape,
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (night) 0.38f else 0.76f),
+                        colors.rule.copy(alpha = if (solid) 0.78f else 0.52f),
+                    ),
+                ),
+                shape = shape,
+            ),
+        content = {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = if (night) 0.18f else 0.52f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+            content()
+        },
+    )
 }
 
 @Composable

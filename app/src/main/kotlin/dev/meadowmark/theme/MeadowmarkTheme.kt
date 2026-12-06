@@ -33,6 +33,8 @@ public class MeadowmarkEnvironment(
     public val ambient: MeadowmarkAmbient,
     /** True when the user asked for reduced motion OR the system animator scale is 0. */
     public val reduceMotion: Boolean,
+    /** True when glass surfaces should use a more opaque, clearer treatment. */
+    public val reduceTransparency: Boolean,
     public val fonts: MeadowmarkFonts,
 )
 
@@ -41,6 +43,7 @@ private val InactiveEnvironment = MeadowmarkEnvironment(
     night = false,
     ambient = MeadowmarkAmbient.OFF,
     reduceMotion = false,
+    reduceTransparency = false,
     fonts = MeadowmarkFonts.Default,
 )
 
@@ -97,8 +100,8 @@ public fun MeadowmarkTheme(
     }
     val scheme = remember(colors) { colors.toMaterialScheme() }
     val typography = remember(fonts) { meadowmarkTypography(fonts) }
-    val environment = remember(night, state.ambient, reduceMotion, fonts) {
-        MeadowmarkEnvironment(true, night, state.ambient, reduceMotion, fonts)
+    val environment = remember(night, state.ambient, reduceMotion, state.reduceTransparency, fonts) {
+        MeadowmarkEnvironment(true, night, state.ambient, reduceMotion, state.reduceTransparency, fonts)
     }
 
     MeadowmarkSystemBars(darkIcons = !colors.isNight)

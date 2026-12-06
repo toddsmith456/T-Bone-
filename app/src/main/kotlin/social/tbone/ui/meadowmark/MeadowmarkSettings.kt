@@ -85,6 +85,22 @@ fun MeadowmarkAppearanceControls(state: MeadowmarkThemeState) {
             )
         }
 
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("reduce dock transparency", style = BonyType.body.copy(color = BonyColors.Text))
+                Text(
+                    "Makes the home dock more opaque for clearer separation.",
+                    style = BonyType.meta.copy(color = BonyColors.TextMute),
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            BonyToggle(
+                checked = state.reduceTransparency,
+                enabled = true,
+                onCheckedChange = state::updateReduceTransparency,
+            )
+        }
+
         Text("accent color", style = BonyType.meta.copy(color = BonyColors.TextMute))
         Row(
             modifier = Modifier.fillMaxWidth(),

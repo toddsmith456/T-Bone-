@@ -72,6 +72,10 @@ public class MeadowmarkThemeState(context: Context) {
     public var reduceMotion: Boolean by mutableStateOf(prefs.getBoolean(KEY_REDUCE_MOTION, false))
         private set
 
+    /** Reduces the transparency of the home dock glass for stronger separation. */
+    public var reduceTransparency: Boolean by mutableStateOf(prefs.getBoolean(KEY_REDUCE_TRANSPARENCY, false))
+        private set
+
     public var accent: MeadowmarkAccent by mutableStateOf(MeadowmarkAccent.fromKey(prefs.getString(KEY_ACCENT, null)))
         private set
 
@@ -110,6 +114,11 @@ public class MeadowmarkThemeState(context: Context) {
         prefs.edit().putBoolean(KEY_REDUCE_MOTION, value).apply()
     }
 
+    public fun updateReduceTransparency(value: Boolean) {
+        reduceTransparency = value
+        prefs.edit().putBoolean(KEY_REDUCE_TRANSPARENCY, value).apply()
+    }
+
     public fun updateAccent(value: MeadowmarkAccent) {
         accent = value
         prefs.edit().putString(KEY_ACCENT, value.name).apply()
@@ -125,6 +134,7 @@ public class MeadowmarkThemeState(context: Context) {
         private const val KEY_MODE = "mode"
         private const val KEY_AMBIENT = "ambient"
         private const val KEY_REDUCE_MOTION = "reduce_motion"
+        private const val KEY_REDUCE_TRANSPARENCY = "reduce_transparency"
         private const val KEY_ACCENT = "accent"
         private const val KEY_SCENE_LEVEL = "scene_level"
     }

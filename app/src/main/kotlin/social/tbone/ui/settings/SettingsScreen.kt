@@ -73,6 +73,7 @@ import androidx.compose.material3.MaterialTheme
 import social.tbone.ui.theme.ThemeViewModel
 import social.tbone.ui.components.DotAvatar
 import social.tbone.ui.components.SectionHeader
+import social.tbone.ui.meadowmark.MeadowmarkSettingsDivider
 import social.tbone.ui.components.LocalUiDeclutter
 import social.tbone.ui.settings.search.LocalSettingsJumpAnchor
 import social.tbone.ui.settings.search.LocalSettingsScreenSearch
@@ -238,7 +239,7 @@ fun SettingsScreen(
                 onCheckedChange = themeViewModel::setUiDeclutterEnabled,
             )
         }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+            MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
         }
         SettingsSectionAnchor("set_tor_strip") { TorActiveStrip(torEnabled) }
         SettingsSectionAnchor("set_account") {
@@ -367,7 +368,7 @@ private fun SettingsTopBar(onBack: () -> Unit) {
             style = BonyType.body.copy(color = BonyColors.Text),
         )
     }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -443,7 +444,7 @@ SettingsAnchor("add_account") {
         Text("add account", style = BonyType.body.copy(color = BonyColors.TextDim))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -464,7 +465,7 @@ SettingsAnchor("relays") {
         Text("→", style = BonyType.body.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -491,7 +492,7 @@ SettingsAnchor("lists") {
         Text("→", style = BonyType.body.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -518,7 +519,7 @@ SettingsAnchor("content_filters") {
         Text("→", style = BonyType.body.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 /** Entry point to the home-feed layout editor. */
@@ -545,7 +546,7 @@ SettingsAnchor("home_feeds") {
         Text("→", style = BonyType.body.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -593,6 +594,7 @@ SettingsAnchor("write_switcher") {
     }
 
     // Screen time now lives inside the pin-locked Content Filters folder.
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -818,7 +820,7 @@ SettingsAnchor("video_quality") {
     }
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -886,7 +888,7 @@ SettingsAnchor("avatar_style") {
     }
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -1056,7 +1058,7 @@ SettingsAnchor("cache_preset") {
         }
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -1163,7 +1165,7 @@ SettingsAnchor("ui_theme") {
         }
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -1518,7 +1520,7 @@ private fun SettingsAppearanceSection(viewModel: SettingsViewModel, uiTheme: UiT
     // Launcher-icon presets close the section so they collapse together with
     // the theme settings under UI declutter.
     IconSettings()
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 /**
@@ -1804,7 +1806,7 @@ SettingsAnchor("duress_pin") {
         )
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -1844,6 +1846,7 @@ SettingsAnchor("notepad_front") {
         }
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
     }
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -1903,6 +1906,7 @@ SettingsAnchor("version") {
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
         }
     }
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -2207,7 +2211,7 @@ private fun SettingsCategoryHeader(
         )
     }
     if (!expanded) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+        MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
     }
 }
 
