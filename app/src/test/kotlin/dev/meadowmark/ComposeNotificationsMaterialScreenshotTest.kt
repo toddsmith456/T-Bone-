@@ -82,7 +82,7 @@ class ComposeNotificationsMaterialScreenshotTest {
     }
 
     @Test
-    fun renderMeadowmarkShareCardFramesForDayAndNight() {
+    fun renderRegularShareCardWithoutThemeStyling() {
         val out = File(System.getProperty("meadowmark.shots") ?: "build/meadowmark-shots").apply { mkdirs() }
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val context = controller.get()
@@ -96,16 +96,12 @@ class ComposeNotificationsMaterialScreenshotTest {
                 content = "Share card Birch and Ivy frame preview.",
                 sig = "",
             )
-            for (night in listOf(false, true)) {
-                val card = social.tbone.ui.feed.NoteShareCardGenerator.renderCard(
-                    context = context,
-                    event = event,
-                    authorName = "Meadowmark preview",
-                    meadowmarkBrand = true,
-                    night = night,
-                )
-                card.file.copyTo(File(out, "share-card-frame-${mode(night)}.png"), overwrite = true)
-            }
+            val card = social.tbone.ui.feed.NoteShareCardGenerator.renderCard(
+                context = context,
+                event = event,
+                authorName = "Meadowmark preview",
+            )
+            card.file.copyTo(File(out, "share-card-regular.png"), overwrite = true)
         } finally {
             controller.pause().stop().destroy()
         }
