@@ -1,6 +1,7 @@
 # Meadowmark Renewal — Phase 2 Route/State Evidence Audit
 
 **Branch:** `meadowmark`  
+**Status:** CI run [#84](https://github.com/toddsmith456/T-Bone-/actions/runs/47615806547) passed build/tests/privacy/signature/checksum/artifact gates. The 18-image component gallery is in [`review/renewal-phase2/index.html`](../../review/renewal-phase2/index.html). Full `BonyNavHost` route coverage remains open.
 **Purpose:** evidence-first continuation of the renewal. This is distinct from the original Blueprint's canonical Phase 2 (“Landscape”), which was previously implemented and logged in `CHANGELOG.md`. No broad visual migration is included here.
 
 ## Phase 2 objective and status
@@ -21,7 +22,7 @@ Source: `app/src/test/kotlin/dev/meadowmark/PhaseTwoRouteEvidenceScreenshotTest.
 | `phase2-settings-appearance-*` | Both | mdpi, xhdpi, xxhdpi | Appearance controls, default text scale | `MeadowmarkAppearanceControls` over the Birch room |
 | `phase2-settings-large-text-reduced-motion-*` | Both | xhdpi | 1.3× font scale, reduced motion | Same real Appearance controls and Birch room |
 
-The test writes to `app/build/meadowmark-shots/`; the existing workflow publishes the captures to [`ci-log-meadowmark/shots`](https://github.com/toddsmith456/T-Bone-/tree/ci-log-meadowmark/shots). The fixture text is explicitly illustrative and must not be interpreted as real app content. Initial screenshot inspection caught test-fixture defects (duplicate/overlapping header text, unspecified text color on night samples, missing landscape behind the loading skeleton, and a nav shelf overlay unlike the app's column layout). Follow-up evidence commits fix the fixture composition to use explicit palette text colors, include the real landscape behind loading, and place the bottom shelf after the weighted viewport. They were not observed on a full app route and are not logged as product defects. Run #82 and layout-aligned run #83 passed technically. Review of #83 exposed one remaining test-fixture artifact: transparent parent space rendered black in the detached ComposeView; the fixture now paints the palette page behind the feed and bottom shelf, matching the app host. The corrected output will be checked in the next CI run.
+The test writes to `app/build/meadowmark-shots/`; the existing workflow publishes the captures to [`ci-log-meadowmark/shots`](https://github.com/toddsmith456/T-Bone-/tree/ci-log-meadowmark/shots). The fixture text is explicitly illustrative and must not be interpreted as real app content. Initial screenshot inspection caught test-fixture defects (duplicate/overlapping header text, unspecified text color on night samples, missing landscape behind the loading skeleton, a nav shelf overlay unlike the app's column layout, and transparent parent space rendering black). Follow-up evidence commits correct the harness: explicit palette text, landscape behind loading, a weighted viewport followed by the bottom bar, and the host's page background behind transparent regions. These were fixture-only defects, not product-route findings. CI run [#84](https://github.com/toddsmith456/T-Bone-/actions/runs/47615806547) passed, and its 18 captures were copied into the local [Phase 2 gallery](../../review/renewal-phase2/index.html) for review.
 
 ## Route inventory and actual full-screen capture status
 
@@ -57,10 +58,12 @@ Inventory source: `app/src/main/kotlin/social/tbone/ui/BonyNavHost.kt`. A “pro
 - [x] Add production-component screenshot gate across two palettes, densities, scroll/loading, reduced motion, and large text.
 - [x] Use synthetic data only; no private/user data in screenshots.
 - [x] Inventory every navigation-graph route family and call out existing visual evidence separately from full-route evidence.
-- [ ] Inspect all new screenshots at phone scale and record concrete defects with image + reproduction metadata.
+- [x] Spot-check representative day/night, scrolled/loading, large-text and reduced-motion captures; correct test-harness artifacts found during review.
+- [ ] Inspect every image at phone scale and record route-level product defects with source + reproduction metadata.
+- [x] Publish all 18 gate images to CI diagnostics and copy them into the local review gallery.
 - [ ] Establish deterministic test data and actual `BonyNavHost` route-driving coverage.
 - [ ] Capture full routes/states in day/night, representative sizes, accessibility configurations, and blur/fallback modes.
-- [ ] Only after evidence review, select narrowly scoped visual fixes.
-- [ ] CI terminal success, screenshot diagnostics publication, signed artifact verification, and upload for the Phase 2 commit.
+- [ ] Only after full-route evidence review, select narrowly scoped visual fixes.
+- [x] CI run #84 reached success; build, tests, privacy, signing/identity/checksum verification, and APK artifact upload passed.
 
-**Current conclusion:** this phase adds a production-component evidence gate and a source-backed capture map. It does **not** close the complete route/state screenshot audit or authorize broad UI changes.
+**Current conclusion:** the component-evidence gate and route/state map are delivered and CI-verified. The full real-route screenshot audit is **not complete**; no broad UI migration is authorized until deterministic route-driving and full-screen evidence exist.
