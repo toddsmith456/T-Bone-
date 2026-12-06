@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -147,7 +148,7 @@ class PhaseTwoRouteEvidenceScreenshotTest {
         val listState = androidx.compose.runtime.remember {
             LazyListState(firstVisibleItemIndex = if (scrolled) 3 else 0)
         }
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().background(dev.meadowmark.theme.Meadowmark.colors.page)) {
             MeadowmarkFeedViewport(Modifier.weight(1f), listState) { viewportModifier ->
                 LazyColumn(state = listState, modifier = viewportModifier) {
                     item {
@@ -205,7 +206,7 @@ class PhaseTwoRouteEvidenceScreenshotTest {
     @Composable
     private fun LoadingEvidence() {
         val listState = rememberLazyListState()
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().background(dev.meadowmark.theme.Meadowmark.colors.page)) {
             Box(Modifier.fillMaxWidth().padding(12.dp)) {
                 Text(
                     "T-bone  ·  Loading",
