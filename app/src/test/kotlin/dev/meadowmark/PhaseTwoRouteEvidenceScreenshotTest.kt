@@ -6,6 +6,7 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -148,11 +150,15 @@ class PhaseTwoRouteEvidenceScreenshotTest {
         }
         Box(Modifier.fillMaxSize()) {
             MeadowmarkFeedViewport(Modifier.fillMaxSize(), listState) { viewportModifier ->
-                LazyColumn(state = listState, modifier = viewportModifier) {
+                LazyColumn(
+                    state = listState,
+                    modifier = viewportModifier,
+                    contentPadding = PaddingValues(bottom = 104.dp),
+                ) {
                     item {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)) {
-                            Text("T-bone", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                            Text("Follows   Recent   Suggested", fontSize = 12.sp)
+                            Text("T-bone", color = dev.meadowmark.theme.Meadowmark.colors.text, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                            Text("Follows   Recent   Suggested", color = dev.meadowmark.theme.Meadowmark.colors.textMute, fontSize = 12.sp)
                         }
                     }
                     items((0 until 10).toList(), key = { "audit-note-$it" }) { index ->
@@ -162,14 +168,15 @@ class PhaseTwoRouteEvidenceScreenshotTest {
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text("Field note ${index + 1}", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Text("Field note ${index + 1}", color = dev.meadowmark.theme.Meadowmark.colors.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                             Text(
                                 "A deterministic sample row for checking landscape contrast and content rhythm.",
+                                color = dev.meadowmark.theme.Meadowmark.colors.text,
                                 fontSize = 14.sp,
                                 lineHeight = 19.sp,
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("reply   repost   like", fontSize = 11.sp)
+                                Text("reply   repost   like", color = dev.meadowmark.theme.Meadowmark.colors.textMute, fontSize = 11.sp)
                                 Spacer(Modifier.width(8.dp))
                                 Box(Modifier.size(6.dp))
                             }
@@ -177,7 +184,6 @@ class PhaseTwoRouteEvidenceScreenshotTest {
                     }
                 }
             }
-            Text("T-bone  ·  Search", Modifier.align(Alignment.TopStart).padding(12.dp), fontSize = 13.sp)
             MeadowmarkBottomBar(
                 selected = BottomTab.HOME,
                 onSelect = {},
@@ -195,7 +201,7 @@ class PhaseTwoRouteEvidenceScreenshotTest {
             modifier = Modifier.fillMaxSize().birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors)
                 .padding(top = 24.dp, bottom = 12.dp),
         ) {
-            Text("Settings", Modifier.padding(horizontal = 16.dp), fontWeight = FontWeight.Bold, fontSize = 22.sp)
+            Text("Settings", Modifier.padding(horizontal = 16.dp), color = dev.meadowmark.theme.Meadowmark.colors.text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
             Spacer(Modifier.height(8.dp))
             MeadowmarkAppearanceControls(state)
         }
@@ -203,9 +209,17 @@ class PhaseTwoRouteEvidenceScreenshotTest {
 
     @Composable
     private fun LoadingEvidence() {
+        val listState = rememberLazyListState()
         Box(Modifier.fillMaxSize()) {
-            MeadowmarkFeedLoadingSkeleton()
-            Text("T-bone  ·  Loading", Modifier.align(Alignment.TopStart).padding(12.dp), fontSize = 13.sp)
+            MeadowmarkFeedViewport(Modifier.fillMaxSize(), listState) { viewportModifier ->
+                Box(viewportModifier) { MeadowmarkFeedLoadingSkeleton() }
+            }
+            Text(
+                "T-bone  ·  Loading",
+                Modifier.align(Alignment.TopStart).padding(12.dp),
+                color = dev.meadowmark.theme.Meadowmark.colors.text,
+                fontSize = 13.sp,
+            )
         }
     }
 
