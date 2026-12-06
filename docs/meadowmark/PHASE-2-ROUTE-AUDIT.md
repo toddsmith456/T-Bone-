@@ -1,0 +1,66 @@
+# Meadowmark Renewal — Phase 2 Route/State Evidence Audit
+
+**Branch:** `meadowmark`  
+**Purpose:** evidence-first continuation of the renewal. This is distinct from the original Blueprint's canonical Phase 2 (“Landscape”), which was previously implemented and logged in `CHANGELOG.md`. No broad visual migration is included here.
+
+## Phase 2 objective and status
+
+Establish a deterministic route/state capture baseline before changing more UI. The new Robolectric gate captures **18 viewport compositions** from production Meadowmark composables: the feed landscape adapter and bottom navigation, feed loading skeleton, Birch room, and actual Appearance controls. It covers day/night, three densities for primary states, a scrolled feed, reduced-motion loading, and enlarged text.
+
+**Important scope boundary:** these are real production component compositions with synthetic, non-personal fixture rows. They are not full `BonyNavHost` screenshots. No account, event, message, key, PIN, or private-note data is used. The current environment provides a JVM/Robolectric CI gate, not a running interactive device session. Therefore the full app-route/state baseline remains open; this phase must not be treated as route-complete or as visual acceptance of screens that have not actually been captured.
+
+## CI capture matrix
+
+Source: `app/src/test/kotlin/dev/meadowmark/PhaseTwoRouteEvidenceScreenshotTest.kt`
+
+| Capture | Day/night | Density | State/a11y | What is real production UI |
+|---|---|---|---|---|
+| `phase2-feed-loaded-*` | Both | mdpi, xhdpi, xxhdpi | Loaded top-of-feed; notifications badge shown | `MeadowmarkFeedViewport`, landscape, note-surface adapter, `MeadowmarkBottomBar` |
+| `phase2-feed-scrolled-*` | Both | xhdpi | Scrolled list start | Same feed adapters with non-zero initial list index |
+| `phase2-feed-loading-reduced-motion-*` | Both | xhdpi | Loading, reduced motion | `MeadowmarkFeedLoadingSkeleton` in a still theme state |
+| `phase2-settings-appearance-*` | Both | mdpi, xhdpi, xxhdpi | Appearance controls, default text scale | `MeadowmarkAppearanceControls` over the Birch room |
+| `phase2-settings-large-text-reduced-motion-*` | Both | xhdpi | 1.3× font scale, reduced motion | Same real Appearance controls and Birch room |
+
+The test writes to `app/build/meadowmark-shots/`; the existing workflow publishes the captures to [`ci-log-meadowmark/shots`](https://github.com/toddsmith456/T-Bone-/tree/ci-log-meadowmark/shots). The fixture text is explicitly illustrative and must not be interpreted as real app content.
+
+## Route inventory and actual full-screen capture status
+
+Inventory source: `app/src/main/kotlin/social/tbone/ui/BonyNavHost.kt`. A “production component capture” means the UI component above was rendered in isolation; it does not satisfy a full-screen route capture.
+
+| Route family | Destinations in the navigation graph | Full real-route capture status | Next required evidence |
+|---|---|---|---|
+| Entry and feed | `onboarding`, `feed` | **Not captured** (only feed production components in a fixture composition) | Real onboarding and feed with top/bottom chrome, system insets; feed top and scrolled |
+| Social | `thread/{eventId}`, `profile/{pubkey}`, `profile_edit`, `follow_lists`, `verify/{pubkey}`, `search`, `hashtag/{tag}` | **Not captured** | Deterministic test account/event fixtures; idle, loaded, scrolled, empty/error where applicable |
+| Writing | `compose`, `note_editor`, `checklist_editor`, `folder/{id}`, `notes_info` | **Not captured** | Empty/editing/keyboard-visible/selection states without personal content |
+| Preferences and account | `settings`, `account_management`, `relay_management`, `content_filters`, `blossom_settings`, `offline_list/{type}`, `screen_time_settings`, `home_feeds`, `add_account` | **Not captured** (Appearance component only) | Main settings plus representative subroutes; expanded/collapsed, selected, search, dialogs, large text |
+| Toolbox | `toolbox`, `toolbox_settings`, `bookmarks`, `bookmarks/{folderId}`, `feed_viewer`, `steak_leaderboard`, `audio_player`, `voice`, `wallet`, `update_center`, `geohash`, `geohash_chat?code={code}`, `calendar`, `calendar_event` | **Not captured** (Phase 1 material sample is not a route) | Empty/populated/loading/error and permission/handoff states as applicable |
+| Notifications | `notifications` | **Not captured** | Read/unread, filters, empty/loading, day/night |
+| Integrations | `webxdc`, `webxdc_player/{appId}` | **Not captured** | Safe local fixture app and player states; no external network |
+| Security and privacy | `pin_setup?duress={duress}` plus lock/signing overlays and gated account flows | **Not captured** | Only synthetic test secrets; normal, error, and confirmation states. Maintain serious/high-clarity presentation. |
+| Private/decoy notes | `decoy_notes`, `decoy_note_editor`, `decoy_checklist_editor`, `decoy_folder/{id}`, `decoy_notes_info` | **Intentionally excluded from decorative captures** | Verify no private data in artifact; leave decoy treatment unthemed unless owner explicitly changes that direction |
+
+## Accessibility and state findings
+
+- The 1.3× font-scale capture covers only Appearance controls. It is not a large-text audit of the app.
+- Reduced-motion capture covers the feed loading skeleton and theme behavior only; it does not validate every animation or system animator-scale path.
+- Blur-supported and blur-fallback paths, focus/pressed/disabled states, keyboard/IME insets, narrow widths, and API 26–32 rendering are **not covered by these captures**.
+- The Settings divider issue register from Phase 1 remains a source-level hypothesis. This phase does not re-style those dividers before full Settings captures exist.
+- Existing wording, behavior/callbacks, share-card treatment, security-screen seriousness, optional launcher-icon policy, and the `dev.meadowmark.*` engine boundary remain unchanged.
+
+## Why full-route capture is still blocked
+
+`BonyNavHost` selects onboarding or feed based on startup/account state and obtains route view models through Hilt. Several routes also depend on repositories, navigation arguments, and permission or account state. A fixture-free JVM screenshot cannot honestly claim to render those actual routes. The current unit-test workflow has no interactive emulator session. The next expansion should provide deterministic test-account/repository injection (or an instrumented emulator lane), then drive the actual navigation graph and capture each route/state. Do not replace these with hand-drawn lookalikes and label them real screens.
+
+## Audit acceptance checklist
+
+- [x] Preserve current branch state and keep work on `meadowmark`.
+- [x] Add production-component screenshot gate across two palettes, densities, scroll/loading, reduced motion, and large text.
+- [x] Use synthetic data only; no private/user data in screenshots.
+- [x] Inventory every navigation-graph route family and call out existing visual evidence separately from full-route evidence.
+- [ ] Inspect all new screenshots at phone scale and record concrete defects with image + reproduction metadata.
+- [ ] Establish deterministic test data and actual `BonyNavHost` route-driving coverage.
+- [ ] Capture full routes/states in day/night, representative sizes, accessibility configurations, and blur/fallback modes.
+- [ ] Only after evidence review, select narrowly scoped visual fixes.
+- [ ] CI terminal success, screenshot diagnostics publication, signed artifact verification, and upload for the Phase 2 commit.
+
+**Current conclusion:** this phase adds a production-component evidence gate and a source-backed capture map. It does **not** close the complete route/state screenshot audit or authorize broad UI changes.

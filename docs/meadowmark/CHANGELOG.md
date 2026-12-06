@@ -104,3 +104,9 @@ Phase 4 work in this continuation:
 - **Not yet called complete:** the CI landscape renders are not visual acceptance of the updated cloud look or the new social surfaces on a real device. The final cloud screenshot and Phase 5 APK still require owner review. See `PHASE-5-AUDIT.md`.
 
 **Known blueprint boundary:** Phase 5 technical implementation and CI/artifact gates pass, but human visual review remains open. Birch & Ivy settings/Compose/Notifications, Toolbox, and the final Spring Night/contrast/performance release pass remain future phases. Native Android `Toast.makeText` calls remain platform-rendered; Compose snackbar hosts use the Meadowmark component where the app already provides a snackbar host.
+
+## Renewal Phase 2 — Route/state evidence gate (in progress)
+
+This is a separate renewal sequence from the original Blueprint's canonical Phase 2 (Landscape). Added a Robolectric capture gate that composes real Meadowmark feed/Settings production components in day/night, three densities, feed top/scrolled/loading states, reduced motion, and enlarged text; the fixture rows contain no user data. Added `PHASE-2-ROUTE-AUDIT.md` with the navigation-graph inventory and explicit full-screen capture gaps. No broad visual migration or existing copy/callback changes are part of this evidence-first phase.
+
+The captures are production-component compositions, **not** full `BonyNavHost` route screenshots. Full-route driving still needs deterministic repository/account fixtures or an instrumented emulator lane. Local Gradle remains blocked resolving Hilt 2.51.1; this entry will be updated after the Phase 2 CI build reaches a terminal result and screenshot publication can be checked.

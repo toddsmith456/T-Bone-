@@ -1,6 +1,6 @@
 # Meadowmark Renewal — Phase 1 Visual Audit & Birch Art Direction
 
-**Status: Birch sample implementation and art-gate test added; signed CI artifact and screenshot review pending.**  
+**Status: Birch sample and art-gate test implemented; CI run #80 built and uploaded a signed APK; screenshot visual review and full-route evidence remain open.**
 **Branch:** `meadowmark`  
 **Implementation:** focused Birch material refinement only. Feed glass, broad divider migration, and unrelated routes are untouched. This checkout is based on the latest `meadowmark` branch tip; existing user working-tree changes remain isolated in the original dirty checkout.
 
@@ -8,7 +8,7 @@
 
 The latest `meadowmark` branch was inspected for routes, Meadowmark-aware UI/material entry points, divider usage, and available screenshots. A route/state inventory and source-backed issue register are below; the screenshot atlas is at [`../../review/renewal-phase1/index.html`](../../review/renewal-phase1/index.html).
 
-The atlas distinguishes legacy reference images from the new focused Settings/Toolbox sample. A new Robolectric art-gate test emits 12 Birch captures (Settings and Toolbox × day/night × mdpi/xhdpi/xxhdpi) to the Meadowmark CI screenshot folder. Local Gradle remains blocked before compilation because Hilt Gradle plugin `2.51.1` cannot be resolved. Full app-route and interaction-state screenshots remain an explicit audit gap; the art-gate images validate material composition only, not complete screens. CI must reach terminal success, upload the signed APK, and publish/verify the screenshots before this phase can be called complete.
+The atlas distinguishes legacy reference images from the new focused Settings/Toolbox sample. A Robolectric art-gate test emits 12 Birch captures (Settings and Toolbox × day/night × mdpi/xhdpi/xxhdpi) to the Meadowmark CI screenshot folder. Phase 1 CI run [#80](https://github.com/toddsmith456/T-Bone-/actions/runs/47609266860) completed successfully: build, unit tests, privacy gate, APK identity/signature/checksum verification, and artifact upload passed. The CI screenshot folder contains generated images, but they have not yet had owner visual review. Full app-route and interaction-state screenshots remain an explicit audit gap; the art-gate images validate material composition only, not complete screens.
 
 ## Initial issue register
 
@@ -69,9 +69,10 @@ The owner has already selected the Reimagined Birch direction. This phase now re
 - [x] Created an atlas separating legacy references from new phase sample output.
 - [ ] Full Meadowmark route/state screenshot baseline at representative width/density in day and night.
 - [ ] Screenshot-backed, route/state-complete defect atlas; every finding has screenshot and repro notes.
-- [ ] CI art-gate screenshots generated, inspected at phone scale, and linked in the atlas.
+- [x] CI art-gate screenshots generated and published by run #80 to `ci-log-meadowmark/shots/`.
+- [ ] CI Birch screenshots inspected at phone scale and linked in the atlas.
 - [ ] Full real-route/day-night/state baseline and route-level defect screenshots.
 - [ ] Verify Settings divider findings on rendered full Settings screens and classify group vs. dense-list rules.
 - [ ] Verify suspected divider findings on rendered Settings screens and classify hierarchy vs. dense-list rules.
 
-**Exit gate:** pending. The implementation candidate and 12-image art-gate test are ready, but local Gradle cannot compile in this environment; signed CI build, complete test/privacy gates, screenshot publication/review, package identity/signature/checksum verification, and artifact upload must all reach terminal success. The full app-route capture gap must remain reported as such; no broad migration begins in Phase 1.
+**Exit gate:** signed artifact and CI technical gates passed in run #80; complete visual acceptance remains pending. Local Gradle cannot resolve Hilt `2.51.1`, so CI is the authoritative runner. The 12-image art-gate output is published, but owner phone-scale review and the full app-route/state capture baseline are still open. No broad migration begins until those evidence gaps are addressed.
