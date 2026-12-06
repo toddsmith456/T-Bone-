@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.home.FeedPlannerTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:02" hostname="ip-10-0-135-93" time="0.004">
+  <properties/>
+  <testcase name="clock anchor is now minus the window" classname="social.tbone.home.FeedPlannerTest" time="0.0"/>
+  <testcase name="every source type has a non-blank tab label" classname="social.tbone.home.FeedPlannerTest" time="0.003"/>
+  <testcase name="a hashtag label carries its hash" classname="social.tbone.home.FeedPlannerTest" time="0.0"/>
+  <testcase name="relay names are shortened for the tab strip" classname="social.tbone.home.FeedPlannerTest" time="0.0"/>
+  <testcase name="the author chunk cap matches the suggested follow chunk size" classname="social.tbone.home.FeedPlannerTest" time="0.0"/>
+  <testcase name="a people feed label is its name" classname="social.tbone.home.FeedPlannerTest" time="0.0"/>
+  <testcase name="feed kinds match the existing timeline kinds" classname="social.tbone.home.FeedPlannerTest" time="0.001"/>
+  <testcase name="polls query only asks for kind 1068" classname="social.tbone.home.FeedPlannerTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

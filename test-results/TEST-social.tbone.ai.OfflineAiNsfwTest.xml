@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ai.OfflineAiNsfwTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:24:53" hostname="ip-10-0-135-93" time="0.023">
+  <properties/>
+  <testcase name="perceptualDHashDetectsIdenticalAndInvertedGradients" classname="social.tbone.ai.OfflineAiNsfwTest" time="0.0"/>
+  <testcase name="mediaScanCacheStoresHmacKeysPrefersImetaHashAndSupportsPerceptualLookup" classname="social.tbone.ai.OfflineAiNsfwTest" time="0.021"/>
+  <testcase name="cascadeRoutingAndStage2FusionWorkAsDesigned" classname="social.tbone.ai.OfflineAiNsfwTest" time="0.001"/>
+  <testcase name="policyEngineRespectsModeSensitivityAndParentalControls" classname="social.tbone.ai.OfflineAiNsfwTest" time="0.0"/>
+  <testcase name="softmaxIndex0IsNumericallyStable" classname="social.tbone.ai.OfflineAiNsfwTest" time="0.001"/>
+  <testcase name="catalogContainsRealVerifiedSha256DigestsForBothModels" classname="social.tbone.ai.OfflineAiNsfwTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

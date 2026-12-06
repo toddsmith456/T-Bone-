@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.di.TorCallGuardTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:02" hostname="ip-10-0-135-93" time="0.215">
+  <properties/>
+  <testcase name="modeSwitchInterruptsAnAlreadyRunningRequest" classname="social.tbone.di.TorCallGuardTest" time="0.005"/>
+  <testcase name="cancelledOldModeCallCannotReachServerAfterTransition" classname="social.tbone.di.TorCallGuardTest" time="0.203"/>
+  <testcase name="modeSwitchCancelsActiveCallsAndRejectsStaleRegistrations" classname="social.tbone.di.TorCallGuardTest" time="0.004"/>
+  <testcase name="sameModeDoesNotCancelCalls" classname="social.tbone.di.TorCallGuardTest" time="0.001"/>
+  <testcase name="oldEpochIsRejectedAfterModeCyclesBack" classname="social.tbone.di.TorCallGuardTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Dec 06, 2026 7:25:02 AM okhttp3.mockwebserver.MockWebServer$SocketHandler handle
+WARNING: MockWebServer[43047] connection from /127.0.0.1 didn't make a request
+]]></system-err>
+</testsuite>

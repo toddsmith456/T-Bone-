@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.account.signer.AmberSignerBridgeTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:24:53" hostname="ip-10-0-135-93" time="0.005">
+  <properties/>
+  <testcase name="concurrentRequestsCannotReplaceEachOther" classname="social.tbone.account.signer.AmberSignerBridgeTest" time="0.004"/>
+  <testcase name="cancellingQueuedRequestDoesNotClearActiveRequest" classname="social.tbone.account.signer.AmberSignerBridgeTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.nostr.relay.RelayTorTransitionTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:11" hostname="ip-10-0-135-93" time="0.217">
+  <properties/>
+  <testcase name="connectedSocketStopsSendingOnModeSwitch" classname="social.tbone.nostr.relay.RelayTorTransitionTest" time="0.007"/>
+  <testcase name="inFlightHandshakeIsCancelledOnModeSwitch" classname="social.tbone.nostr.relay.RelayTorTransitionTest" time="0.006"/>
+  <testcase name="staleHandshakeIsRejectedEvenAfterModeCyclesBack" classname="social.tbone.nostr.relay.RelayTorTransitionTest" time="0.204"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Dec 06, 2026 7:25:11 AM okhttp3.mockwebserver.MockWebServer$SocketHandler handle
+WARNING: MockWebServer[42113] connection from /127.0.0.1 didn't make a request
+]]></system-err>
+</testsuite>

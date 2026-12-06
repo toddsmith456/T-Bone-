@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.feed.LoadWatchdogTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:13" hostname="ip-10-0-135-93" time="1.521">
+  <properties/>
+  <testcase name="finishBeforeStartIsHarmless" classname="social.tbone.ui.feed.LoadWatchdogTest" time="0.0"/>
+  <testcase name="finishingLateDoesNotDoubleFire" classname="social.tbone.ui.feed.LoadWatchdogTest" time="0.201"/>
+  <testcase name="aFeedWithContentThatTimedOutIsNotReportedAsEmpty" classname="social.tbone.ui.feed.LoadWatchdogTest" time="0.151"/>
+  <testcase name="theTimeoutKnowsWhetherTheFeedIsEmpty" classname="social.tbone.ui.feed.LoadWatchdogTest" time="0.151"/>
+  <testcase name="aLoadThatNeverFinishesAlwaysReachesItsTimeout" classname="social.tbone.ui.feed.LoadWatchdogTest" time="0.302"/>
+  <testcase name="aFinishedLoadNeverFiresItsTimeout" classname="social.tbone.ui.feed.LoadWatchdogTest" time="0.301"/>
+  <testcase name="theEmptyMessageIsAlwaysAvailableToSayInsteadOfSpinning" classname="social.tbone.ui.feed.LoadWatchdogTest" time="0.0"/>
+  <testcase name="aSupersededLoadCannotPublishOverItsReplacement" classname="social.tbone.ui.feed.LoadWatchdogTest" time="0.412"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

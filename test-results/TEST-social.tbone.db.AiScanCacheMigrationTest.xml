@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.db.AiScanCacheMigrationTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:24:59" hostname="ip-10-0-135-93" time="0.007">
+  <properties/>
+  <testcase name="migration18To19CreatesMediaScanCacheMatchingRoomEntitySchema" classname="social.tbone.db.AiScanCacheMigrationTest" time="0.007"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

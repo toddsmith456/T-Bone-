@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.security.ScreenTimeManagerTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:12" hostname="ip-10-0-135-93" time="0.111">
+  <properties/>
+  <testcase name="disabled screen time does not write to datastore on foreground or background" classname="social.tbone.security.ScreenTimeManagerTest" time="0.105"/>
+  <testcase name="addScreenTimeSeconds accumulates atomically and ignores non-positive values" classname="social.tbone.security.ScreenTimeManagerTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

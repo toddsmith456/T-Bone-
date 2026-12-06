@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.toolbox.VoiceRecordingGateTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:13" hostname="ip-10-0-135-93" time="0.015">
+  <properties/>
+  <testcase name="disposedRecorderClosesAsynchronouslyAndCannotCloseAnotherOwner" classname="social.tbone.toolbox.VoiceRecordingGateTest" time="0.002"/>
+  <testcase name="failedPlaybackSetupReleasesPartialPlayer" classname="social.tbone.toolbox.VoiceRecordingGateTest" time="0.001"/>
+  <testcase name="unfinalizableRecordingIsDeletedEvenOnNormalStop" classname="social.tbone.toolbox.VoiceRecordingGateTest" time="0.001"/>
+  <testcase name="deletionFailureRetriesWithoutStoppingOrReleasingTwice" classname="social.tbone.toolbox.VoiceRecordingGateTest" time="0.0"/>
+  <testcase name="renderingFinishesBeforeWipeAndOldEpochCannotRecreateFile" classname="social.tbone.toolbox.VoiceRecordingGateTest" time="0.003"/>
+  <testcase name="wipeStopsAllPlaybackAndRetainsFailedCleanupForRetry" classname="social.tbone.toolbox.VoiceRecordingGateTest" time="0.002"/>
+  <testcase name="failedReleaseRemainsRegisteredForRetryAndOwnerIsIsolated" classname="social.tbone.toolbox.VoiceRecordingGateTest" time="0.001"/>
+  <testcase name="wipeWaitsForStartingRecorderAndClosesIt" classname="social.tbone.toolbox.VoiceRecordingGateTest" time="0.002"/>
+  <testcase name="failedInitializationRetainsCleanupWhenReleaseFails" classname="social.tbone.toolbox.VoiceRecordingGateTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

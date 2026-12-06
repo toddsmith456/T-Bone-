@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.logging.StartupMetricsTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:07" hostname="ip-10-0-135-93" time="0.006">
+  <properties/>
+  <testcase name="the report never contains identifying data" classname="social.tbone.logging.StartupMetricsTest" time="0.003"/>
+  <testcase name="a timeout with backpressure points at the pipe, not at the relays" classname="social.tbone.logging.StartupMetricsTest" time="0.001"/>
+  <testcase name="reports every counter it was given" classname="social.tbone.logging.StartupMetricsTest" time="0.0"/>
+  <testcase name="samples are bounded so a long session cannot grow the report" classname="social.tbone.logging.StartupMetricsTest" time="0.002"/>
+  <testcase name="a timeout without backpressure points at relay reachability" classname="social.tbone.logging.StartupMetricsTest" time="0.0"/>
+  <testcase name="an empty session says so instead of inventing a verdict" classname="social.tbone.logging.StartupMetricsTest" time="0.0"/>
+  <testcase name="slow but successful loads are reported as latency, not CPU" classname="social.tbone.logging.StartupMetricsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.youniversal.theme.YouniversalLookTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:24:49" hostname="ip-10-0-135-93" time="0.007">
+  <properties/>
+  <testcase name="five bundle looks with valid ranges" classname="dev.youniversal.theme.YouniversalLookTest" time="0.003"/>
+  <testcase name="high contrast keeps the background and hardens the foregrounds" classname="dev.youniversal.theme.YouniversalLookTest" time="0.002"/>
+  <testcase name="signal is the legibility look" classname="dev.youniversal.theme.YouniversalLookTest" time="0.0"/>
+  <testcase name="seeded look keeps brand error red" classname="dev.youniversal.theme.YouniversalLookTest" time="0.0"/>
+  <testcase name="custom is an indicator not a bundle" classname="dev.youniversal.theme.YouniversalLookTest" time="0.0"/>
+  <testcase name="looks resolve to distinct palettes" classname="dev.youniversal.theme.YouniversalLookTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.nostr.Nip13PowTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:08" hostname="ip-10-0-135-93" time="0.179">
+  <properties/>
+  <testcase name="mine produces an event meeting 16-bit PoW and survives ClientEventTag decoration" classname="social.tbone.nostr.Nip13PowTest" time="0.178"/>
+  <testcase name="leadingZeroBits counts exact leading zeros across hex nibbles" classname="social.tbone.nostr.Nip13PowTest" time="0.0"/>
+  <testcase name="hasValidPow requires both actual zero bits and committed target difficulty" classname="social.tbone.nostr.Nip13PowTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

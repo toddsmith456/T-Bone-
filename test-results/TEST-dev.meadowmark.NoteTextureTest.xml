@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.meadowmark.NoteTextureTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:24:42" hostname="ip-10-0-135-93" time="0.005">
+  <properties/>
+  <testcase name="texturePathsAreDeterministicForEventIdentity" classname="dev.meadowmark.NoteTextureTest" time="0.004"/>
+  <testcase name="texturePathsFitTheMeasuredCard" classname="dev.meadowmark.NoteTextureTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

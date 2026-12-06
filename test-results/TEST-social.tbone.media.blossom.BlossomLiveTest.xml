@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.media.blossom.BlossomLiveTest" tests="1" skipped="1" failures="0" errors="0" timestamp="2026-12-06T07:25:08" hostname="ip-10-0-135-93" time="0.002">
+  <properties/>
+  <testcase name="uploads to a live blossom server and fetches the blob back" classname="social.tbone.media.blossom.BlossomLiveTest" time="0.002">
+    <skipped/>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

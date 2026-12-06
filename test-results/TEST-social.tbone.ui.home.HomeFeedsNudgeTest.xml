@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.home.HomeFeedsNudgeTest" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:14" hostname="ip-10-0-135-93" time="0.005">
+  <properties/>
+  <testcase name="movingUpSwapsWithTheSlotAbove" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <testcase name="theFollowsSlotNeverMovesUp" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <testcase name="clockDescriptionStatesItsWindow" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.003"/>
+  <testcase name="peopleKeysSplitOnAnySeparatorAndDropBlanks" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <testcase name="unsupportedFeedSaysSoRatherThanLookingEmpty" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <testcase name="anUnknownSlotIsANoOpRatherThanACrash" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <testcase name="hashtagDescriptionKeepsTheHash" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <testcase name="movingDownSwapsWithTheSlotBelow" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <testcase name="aHexKeyIsAcceptedOnlyAtFullLength" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <testcase name="aSlotDirectlyUnderFollowsStaysPutGoingUp" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <testcase name="hidingTheFollowsFeedIsRefusedBecauseTheAppOpensOnIt" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.001"/>
+  <testcase name="thePinnedFollowsFeedExplainsEachOfItsThreeRefusalsDifferently" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <testcase name="theFollowsSlotNeverMovesDown" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <testcase name="refusalsNameTheFeedThatCausedThem" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <testcase name="everyFeedSourceHasAHumanDescription" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.001"/>
+  <testcase name="relayDescriptionShowsTheHostNotTheScheme" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <testcase name="peopleDescriptionCountsPeople" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <testcase name="everyRefusalSaysSomething" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <testcase name="movingTheLastSlotDownIsANoOp" classname="social.tbone.ui.home.HomeFeedsNudgeTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

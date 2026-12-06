@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.meadowmark.MeadowmarkModeTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:24:41" hostname="ip-10-0-135-93" time="0.005">
+  <properties/>
+  <testcase name="dayAndNightOverrideTheSystem" classname="dev.meadowmark.MeadowmarkModeTest" time="0.001"/>
+  <testcase name="systemModeTracksBothSystemAppearances" classname="dev.meadowmark.MeadowmarkModeTest" time="0.0"/>
+  <testcase name="skyTransitionIsExactlyNineHundredMilliseconds" classname="dev.meadowmark.MeadowmarkModeTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

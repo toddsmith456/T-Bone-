@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.settings.search.SettingsSearchTest" tests="31" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:13" hostname="ip-10-0-135-93" time="0.064">
+  <properties/>
+  <testcase name="twoLetterNoiseStaysQuiet" classname="social.tbone.settings.search.SettingsSearchTest" time="0.009"/>
+  <testcase name="suggestionsResolveToRealEntries" classname="social.tbone.settings.search.SettingsSearchTest" time="0.008"/>
+  <testcase name="findsSignOut" classname="social.tbone.settings.search.SettingsSearchTest" time="0.003"/>
+  <testcase name="everyEntryBelongsToAKnownSection" classname="social.tbone.settings.search.SettingsSearchTest" time="0.0"/>
+  <testcase name="findsCornerRadiusAndTextSize" classname="social.tbone.settings.search.SettingsSearchTest" time="0.003"/>
+  <testcase name="threeLetterPrefixKeepsModerationSectionOut" classname="social.tbone.settings.search.SettingsSearchTest" time="0.001"/>
+  <testcase name="findsInlineImages" classname="social.tbone.settings.search.SettingsSearchTest" time="0.001"/>
+  <testcase name="exactWordBeatsPrefix" classname="social.tbone.settings.search.SettingsSearchTest" time="0.001"/>
+  <testcase name="findsBeaverMode" classname="social.tbone.settings.search.SettingsSearchTest" time="0.002"/>
+  <testcase name="emptyQueryReturnsNothing" classname="social.tbone.settings.search.SettingsSearchTest" time="0.0"/>
+  <testcase name="multiTokenNarrowsResults" classname="social.tbone.settings.search.SettingsSearchTest" time="0.004"/>
+  <testcase name="catalogIsUniqueAndWellFormed" classname="social.tbone.settings.search.SettingsSearchTest" time="0.001"/>
+  <testcase name="minimumPrefixLengthIsSane" classname="social.tbone.settings.search.SettingsSearchTest" time="0.0"/>
+  <testcase name="torDoesNotMatchStorage" classname="social.tbone.settings.search.SettingsSearchTest" time="0.004"/>
+  <testcase name="findsVersionAndChangelog" classname="social.tbone.settings.search.SettingsSearchTest" time="0.002"/>
+  <testcase name="findsScreenTimeTwoLevelsDown" classname="social.tbone.settings.search.SettingsSearchTest" time="0.001"/>
+  <testcase name="lockAliasDoesNotReachAutoplay" classname="social.tbone.settings.search.SettingsSearchTest" time="0.001"/>
+  <testcase name="titleBeatsSubtitle" classname="social.tbone.settings.search.SettingsSearchTest" time="0.002"/>
+  <testcase name="findsPinLockedFilterControls" classname="social.tbone.settings.search.SettingsSearchTest" time="0.003"/>
+  <testcase name="findsOrbot" classname="social.tbone.settings.search.SettingsSearchTest" time="0.001"/>
+  <testcase name="everyEntryIsFindableByItsOwnTitle" classname="social.tbone.settings.search.SettingsSearchTest" time="0.002"/>
+  <testcase name="everySectionHasAtLeastOneRow" classname="social.tbone.settings.search.SettingsSearchTest" time="0.0"/>
+  <testcase name="findsBeaverModeInParentSettingsScreen" classname="social.tbone.settings.search.SettingsSearchTest" time="0.001"/>
+  <testcase name="colloquialAliasesResolve" classname="social.tbone.settings.search.SettingsSearchTest" time="0.007"/>
+  <testcase name="blankQueryKeepsEverySectionVisible" classname="social.tbone.settings.search.SettingsSearchTest" time="0.0"/>
+  <testcase name="lockDoesNotMatchBlockOrClock" classname="social.tbone.settings.search.SettingsSearchTest" time="0.001"/>
+  <testcase name="sectionAnchorsAreUnique" classname="social.tbone.settings.search.SettingsSearchTest" time="0.0"/>
+  <testcase name="shortTokensNeverPrefixMatch" classname="social.tbone.settings.search.SettingsSearchTest" time="0.001"/>
+  <testcase name="findsRelayImportExport" classname="social.tbone.settings.search.SettingsSearchTest" time="0.0"/>
+  <testcase name="findsCitrineRelay" classname="social.tbone.settings.search.SettingsSearchTest" time="0.001"/>
+  <testcase name="sectionVisibilityOpensForSectionKeywords" classname="social.tbone.settings.search.SettingsSearchTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

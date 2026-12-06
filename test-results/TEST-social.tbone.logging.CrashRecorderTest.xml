@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.logging.CrashRecorderTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:07" hostname="ip-10-0-135-93" time="0.012">
+  <properties/>
+  <testcase name="preserves multiple sequential crashes without overwriting history" classname="social.tbone.logging.CrashRecorderTest" time="0.004"/>
+  <testcase name="writes crash locally and delegates to previous handler" classname="social.tbone.logging.CrashRecorderTest" time="0.001"/>
+  <testcase name="prunes oldest crashes beyond history cap" classname="social.tbone.logging.CrashRecorderTest" time="0.007"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

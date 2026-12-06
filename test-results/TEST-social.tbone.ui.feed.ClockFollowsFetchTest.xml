@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.feed.ClockFollowsFetchTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:13" hostname="ip-10-0-135-93" time="0.009">
+  <properties/>
+  <testcase name="subscribeFailureStillCloses" classname="social.tbone.ui.feed.ClockFollowsFetchTest" time="0.004"/>
+  <testcase name="immediateResponseIsCollectedAndNewerWinsDuringGrace" classname="social.tbone.ui.feed.ClockFollowsFetchTest" time="0.002"/>
+  <testcase name="noResultTimesOutAndCancellationAlwaysCloses" classname="social.tbone.ui.feed.ClockFollowsFetchTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

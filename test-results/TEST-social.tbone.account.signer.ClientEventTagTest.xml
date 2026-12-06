@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.account.signer.ClientEventTagTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:24:53" hostname="ip-10-0-135-93" time="0.007">
+  <properties/>
+  <testcase name="leaves NIP-13 PoW mined events untouched so event id stays valid" classname="social.tbone.account.signer.ClientEventTagTest" time="0.007"/>
+  <testcase name="disabled client tagging leaves the unsigned event untouched" classname="social.tbone.account.signer.ClientEventTagTest" time="0.0"/>
+  <testcase name="adds T-Bone client tag to enabled templates before signing" classname="social.tbone.account.signer.ClientEventTagTest" time="0.0"/>
+  <testcase name="does not add a duplicate when a client tag is already present" classname="social.tbone.account.signer.ClientEventTagTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

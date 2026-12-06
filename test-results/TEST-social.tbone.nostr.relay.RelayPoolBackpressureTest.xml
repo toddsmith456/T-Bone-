@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.nostr.relay.RelayPoolBackpressureTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:08" hostname="ip-10-0-135-93" time="3.377">
+  <properties/>
+  <testcase name="many subscribers and relays do not deadlock the pool" classname="social.tbone.nostr.relay.RelayPoolBackpressureTest" time="1.305"/>
+  <testcase name="a stalled subscriber does not stop delivery to other subscribers" classname="social.tbone.nostr.relay.RelayPoolBackpressureTest" time="0.239"/>
+  <testcase name="relay collectors never suspend on the multiplexed stream" classname="social.tbone.nostr.relay.RelayPoolBackpressureTest" time="1.832"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

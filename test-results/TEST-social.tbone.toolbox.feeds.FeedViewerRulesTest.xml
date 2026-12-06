@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.toolbox.feeds.FeedViewerRulesTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:13" hostname="ip-10-0-135-93" time="0.005">
+  <properties/>
+  <testcase name="aTabStartsWithNothingBlocked" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="metadataRequestsAreChunkedRatherThanSentInOneGiantReq" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.002"/>
+  <testcase name="aFreshTabBuffersUntilItSettles" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.001"/>
+  <testcase name="structuralEventsNeverBecomeTimelineRows" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="noAuthorsMeansNoRequests" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="snapshotsAreCappedSoALongLivedTabCannotGrowForever" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="privateMessagingIsAlwaysRefused" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="theOldestNoteIsThePagingCursor" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.001"/>
+  <testcase name="oneBadKeyDoesNotDiscardTheGoodOnes" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="normalContentIsAdmitted" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="aShortHexIsNotAKey" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="separatorsAreForgiving" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="clearingATabForgetsItsNotesAndItsCursor" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="tabLabelsAreShortEnoughToBeASubscriptionLabel" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="aSettledTabAcceptsEventsDirectly" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="metadataRequestsIgnoreThingsThatAreNotKeys" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="aTabOrdersNewestFirstAndDropsDuplicates" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.001"/>
+  <testcase name="capitalHexIsLowercased" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="nostrPrefixIsStrippedBeforeValidation" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="nonsenseParsesToNothingRatherThanThrowing" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <testcase name="duplicateKeysCollapse" classname="social.tbone.toolbox.feeds.FeedViewerRulesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

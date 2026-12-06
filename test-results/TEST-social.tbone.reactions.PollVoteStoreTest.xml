@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.reactions.PollVoteStoreTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:12" hostname="ip-10-0-135-93" time="0.024">
+  <properties/>
+  <testcase name="latest vote persists per account and older vote cannot replace it" classname="social.tbone.reactions.PollVoteStoreTest" time="0.012"/>
+  <testcase name="failed optimistic vote restores previous choice only when it is still current" classname="social.tbone.reactions.PollVoteStoreTest" time="0.012"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.notes.NoteWriteCoordinatorTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-06T07:25:12" hostname="ip-10-0-135-93" time="0.017">
+  <properties/>
+  <testcase name="taskCancellationDoesNotKillAnActiveWorker" classname="social.tbone.notes.NoteWriteCoordinatorTest" time="0.002"/>
+  <testcase name="wipesAreSerializedAndFailureKeepsQueueBlockedUntilFullRetry" classname="social.tbone.notes.NoteWriteCoordinatorTest" time="0.002"/>
+  <testcase name="availabilityReflectsWipeFailureAndRetry" classname="social.tbone.notes.NoteWriteCoordinatorTest" time="0.0"/>
+  <testcase name="submittedWorkSurvivesCallerCancellationAndImmediateReadWaits" classname="social.tbone.notes.NoteWriteCoordinatorTest" time="0.001"/>
+  <testcase name="cancellableOperationStopsWithCallerAndDoesNotStallQueue" classname="social.tbone.notes.NoteWriteCoordinatorTest" time="0.002"/>
+  <testcase name="failedOperationDoesNotPreventLaterWrites" classname="social.tbone.notes.NoteWriteCoordinatorTest" time="0.001"/>
+  <testcase name="markerClearFailureKeepsGateClosed" classname="social.tbone.notes.NoteWriteCoordinatorTest" time="0.001"/>
+  <testcase name="operationsFromBeforeAWipeCannotWriteAfterItCompletes" classname="social.tbone.notes.NoteWriteCoordinatorTest" time="0.001"/>
+  <testcase name="writesAndDeletionRemainOrdered" classname="social.tbone.notes.NoteWriteCoordinatorTest" time="0.001"/>
+  <testcase name="pendingWipeSurvivesCoordinatorRecreationAndRequiresMatchingRetry" classname="social.tbone.notes.NoteWriteCoordinatorTest" time="0.0"/>
+  <testcase name="stoppedWorkerRejectsQueuedOperationsInsteadOfLeavingThemHanging" classname="social.tbone.notes.NoteWriteCoordinatorTest" time="0.001"/>
+  <testcase name="cancelledWipeKeepsWritesBlocked" classname="social.tbone.notes.NoteWriteCoordinatorTest" time="0.001"/>
+  <testcase name="wipeBarrierDrainsPriorWorkAndRejectsNewWorkUntilResumed" classname="social.tbone.notes.NoteWriteCoordinatorTest" time="0.001"/>
+  <testcase name="unknownRecoveryMarkerBlocksWithoutStartingDestruction" classname="social.tbone.notes.NoteWriteCoordinatorTest" time="0.001"/>
+  <testcase name="markerWriteFailureNeverRunsCleanupOrReopensGate" classname="social.tbone.notes.NoteWriteCoordinatorTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
