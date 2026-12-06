@@ -42,12 +42,13 @@ internal fun Modifier.birchVeneer(colors: MeadowmarkColors, toolroom: Boolean = 
         1f to colors.bark.copy(alpha = if (colors.isNight) 0.025f else 0.018f),
     )
 
+    val canvasSize = size
     val fibers = buildList {
         // Coprime modular positions avoid a visible repeating tile while
         // keeping the exact same grain stable across recomposition and frames.
         for (i in 0 until 76) {
-            val x = ((i * 137 + 29) % 997) / 997f * size.width
-            val y = ((i * 89 + 67) % 991) / 991f * size.height
+            val x = ((i * 137 + 29) % 997) / 997f * canvasSize.width
+            val y = ((i * 89 + 67) % 991) / 991f * canvasSize.height
             val length = (13 + (i * 31 % 70)).dp.toPx()
             val lift = (0.35f + (i % 5) * 0.16f).dp.toPx()
             val path = Path().apply {
@@ -68,8 +69,8 @@ internal fun Modifier.birchVeneer(colors: MeadowmarkColors, toolroom: Boolean = 
         // A few longer fibers suggest directional wood/paper character without
         // becoming ruled lines. Their positions are not tied to board geometry.
         for (i in 0 until 13) {
-            val x = ((i * 211 + 53) % 983) / 983f * size.width
-            val y = ((i * 313 + 101) % 977) / 977f * size.height
+            val x = ((i * 211 + 53) % 983) / 983f * canvasSize.width
+            val y = ((i * 313 + 101) % 977) / 977f * canvasSize.height
             val length = (52 + (i * 17 % 61)).dp.toPx()
             val path = Path().apply {
                 moveTo(x, y)
