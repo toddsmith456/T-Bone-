@@ -60,6 +60,10 @@ class MeadowmarkPaletteTest {
         assertContrast("$name text/page", p.text, p.page, 7.0)
         assertContrast("$name text/surface", p.text, p.surface, 7.0)
         assertContrast("$name text/birch", p.text, p.birch, 7.0)
+        // Meadowmark Appearance radio-segment boundaries use TextDim so the
+        // unselected controls remain discernible over both Birch room tones.
+        assertContrast("$name appearance segment/birch", p.textDim, p.birch, 3.0)
+        assertContrast("$name appearance segment/birchShade", p.textDim, p.birchShade, 3.0)
         assertContrast("$name textDim/surface", p.textDim, p.surface, 4.5)
         assertContrast("$name textMute/page", p.textMute, p.page, 4.5)
         assertContrast("$name textMute/surface", p.textMute, p.surface, 4.5)

@@ -130,7 +130,7 @@ private fun <T> SegmentRow(
                     .weight(1f)
                     .semantics { this.selected = active }
                     .clip(shape)
-                    .border(1.dp, if (active) BonyColors.Accent else BonyColors.Rule, shape)
+                    .border(1.dp, if (active) BonyColors.Accent else BonyColors.TextDim, shape)
                     .clickable(role = Role.RadioButton) { onSelect(option) }
                     .heightIn(min = 48.dp)
                     .padding(vertical = 8.dp),

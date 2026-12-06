@@ -46,6 +46,7 @@ Inventory source: `app/src/main/kotlin/social/tbone/ui/BonyNavHost.kt`. A “pro
 - Reduced-motion capture covers the feed loading skeleton and theme behavior only; it does not validate every animation or system animator-scale path.
 - Blur-supported and blur-fallback paths, focus/pressed/disabled states, keyboard/IME insets, narrow widths, and API 26–32 rendering are **not covered by these captures**.
 - The Settings divider issue register from Phase 1 remains a source-level hypothesis. This phase does not re-style those dividers before full Settings captures exist.
+- A separate, narrow component finding was recorded for the unselected Meadowmark Appearance radio-segment outlines: the #84 night xhdpi capture shows the 1 dp `BonyColors.Rule` outline nearly disappearing against the Birch room. Renewal Phase 3 changes only those inactive outlines to the existing `BonyColors.TextDim` role; palette tests require ≥3:1 contrast against both Birch room tones. This is not a full Settings-route finding, and post-fix CI image inspection remains required before visual verification.
 - Existing wording, behavior/callbacks, share-card treatment, security-screen seriousness, optional launcher-icon policy, and the `dev.meadowmark.*` engine boundary remain unchanged.
 
 ## Why full-route capture is still blocked
@@ -63,7 +64,7 @@ Inventory source: `app/src/main/kotlin/social/tbone/ui/BonyNavHost.kt`. A “pro
 - [x] Publish all 18 gate images to CI diagnostics and copy them into the local review gallery.
 - [ ] Establish deterministic test data and actual `BonyNavHost` route-driving coverage.
 - [ ] Capture full routes/states in day/night, representative sizes, accessibility configurations, and blur/fallback modes.
-- [ ] Only after full-route evidence review, select narrowly scoped visual fixes.
+- [x] Select one narrow component-level visual fix from the reviewed #84 Appearance evidence; do not generalize it into a full-route finding.
 - [x] CI run #84 reached success; build, tests, privacy, signing/identity/checksum verification, and APK artifact upload passed.
 
-**Current conclusion:** the component-evidence gate and route/state map are delivered and CI-verified. The full real-route screenshot audit is **not complete**; no broad UI migration is authorized until deterministic route-driving and full-screen evidence exist.
+**Current conclusion:** the component-evidence gate and route/state map are delivered and CI-verified. The full real-route screenshot audit is **not complete**. One explicitly scoped, component-evidence-based Phase 3 fix is underway; broad UI migration remains out of scope until deterministic route-driving and full-screen evidence exist.
