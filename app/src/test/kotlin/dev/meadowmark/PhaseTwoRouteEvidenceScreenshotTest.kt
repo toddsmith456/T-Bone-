@@ -6,7 +6,6 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -148,13 +147,9 @@ class PhaseTwoRouteEvidenceScreenshotTest {
         val listState = androidx.compose.runtime.remember {
             LazyListState(firstVisibleItemIndex = if (scrolled) 3 else 0)
         }
-        Box(Modifier.fillMaxSize()) {
-            MeadowmarkFeedViewport(Modifier.fillMaxSize(), listState) { viewportModifier ->
-                LazyColumn(
-                    state = listState,
-                    modifier = viewportModifier,
-                    contentPadding = PaddingValues(bottom = 104.dp),
-                ) {
+        Column(Modifier.fillMaxSize()) {
+            MeadowmarkFeedViewport(Modifier.weight(1f), listState) { viewportModifier ->
+                LazyColumn(state = listState, modifier = viewportModifier) {
                     item {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)) {
                             Text("T-bone", color = dev.meadowmark.theme.Meadowmark.colors.text, fontWeight = FontWeight.Bold, fontSize = 20.sp)
@@ -190,7 +185,7 @@ class PhaseTwoRouteEvidenceScreenshotTest {
                 hasNotifications = true,
                 hasUpdate = false,
                 compact = false,
-                modifier = Modifier.align(Alignment.BottomCenter),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -210,15 +205,24 @@ class PhaseTwoRouteEvidenceScreenshotTest {
     @Composable
     private fun LoadingEvidence() {
         val listState = rememberLazyListState()
-        Box(Modifier.fillMaxSize()) {
-            MeadowmarkFeedViewport(Modifier.fillMaxSize(), listState) { viewportModifier ->
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().padding(12.dp)) {
+                Text(
+                    "T-bone  ·  Loading",
+                    color = dev.meadowmark.theme.Meadowmark.colors.text,
+                    fontSize = 13.sp,
+                )
+            }
+            MeadowmarkFeedViewport(Modifier.weight(1f), listState) { viewportModifier ->
                 Box(viewportModifier) { MeadowmarkFeedLoadingSkeleton() }
             }
-            Text(
-                "T-bone  ·  Loading",
-                Modifier.align(Alignment.TopStart).padding(12.dp),
-                color = dev.meadowmark.theme.Meadowmark.colors.text,
-                fontSize = 13.sp,
+            MeadowmarkBottomBar(
+                selected = BottomTab.HOME,
+                onSelect = {},
+                hasNotifications = false,
+                hasUpdate = false,
+                compact = false,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
