@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -74,6 +75,7 @@ import social.tbone.ui.theme.ThemeViewModel
 import social.tbone.ui.components.DotAvatar
 import social.tbone.ui.components.SectionHeader
 import social.tbone.ui.meadowmark.MeadowmarkSettingsDivider
+import social.tbone.ui.meadowmark.MeadowmarkSettingsRowRule
 import social.tbone.ui.components.LocalUiDeclutter
 import social.tbone.ui.settings.search.LocalSettingsJumpAnchor
 import social.tbone.ui.settings.search.LocalSettingsScreenSearch
@@ -428,7 +430,7 @@ private fun SettingsAccountSection(activeAccount: Account?, onAddAccount: () -> 
     SettingsAnchor("account") {
         AccountSettingsRow(account = account, onManage = onAccountManagement)
     }
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+        MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
     }
 
 SettingsAnchor("add_account") {
@@ -562,7 +564,7 @@ SettingsAnchor("note_moderation") {
         onCheckedChange = viewModel::setNoteMenuModerationEnabled,
     )
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 SettingsAnchor("client_tag") {
     SettingsSwitchRow(
         title = "add T-Bone client tag",
@@ -571,7 +573,7 @@ SettingsAnchor("client_tag") {
         onCheckedChange = viewModel::setClientTagEnabled,
     )
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
 SettingsAnchor("write_switcher") {
     Text("Write-tab account switcher", style = BonyType.body.copy(color = BonyColors.Text), modifier = searchRowHighlight(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), "write_switcher"))
@@ -616,7 +618,7 @@ SettingsAnchor("profile_picture") {
         Text("→", style = BonyType.body.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     // Blossom upload servers.
 SettingsAnchor("blossom") {
@@ -631,7 +633,7 @@ SettingsAnchor("blossom") {
         Text("→", style = BonyType.body.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
 SettingsAnchor("inline_images") {
     Column(
@@ -672,7 +674,7 @@ SettingsAnchor("inline_images") {
         }
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     // Video playback is kept separate from image loading because videos can
     // consume substantially more bandwidth and battery than a still image.
@@ -1643,7 +1645,7 @@ private fun SettingsPrivacySection(viewModel: SettingsViewModel, context: Contex
         checked = confirmLinks,
         onCheckedChange = viewModel::setConfirmExternalLinks,
     )
-    Box(Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
 SettingsAnchor("orbot") {
     Row(
@@ -1677,7 +1679,7 @@ SettingsAnchor("orbot") {
         )
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     // This is a preflight check, not continuous monitoring of active requests.
 SettingsAnchor("orbot_check_upload") {
@@ -1695,7 +1697,7 @@ SettingsAnchor("orbot_check_upload") {
         BonyToggle(checked = killSwitch, enabled = torEnabled, onCheckedChange = viewModel::setTorKillSwitch)
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
 SettingsAnchor("app_lock") {
     Row(
@@ -1723,7 +1725,7 @@ SettingsAnchor("app_lock") {
         )
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     if (pinEnabled) {
         val pinAutoLockMinutes by viewModel.pinAutoLockMinutes.collectAsStateWithLifecycle()
@@ -1745,7 +1747,7 @@ SettingsAnchor("scramble_keypad") {
         onCheckedChange = viewModel::setAppPinKeypadScrambled,
     )
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     // ── Screenshot blocker (app-wide) ────────────────────────────────────
 SettingsAnchor("screenshot_block") {
@@ -1769,7 +1771,7 @@ SettingsAnchor("screenshot_block") {
         )
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     // ── Duress pin ────────────────────────────────────────────────────────
 SettingsAnchor("duress_pin") {
@@ -1827,7 +1829,7 @@ SettingsAnchor("notepad_front") {
         },
     )
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     if (notepadEnabled) {
         Row(
@@ -1844,7 +1846,7 @@ SettingsAnchor("notepad_front") {
                 )
             }
         }
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+        MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
     }
     MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
@@ -1869,7 +1871,7 @@ SettingsAnchor("share_logs") {
         Text("↗", style = BonyType.body.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     if (showShareLogsDialog) {
         ShareLogsDialog(
@@ -1888,7 +1890,7 @@ SettingsAnchor("version") {
         Text("version  ${social.tbone.BuildConfig.VERSION_NAME} (${social.tbone.BuildConfig.VERSION_CODE})", style = BonyType.meta.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     // Sign out — in Danger color, only if multiple accounts
     if (accounts.size > 1) {
@@ -1903,7 +1905,7 @@ SettingsAnchor("version") {
                 Text("sign out", style = BonyType.body.copy(color = BonyColors.Danger))
             }
         }
-            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+            MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
         }
     }
     MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
@@ -1987,7 +1989,7 @@ private fun ShareLogsDialog(
                     }
                 }
 
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+                MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
                 Row(
                     modifier = Modifier
@@ -2016,7 +2018,7 @@ private fun ShareLogsDialog(
                     )
                 }
 
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+                MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
                 Row(
                     modifier = Modifier
@@ -2184,6 +2186,43 @@ private fun AccountSettingsRow(account: Account, onManage: () -> Unit) {
     }
 }
 
+/** Settings-only hierarchy header; brass accents mark categories, not rows. */
+@Composable
+private fun MeadowmarkSettingsCategoryHeader(title: String) {
+    val colors = dev.meadowmark.theme.Meadowmark.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(BonyColors.SurfaceAlt)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .height(1.dp)
+                .weight(1f)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(colors.bark.copy(alpha = 0.12f), colors.brassInlay.copy(alpha = 0.70f)),
+                    ),
+                ),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(title, style = BonyType.caption.copy(color = BonyColors.TextMute))
+        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .height(1.dp)
+                .weight(1f)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(colors.brassInlay.copy(alpha = 0.70f), colors.bark.copy(alpha = 0.12f)),
+                    ),
+                ),
+        )
+    }
+}
+
 @Composable
 private fun SettingsCategoryHeader(
     title: String,
@@ -2192,7 +2231,11 @@ private fun SettingsCategoryHeader(
     onToggle: () -> Unit,
 ) {
     if (!compact) {
-        SectionHeader(title)
+        if (dev.meadowmark.theme.Meadowmark.active) {
+            MeadowmarkSettingsCategoryHeader(title)
+        } else {
+            SectionHeader(title)
+        }
         return
     }
     Row(

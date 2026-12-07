@@ -247,6 +247,8 @@ fun BookmarksScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
+                    // Meadowmark dock floats over this screen; keep the last row clear.
+                    contentPadding = if (dev.meadowmark.theme.Meadowmark.active) PaddingValues(bottom = 96.dp) else PaddingValues(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     // Grouped by where the folder lives, so it is obvious at a
@@ -615,6 +617,8 @@ private fun ReorderableBookmarks(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        // Meadowmark dock floats over this screen; keep the last row clear.
+        contentPadding = if (dev.meadowmark.theme.Meadowmark.active) PaddingValues(bottom = 96.dp) else PaddingValues(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {

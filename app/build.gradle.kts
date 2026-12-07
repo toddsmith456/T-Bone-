@@ -218,6 +218,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.animation:animation")
+    implementation("dev.chrisbanes.haze:haze:1.6.10")
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     // Room

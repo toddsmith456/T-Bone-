@@ -96,7 +96,8 @@ fun WalletToolScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(14.dp),
+            // Meadowmark dock floats over this screen; keep the last row clear.
+            contentPadding = if (dev.meadowmark.theme.Meadowmark.active) PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 110.dp) else PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
                 item {

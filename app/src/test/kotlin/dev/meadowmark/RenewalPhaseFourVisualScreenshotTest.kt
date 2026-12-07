@@ -5,12 +5,20 @@ import android.graphics.Canvas
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
@@ -18,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.material3.Text
 import dev.meadowmark.material.birchIvyRoom
 import dev.meadowmark.theme.MeadowmarkMode
@@ -33,10 +43,13 @@ import social.tbone.ui.components.BottomTab
 import social.tbone.ui.meadowmark.MeadowmarkBottomBar
 import social.tbone.ui.meadowmark.MeadowmarkHost
 import social.tbone.ui.meadowmark.MeadowmarkSettingsDivider
+import social.tbone.ui.meadowmark.MeadowmarkFeedViewport
+import social.tbone.ui.meadowmark.LocalMeadowmarkDockHazeState
+import social.tbone.ui.meadowmark.meadowmarkNoteContainer
 import java.io.File
 import java.io.FileOutputStream
 
-/** Component captures for Renewal Phase 4; these are not complete Settings or BonyNavHost routes. */
+/** Production-component composition captures for Renewal Phase 4; not complete BonyNavHost routes. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [33])
@@ -52,15 +65,40 @@ class RenewalPhaseFourVisualScreenshotTest {
                 val opaque = render(activity, night, reduceTransparency = true)
                 assertFalse("Reduce transparency must visibly change the dock", standard.sameAs(opaque))
                 val palette = if (night) "night" else "day"
-                save(standard, File(out, "phase4-dock-and-settings-divider-$palette-glass-xhdpi.png"))
-                save(opaque, File(out, "phase4-dock-and-settings-divider-$palette-opaque-xhdpi.png"))
+                save(standard, File(out, "phase4-dock-landscape-$palette-glass-xhdpi.png"))
+                save(opaque, File(out, "phase4-dock-landscape-$palette-opaque-xhdpi.png"))
+                save(
+                    render(activity, night, reduceTransparency = false) { SettingsBoundaryEvidence() },
+                    File(out, "phase4-settings-brass-boundary-$palette-xhdpi.png"),
+                )
             }
         } finally {
             controller.pause().stop().destroy()
         }
     }
 
-    private fun render(activity: ComponentActivity, night: Boolean, reduceTransparency: Boolean): Bitmap {
+    /** Android 11 exercises Haze's pre-RenderEffect captured-source fallback. */
+    @Test
+    @Config(sdk = [30])
+    fun captureLegacyBackdropFallback() {
+        val out = File(System.getProperty("meadowmark.shots") ?: "build/meadowmark-shots").apply { mkdirs() }
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val activity = controller.get()
+        try {
+            val bitmap = render(activity, night = false, reduceTransparency = false)
+            assertFalse("Legacy fallback capture must render the landscape", bitmap.getPixel(20, 100) == android.graphics.Color.BLACK)
+            save(bitmap, File(out, "phase4-dock-landscape-api30-fallback-xhdpi.png"))
+        } finally {
+            controller.pause().stop().destroy()
+        }
+    }
+
+    private fun render(
+        activity: ComponentActivity,
+        night: Boolean,
+        reduceTransparency: Boolean,
+        evidence: @Composable () -> Unit = { EvidenceComposition() },
+    ): Bitmap {
         val density = 2f
         val widthPx = (393 * density).toInt()
         val heightPx = (800 * density).toInt()
@@ -73,7 +111,7 @@ class RenewalPhaseFourVisualScreenshotTest {
         try {
             compose.setContent {
                 CompositionLocalProvider(LocalDensity provides Density(density, 1f)) {
-                    MeadowmarkHost(state = state) { EvidenceComposition() }
+                    MeadowmarkHost(state = state) { evidence() }
                 }
             }
             compose.measure(
@@ -88,30 +126,68 @@ class RenewalPhaseFourVisualScreenshotTest {
     }
 
     @Composable
+    private fun SettingsBoundaryEvidence() {
+        val colors = dev.meadowmark.theme.Meadowmark.colors
+        Column(
+            Modifier.fillMaxSize()
+                .birchIvyRoom(colors)
+                .padding(horizontal = 18.dp, vertical = 30.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text("SETTINGS", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            MeadowmarkSettingsDivider(fallbackColor = colors.rule)
+            Text("account", color = colors.text, fontSize = 16.sp)
+            MeadowmarkSettingsDivider(fallbackColor = colors.rule)
+            Text("appearance", color = colors.text, fontSize = 16.sp)
+        }
+    }
+
+    @Composable
     private fun EvidenceComposition() {
         val colors = dev.meadowmark.theme.Meadowmark.colors
-        Column(Modifier.fillMaxSize().background(colors.page)) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .birchIvyRoom(colors)
-                    .padding(horizontal = 18.dp, vertical = 24.dp),
-            ) {
-                Text("ACCOUNT", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                MeadowmarkSettingsDivider(fallbackColor = colors.rule)
-                Text("manage relays", Modifier.padding(vertical = 16.dp), color = colors.text, fontSize = 16.sp)
-                MeadowmarkSettingsDivider(fallbackColor = colors.rule)
-                Text("appearance", Modifier.padding(vertical = 16.dp), color = colors.text, fontSize = 16.sp)
+        val listState = rememberLazyListState()
+        val hazeState = remember { HazeState() }
+        Box(Modifier.fillMaxSize().background(colors.page)) {
+            Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
+            MeadowmarkFeedViewport(Modifier.fillMaxSize(), listState) { viewportModifier ->
+                LazyColumn(
+                    state = listState,
+                    modifier = viewportModifier,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 104.dp),
+                ) {
+                    item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text("home", color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Text("field notes across the landscape", color = colors.textMute, fontSize = 12.sp)
+                        }
+                    }
+                    items((0 until 7).toList(), key = { "phase4-dock-note-$it" }) { index ->
+                        Column(
+                            modifier = (meadowmarkNoteContainer("phase4-dock-note-$index") ?: Modifier)
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text("field note ${index + 1}", color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Birch shade, a soft horizon, and a quiet place to pause.", color = colors.text, fontSize = 13.sp)
+                        }
+                    }
+                }
             }
+            }
+            CompositionLocalProvider(LocalMeadowmarkDockHazeState provides hazeState) {
             MeadowmarkBottomBar(
                 selected = BottomTab.HOME,
                 onSelect = {},
                 hasNotifications = true,
                 hasUpdate = false,
                 compact = false,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).fillMaxWidth(),
             )
+            }
         }
     }
 

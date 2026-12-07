@@ -55,6 +55,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
@@ -93,6 +95,7 @@ import social.tbone.ui.meadowmark.meadowmarkSharedNote
 import social.tbone.ui.meadowmark.meadowmarkInLandscape
 import social.tbone.ui.meadowmark.meadowmarkNoteContainer
 import social.tbone.ui.meadowmark.MeadowmarkRainRainbowIndicator
+import social.tbone.ui.meadowmark.LocalMeadowmarkDockHazeState
 import social.tbone.ui.meadowmark.MeadowmarkNewNotesPill
 import social.tbone.ui.meadowmark.MeadowmarkFeedLoadingSkeleton
 import dev.meadowmark.components.MeadowmarkDropdownMenu
@@ -232,12 +235,16 @@ fun FeedScreen(
         )
     }
 
+    val dockHazeState = remember(dev.meadowmark.theme.Meadowmark.active) {
+        if (dev.meadowmark.theme.Meadowmark.active) HazeState() else null
+    }
     Box(modifier = Modifier.fillMaxSize()) {
     CompositionLocalProvider(LocalQuoteState provides quoteState) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(feedPageBackground()),
+            .background(feedPageBackground())
+            .then(dockHazeState?.let { Modifier.hazeSource(it) } ?: Modifier),
     ) {
         // ── Top bar ───────────────────────────────────────────────────────────
         // Relay statuses and tor state are collected inside FeedTopBar so their
@@ -416,8 +423,11 @@ fun FeedScreen(
 
         // ── Feed content ─────────────────────────────────────────────────────
         // Meadowmark places the viewport inside its landscape; other engines
-        // get the same modifier back untouched.
-        MeadowmarkFeedViewport(modifier = Modifier.weight(1f), listState = listState) { viewportModifier ->
+        // get the same modifier back untouched. The dock floats over the
+        // landscape on Meadowmark so its frosted glass has sky/meadow/notes
+        // behind it; other engines keep the dock below the viewport.
+        Box(modifier = Modifier.weight(1f)) {
+        MeadowmarkFeedViewport(modifier = Modifier.fillMaxSize(), listState = listState) { viewportModifier ->
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { isRefreshing = true; viewModel.refresh() },
@@ -529,7 +539,7 @@ fun FeedScreen(
                     }
                 }
                 else -> {
-                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = if (dev.meadowmark.theme.Meadowmark.active) PaddingValues(bottom = 96.dp) else PaddingValues()) {
                         // Compact horizontally-scrollable strip of home-pinned
                         // location channels with unread badges.
                         item(key = "geohash_home", contentType = "geohash_home") {
@@ -653,20 +663,44 @@ fun FeedScreen(
         }
 
         // ── Bottom tab bar ───────────────────────────────────────────────────
-        BonyBottomBar(
-            selected = if (currentFeed == FeedTab.HOME) BottomTab.HOME else null,
-            hasNotifications = notifUnread,
-            hasUpdate = updateAvailable,
-            onSelect = { tab ->
-                when (tab) {
-                    BottomTab.HOME -> viewModel.switchFeed(FeedTab.HOME)
-                    BottomTab.COMPOSE -> onComposeClick()
-                    BottomTab.NOTIF -> onNotificationsClick()
-                    BottomTab.TOOLS -> onToolboxClick()
-                    BottomTab.CONF -> onSettingsClick()
-                }
-            },
-        )
+        // Meadowmark: dock overlays the landscape (inside the Box above).
+        // Other engines: dock sits below the viewport (unchanged).
+        if (dev.meadowmark.theme.Meadowmark.active) {
+            CompositionLocalProvider(LocalMeadowmarkDockHazeState provides dockHazeState) {
+                BonyBottomBar(
+                    selected = if (currentFeed == FeedTab.HOME) BottomTab.HOME else null,
+                    hasNotifications = notifUnread,
+                    hasUpdate = updateAvailable,
+                    onSelect = { tab ->
+                        when (tab) {
+                            BottomTab.HOME -> viewModel.switchFeed(FeedTab.HOME)
+                            BottomTab.COMPOSE -> onComposeClick()
+                            BottomTab.NOTIF -> onNotificationsClick()
+                            BottomTab.TOOLS -> onToolboxClick()
+                            BottomTab.CONF -> onSettingsClick()
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
+        }
+        if (!dev.meadowmark.theme.Meadowmark.active) {
+            BonyBottomBar(
+                selected = if (currentFeed == FeedTab.HOME) BottomTab.HOME else null,
+                hasNotifications = notifUnread,
+                hasUpdate = updateAvailable,
+                onSelect = { tab ->
+                    when (tab) {
+                        BottomTab.HOME -> viewModel.switchFeed(FeedTab.HOME)
+                        BottomTab.COMPOSE -> onComposeClick()
+                        BottomTab.NOTIF -> onNotificationsClick()
+                        BottomTab.TOOLS -> onToolboxClick()
+                        BottomTab.CONF -> onSettingsClick()
+                    }
+                },
+            )
+        }
     }
 
         // ── Brightness popup: tap anywhere outside the slider to dismiss ──────

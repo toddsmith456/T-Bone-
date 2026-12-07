@@ -2,6 +2,7 @@ package social.tbone.ui.meadowmark
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -19,10 +21,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -33,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -41,10 +48,14 @@ import androidx.compose.ui.unit.sp
 import dev.meadowmark.components.DewBead
 import dev.meadowmark.components.FlowerIcon
 import dev.meadowmark.icons.JewelGarden
+import dev.meadowmark.morph.LocalMeadowmarkTextures
 import dev.meadowmark.theme.Meadowmark
 import dev.meadowmark.theme.MeadowmarkMotion
 import social.tbone.home.FeedSource
 import social.tbone.ui.components.BottomTab
+
+/** Optional per-route backdrop capture supplied only while Meadowmark is active. */
+val LocalMeadowmarkDockHazeState = staticCompositionLocalOf<HazeState?> { null }
 
 /** The flower that stands for each bottom-bar tab. */
 fun meadowmarkFlower(tab: BottomTab): ImageVector = when (tab) {
@@ -121,7 +132,15 @@ fun MeadowmarkBottomBar(
     }
 }
 
-/** A dock-only translucent surface so the broader glass kit stays unchanged. */
+/** A dock-only translucent surface so the broader glass kit stays unchanged.
+ *
+ * The dock floats over the feed landscape (see FeedScreen / WithBottomBar overlay),
+ * so this frosted gradient, top sheen, inner rim and fine grain read as smooth
+ * glass over sky/meadow and scrolling notes — not as a flat card over page.
+ * Haze captures the route content behind the dock and applies GPU blur (native
+ * RenderEffect where available, source-render fallback on API 26–30). A light
+ * tint, grain, reflection and rim keep the result legible and recognizably glass.
+ */
 @Composable
 private fun MeadowmarkDockGlassSurface(
     modifier: Modifier,
@@ -131,15 +150,31 @@ private fun MeadowmarkDockGlassSurface(
     val colors = Meadowmark.colors
     val night = colors.isNight
     val solid = Meadowmark.environment.reduceTransparency
+    // Frosted but legible over bright landscape: enough surface tint for
+    // flower/label contrast, enough translucency for sky/meadow to show through.
     val surfaceAlphas = when {
-        solid && night -> listOf(0.90f, 0.96f, 0.92f)
-        solid -> listOf(0.92f, 0.97f, 0.94f)
-        night -> listOf(0.40f, 0.56f, 0.46f)
-        else -> listOf(0.36f, 0.50f, 0.40f)
+        solid && night -> listOf(0.92f, 0.97f, 0.94f)
+        solid -> listOf(0.94f, 0.98f, 0.96f)
+        night -> listOf(0.56f, 0.72f, 0.62f)
+        else -> listOf(0.52f, 0.68f, 0.58f)
     }
+    val textures = LocalMeadowmarkTextures.current
+    val hazeState = LocalMeadowmarkDockHazeState.current
     Box(
         modifier = modifier
             .clip(shape)
+            .then(
+                hazeState?.let { state ->
+                    Modifier.hazeEffect(state = state) {
+                        blurEnabled = !solid
+                        blurRadius = 20.dp
+                        backgroundColor = Color.Transparent
+                        tints = listOf(HazeTint(colors.surface.copy(alpha = 0.18f)))
+                        fallbackTint = HazeTint(colors.surface.copy(alpha = surfaceAlphas[1]))
+                        noiseFactor = if (solid) 0f else 0.10f
+                    }
+                } ?: Modifier,
+            )
             .background(
                 Brush.verticalGradient(
                     0f to colors.surface.copy(alpha = surfaceAlphas[0]),
@@ -152,13 +187,40 @@ private fun MeadowmarkDockGlassSurface(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = if (night) 0.38f else 0.76f),
-                        colors.rule.copy(alpha = if (solid) 0.78f else 0.52f),
+                        Color.White.copy(alpha = if (night) 0.45f else 0.85f),
+                        colors.rule.copy(alpha = if (solid) 0.85f else 0.60f),
                     ),
                 ),
                 shape = shape,
             ),
         content = {
+            // Fine frost grain behind the tabs (never over text/icons).
+            if (textures != null && !solid) {
+                Image(
+                    bitmap = textures.cloudGrain,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = if (night) 0.08f else 0.06f },
+                    contentScale = ContentScale.FillBounds,
+                )
+            }
+            // Soft top reflection.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = if (night) 0.10f else 0.22f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+            // Crisp top sheen line.
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -168,8 +230,34 @@ private fun MeadowmarkDockGlassSurface(
                         Brush.horizontalGradient(
                             listOf(
                                 Color.Transparent,
-                                Color.White.copy(alpha = if (night) 0.18f else 0.52f),
+                                Color.White.copy(alpha = if (night) 0.25f else 0.65f),
                                 Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+            // Inner rim for a softly lit edge (like MorningDew, quieter).
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(1.dp)
+                    .border(
+                        width = 0.7.dp,
+                        color = Color.White.copy(alpha = if (night) 0.12f else 0.35f),
+                        shape = RoundedCornerShape(25.dp),
+                    ),
+            )
+            // Gentle bottom shade to ground the shelf.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(14.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Transparent,
+                                colors.ink.copy(alpha = if (night) 0.18f else 0.08f),
                             ),
                         ),
                     ),

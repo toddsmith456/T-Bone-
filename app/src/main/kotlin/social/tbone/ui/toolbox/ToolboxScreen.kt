@@ -282,6 +282,8 @@ fun ToolboxScreen(
             style = BonyType.caption.copy(color = BonyColors.TextMute),
             modifier = Modifier.padding(horizontal = 14.dp),
         )
+        // Meadowmark dock floats over this screen; keep the last row clear.
+        if (dev.meadowmark.theme.Meadowmark.active) Spacer(Modifier.height(96.dp))
     }
 }
 
