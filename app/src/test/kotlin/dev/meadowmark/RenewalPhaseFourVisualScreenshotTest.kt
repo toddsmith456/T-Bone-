@@ -27,8 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.haze
 import androidx.compose.material3.Text
 import dev.meadowmark.material.birchIvyRoom
 import dev.meadowmark.theme.MeadowmarkMode
@@ -46,7 +44,6 @@ import social.tbone.ui.meadowmark.MeadowmarkBottomBar
 import social.tbone.ui.meadowmark.MeadowmarkHost
 import social.tbone.ui.meadowmark.MeadowmarkSettingsDivider
 import social.tbone.ui.meadowmark.MeadowmarkFeedViewport
-import social.tbone.ui.meadowmark.LocalMeadowmarkDockHazeState
 import social.tbone.ui.meadowmark.meadowmarkNoteContainer
 import java.io.File
 import java.io.FileOutputStream
@@ -83,7 +80,7 @@ class RenewalPhaseFourVisualScreenshotTest {
         }
     }
 
-    /** Android 11 exercises Haze's pre-RenderEffect captured-source fallback. */
+    /** Android 11 verifies the no-platform-blur translucent dock fallback. */
     @Test
     @Config(sdk = [30])
     fun captureLegacyBackdropFallback() {
@@ -153,9 +150,7 @@ class RenewalPhaseFourVisualScreenshotTest {
     private fun EvidenceComposition() {
         val colors = dev.meadowmark.theme.Meadowmark.colors
         val listState = rememberLazyListState()
-        val hazeState = remember { HazeState() }
         Box(Modifier.fillMaxSize().background(colors.page)) {
-            Box(Modifier.fillMaxSize().haze(hazeState)) {
             MeadowmarkFeedViewport(Modifier.fillMaxSize(), listState) { viewportModifier ->
                 LazyColumn(
                     state = listState,
@@ -184,8 +179,6 @@ class RenewalPhaseFourVisualScreenshotTest {
                     }
                 }
             }
-            }
-            CompositionLocalProvider(LocalMeadowmarkDockHazeState provides hazeState) {
             MeadowmarkBottomBar(
                 selected = BottomTab.HOME,
                 onSelect = {},
@@ -197,7 +190,6 @@ class RenewalPhaseFourVisualScreenshotTest {
                     .fillMaxWidth()
                     .onSizeChanged { measuredDockHeightPx = it.height },
             )
-            }
         }
     }
 

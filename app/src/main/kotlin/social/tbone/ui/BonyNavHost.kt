@@ -33,8 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.haze
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -50,7 +48,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import social.tbone.ui.meadowmark.MeadowmarkSharedTransitionHost
-import social.tbone.ui.meadowmark.LocalMeadowmarkDockHazeState
 import social.tbone.ui.meadowmark.LocalMeadowmarkAnimatedVisibilityScope
 import androidx.navigation.navArgument
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -987,24 +984,20 @@ private fun WithBottomBar(
     content: @Composable () -> Unit,
 ) {
     // Meadowmark: the dock floats over the screen (birch/page/scrolling content)
-    // so its frosted glass has material behind it. Other engines keep the dock
-    // below the content (unchanged).
+    // so its translucent surface has material behind it. Other engines keep
+    // the dock below the content (unchanged).
     if (dev.meadowmark.theme.Meadowmark.active) {
-        val hazeState = remember { HazeState() }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(BonyColors.Bg),
         ) {
-            // Capture only route content, not the dock itself.
-            Box(Modifier.fillMaxSize().haze(hazeState)) { content() }
-            CompositionLocalProvider(LocalMeadowmarkDockHazeState provides hazeState) {
-                BonyBottomBar(
-                    selected = current,
-                    onSelect = { tab -> navController.switchToTab(tab) },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-            }
+            Box(Modifier.fillMaxSize()) { content() }
+            BonyBottomBar(
+                selected = current,
+                onSelect = { tab -> navController.switchToTab(tab) },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     } else {
         Column(

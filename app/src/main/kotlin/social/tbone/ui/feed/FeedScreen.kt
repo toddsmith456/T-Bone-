@@ -55,8 +55,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.haze
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
@@ -95,7 +93,6 @@ import social.tbone.ui.meadowmark.meadowmarkSharedNote
 import social.tbone.ui.meadowmark.meadowmarkInLandscape
 import social.tbone.ui.meadowmark.meadowmarkNoteContainer
 import social.tbone.ui.meadowmark.MeadowmarkRainRainbowIndicator
-import social.tbone.ui.meadowmark.LocalMeadowmarkDockHazeState
 import social.tbone.ui.meadowmark.MeadowmarkNewNotesPill
 import social.tbone.ui.meadowmark.MeadowmarkFeedLoadingSkeleton
 import dev.meadowmark.components.MeadowmarkDropdownMenu
@@ -235,14 +232,12 @@ fun FeedScreen(
         )
     }
 
-    val dockHazeState = if (dev.meadowmark.theme.Meadowmark.active) remember { HazeState() } else null
     Box(modifier = Modifier.fillMaxSize()) {
     CompositionLocalProvider(LocalQuoteState provides quoteState) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(feedPageBackground())
-            .then(dockHazeState?.let { Modifier.haze(it) } ?: Modifier),
+            .background(feedPageBackground()),
     ) {
         // ── Top bar ───────────────────────────────────────────────────────────
         // Relay statuses and tor state are collected inside FeedTopBar so their
@@ -662,10 +657,10 @@ fun FeedScreen(
 
         // ── Bottom tab bar ───────────────────────────────────────────────────
         // Meadowmark: dock overlays the landscape (inside the Box above).
+        // Its translucent tint stays independent of platform blur APIs.
         // Other engines: dock sits below the viewport (unchanged).
         if (dev.meadowmark.theme.Meadowmark.active) {
-            CompositionLocalProvider(LocalMeadowmarkDockHazeState provides dockHazeState) {
-                BonyBottomBar(
+            BonyBottomBar(
                     selected = if (currentFeed == FeedTab.HOME) BottomTab.HOME else null,
                     hasNotifications = notifUnread,
                     hasUpdate = updateAvailable,
@@ -678,9 +673,8 @@ fun FeedScreen(
                             BottomTab.CONF -> onSettingsClick()
                         }
                     },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-            }
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
         }
         if (!dev.meadowmark.theme.Meadowmark.active) {

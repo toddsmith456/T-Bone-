@@ -20,14 +20,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeChild
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -52,9 +48,6 @@ import dev.meadowmark.theme.Meadowmark
 import dev.meadowmark.theme.MeadowmarkMotion
 import social.tbone.home.FeedSource
 import social.tbone.ui.components.BottomTab
-
-/** Optional per-route backdrop capture supplied only while Meadowmark is active. */
-val LocalMeadowmarkDockHazeState = staticCompositionLocalOf<HazeState?> { null }
 
 /** The flower that stands for each bottom-bar tab. */
 fun meadowmarkFlower(tab: BottomTab): ImageVector = when (tab) {
@@ -136,9 +129,8 @@ fun MeadowmarkBottomBar(
  * The dock floats over the feed landscape (see FeedScreen / WithBottomBar overlay),
  * so this frosted gradient, top sheen, inner rim and fine grain read as smooth
  * glass over sky/meadow and scrolling notes — not as a flat card over page.
- * Haze captures the route content behind the dock and applies GPU blur (native
- * RenderEffect where available, source-render fallback on API 26–30). A light
- * tint, grain, reflection and rim keep the result legible and recognizably glass.
+ * A translucent tint, grain, reflection and rim keep the result legible and
+ * recognizably glass without relying on platform blur or runtime shaders.
  */
 @Composable
 private fun MeadowmarkDockGlassSurface(
@@ -158,21 +150,9 @@ private fun MeadowmarkDockGlassSurface(
         else -> listOf(0.52f, 0.68f, 0.58f)
     }
     val textures = LocalMeadowmarkTextures.current
-    val hazeState = LocalMeadowmarkDockHazeState.current
     Box(
         modifier = modifier
             .clip(shape)
-            .then(
-                hazeState?.let { state ->
-                    if (solid) Modifier else Modifier.hazeChild(state = state) {
-                        blurRadius = 20.dp
-                        backgroundColor = Color.Transparent
-                        tints = listOf(HazeTint(colors.surface.copy(alpha = 0.18f)))
-                        fallbackTint = HazeTint(colors.surface.copy(alpha = surfaceAlphas[1]))
-                        noiseFactor = 0.10f
-                    }
-                } ?: Modifier,
-            )
             .background(
                 Brush.verticalGradient(
                     0f to colors.surface.copy(alpha = surfaceAlphas[0]),
