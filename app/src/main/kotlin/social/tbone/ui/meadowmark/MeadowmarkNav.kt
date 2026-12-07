@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -199,7 +199,7 @@ private fun MeadowmarkDockGlassSurface(
                     bitmap = textures.cloudGrain,
                     contentDescription = null,
                     modifier = Modifier
-                        .fillMaxSize()
+                        .matchParentSize()
                         .graphicsLayer { alpha = if (night) 0.08f else 0.06f },
                     contentScale = ContentScale.FillBounds,
                 )
@@ -238,7 +238,7 @@ private fun MeadowmarkDockGlassSurface(
             // Inner rim for a softly lit edge (like MorningDew, quieter).
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .matchParentSize()
                     .padding(1.dp)
                     .border(
                         width = 0.7.dp,

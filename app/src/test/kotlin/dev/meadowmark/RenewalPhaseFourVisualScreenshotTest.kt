@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -33,6 +34,7 @@ import dev.meadowmark.material.birchIvyRoom
 import dev.meadowmark.theme.MeadowmarkMode
 import dev.meadowmark.theme.MeadowmarkThemeState
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -54,6 +56,8 @@ import java.io.FileOutputStream
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [33])
 class RenewalPhaseFourVisualScreenshotTest {
+    private var measuredDockHeightPx = 0
+
     @Test
     fun captureGlassDockAndBrassSettingsBoundaries() {
         val out = File(System.getProperty("meadowmark.shots") ?: "build/meadowmark-shots").apply { mkdirs() }
@@ -62,7 +66,9 @@ class RenewalPhaseFourVisualScreenshotTest {
         try {
             for (night in listOf(false, true)) {
                 val standard = render(activity, night, reduceTransparency = false)
+                assertDockHeightIsBounded()
                 val opaque = render(activity, night, reduceTransparency = true)
+                assertDockHeightIsBounded()
                 assertFalse("Reduce transparency must visibly change the dock", standard.sameAs(opaque))
                 val palette = if (night) "night" else "day"
                 save(standard, File(out, "phase4-dock-landscape-$palette-glass-xhdpi.png"))
@@ -86,6 +92,7 @@ class RenewalPhaseFourVisualScreenshotTest {
         val activity = controller.get()
         try {
             val bitmap = render(activity, night = false, reduceTransparency = false)
+            assertDockHeightIsBounded()
             assertFalse("Legacy fallback capture must render the landscape", bitmap.getPixel(20, 100) == android.graphics.Color.BLACK)
             save(bitmap, File(out, "phase4-dock-landscape-api30-fallback-xhdpi.png"))
         } finally {
@@ -185,10 +192,22 @@ class RenewalPhaseFourVisualScreenshotTest {
                 hasNotifications = true,
                 hasUpdate = false,
                 compact = false,
-                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).fillMaxWidth(),
+                modifier = Modifier
+                    .align(androidx.compose.ui.Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .onSizeChanged { measuredDockHeightPx = it.height },
             )
             }
         }
+    }
+
+    private fun assertDockHeightIsBounded() {
+        // At xhdpi, 120 dp = 240 px. A taller surface is almost certainly
+        // caused by a decorative fillMaxSize child expanding the dock parent.
+        assertTrue(
+            "Frosted dock should remain content-height, measured ${measuredDockHeightPx}px",
+            measuredDockHeightPx in 1..240,
+        )
     }
 
     private fun save(bitmap: Bitmap, file: File) {
