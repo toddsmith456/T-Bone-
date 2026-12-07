@@ -2,14 +2,17 @@ package social.tbone.ui.meadowmark
 
 import android.app.Activity
 import android.graphics.BitmapFactory
+import android.os.Build
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.view.WindowCompat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
@@ -70,7 +73,11 @@ fun MeadowmarkHost(state: MeadowmarkThemeState, content: @Composable () -> Unit)
                 stoneGrain = BitmapFactory.decodeResource(context.resources, R.drawable.meadowmark_stone_grain).asImageBitmap(),
             )
         }
-        MeadowmarkSystemBars(darkIcons = !c.isNight)
+        val navGlassAlpha = if (Meadowmark.environment.reduceTransparency) 0.96f else 0.62f
+        MeadowmarkSystemBars(
+            darkIcons = !c.isNight,
+            navigationBarColor = c.surface.copy(alpha = navGlassAlpha),
+        )
         SideEffect {
             // Explicit role mapping: muted and dim text use the note-ink family,
             // which is contrast-tested on page, surface, cloud and stone alike.
@@ -98,14 +105,33 @@ fun MeadowmarkHost(state: MeadowmarkThemeState, content: @Composable () -> Unit)
 
 /** Status and navigation bar icons that stay legible on the morning sky and the night sky. */
 @Composable
-private fun MeadowmarkSystemBars(darkIcons: Boolean) {
+private fun MeadowmarkSystemBars(darkIcons: Boolean, navigationBarColor: Color) {
     val view = LocalView.current
     if (view.isInEditMode) return
     val window = view.context.findActivity()?.window ?: return
+    val originalNavigationBarColor = remember(window) { window.navigationBarColor }
+    val originalContrastEnforced = remember(window) {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && window.isNavigationBarContrastEnforced
+    }
     SideEffect {
         WindowCompat.getInsetsController(window, view).apply {
             isAppearanceLightStatusBars = darkIcons
             isAppearanceLightNavigationBars = darkIcons
+        }
+        // Android's three-button navigation surface sits outside Compose. Give
+        // it the same translucent palette as the dock, with contrast enforcement
+        // disabled so the OS does not replace the glass tint with an opaque scrim.
+        window.navigationBarColor = navigationBarColor.toArgb()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+    }
+    DisposableEffect(window, originalNavigationBarColor, originalContrastEnforced) {
+        onDispose {
+            window.navigationBarColor = originalNavigationBarColor
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                window.isNavigationBarContrastEnforced = originalContrastEnforced
+            }
         }
     }
 }

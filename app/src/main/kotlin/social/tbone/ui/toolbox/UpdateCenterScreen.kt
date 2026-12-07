@@ -110,8 +110,6 @@ fun UpdateCenterScreen(
             )
         }
         Spacer(Modifier.height(32.dp))
-        // Meadowmark dock floats over this screen; keep the last row clear.
-        if (dev.meadowmark.theme.Meadowmark.active) Spacer(Modifier.height(96.dp))
     }
 }
 

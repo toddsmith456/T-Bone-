@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import dev.meadowmark.material.birchIvyRoom
 import dev.meadowmark.theme.MeadowmarkMode
 import dev.meadowmark.theme.MeadowmarkThemeState
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,6 +55,7 @@ import java.io.FileOutputStream
 @Config(sdk = [33])
 class RenewalPhaseFourVisualScreenshotTest {
     private var measuredDockHeightPx = 0
+    private var measuredNavigationBarAlpha = 0
 
     @Test
     fun captureGlassDockAndBrassSettingsBoundaries() {
@@ -64,8 +66,10 @@ class RenewalPhaseFourVisualScreenshotTest {
             for (night in listOf(false, true)) {
                 val standard = render(activity, night, reduceTransparency = false)
                 assertDockHeightIsBounded()
+                assertNavigationBarAlpha(expected = 158)
                 val opaque = render(activity, night, reduceTransparency = true)
                 assertDockHeightIsBounded()
+                assertNavigationBarAlpha(expected = 245)
                 assertFalse("Reduce transparency must visibly change the dock", standard.sameAs(opaque))
                 val palette = if (night) "night" else "day"
                 save(standard, File(out, "phase4-dock-landscape-$palette-glass-xhdpi.png"))
@@ -123,7 +127,10 @@ class RenewalPhaseFourVisualScreenshotTest {
                 View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY),
             )
             compose.layout(0, 0, widthPx, heightPx)
-            return Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888).also { compose.draw(Canvas(it)) }
+            return Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888).also {
+                compose.draw(Canvas(it))
+                measuredNavigationBarAlpha = android.graphics.Color.alpha(activity.window.navigationBarColor)
+            }
         } finally {
             compose.disposeComposition()
         }
@@ -191,6 +198,14 @@ class RenewalPhaseFourVisualScreenshotTest {
                     .onSizeChanged { measuredDockHeightPx = it.height },
             )
         }
+    }
+
+    private fun assertNavigationBarAlpha(expected: Int) {
+        assertEquals(
+            "Three-button navigation surface should follow the reduce-transparency choice",
+            expected,
+            measuredNavigationBarAlpha,
+        )
     }
 
     private fun assertDockHeightIsBounded() {

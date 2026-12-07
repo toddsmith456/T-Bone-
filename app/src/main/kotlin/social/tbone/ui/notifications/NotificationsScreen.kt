@@ -20,7 +20,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -295,7 +294,6 @@ fun NotificationsScreen(
                         // Meadowmark dock floats over this screen; keep the last
                         // row clear. Other engines keep the dock below (no buffer).
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = if (Meadowmark.active) PaddingValues(bottom = 96.dp) else PaddingValues(),
                     ) {
                     items(items, key = { it.id }) { item ->
                         // Expand-all wins over the single-row selection; with

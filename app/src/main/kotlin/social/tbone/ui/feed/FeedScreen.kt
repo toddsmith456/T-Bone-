@@ -90,6 +90,7 @@ import social.tbone.ui.components.BottomTab
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.meadowmark.MeadowmarkFeedViewport
 import social.tbone.ui.meadowmark.meadowmarkSharedNote
+import social.tbone.ui.meadowmark.MEADOWMARK_DOCK_CLEARANCE_DP
 import social.tbone.ui.meadowmark.meadowmarkInLandscape
 import social.tbone.ui.meadowmark.meadowmarkNoteContainer
 import social.tbone.ui.meadowmark.MeadowmarkRainRainbowIndicator
@@ -532,7 +533,7 @@ fun FeedScreen(
                     }
                 }
                 else -> {
-                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = if (dev.meadowmark.theme.Meadowmark.active) PaddingValues(bottom = 96.dp) else PaddingValues()) {
+                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = if (dev.meadowmark.theme.Meadowmark.active) PaddingValues(bottom = MEADOWMARK_DOCK_CLEARANCE_DP.dp) else PaddingValues()) {
                         // Compact horizontally-scrollable strip of home-pinned
                         // location channels with unread badges.
                         item(key = "geohash_home", contentType = "geohash_home") {
@@ -963,6 +964,11 @@ private fun FeedTabStrip(
     compact: Boolean,
 ) {
     val youniversal = YouniversalTheme.enabled
+    val meadowmark = dev.meadowmark.theme.Meadowmark.active
+    val meadowColors = dev.meadowmark.theme.Meadowmark.colors
+    val reduceTransparency = dev.meadowmark.theme.Meadowmark.environment.reduceTransparency
+    val selectorShape = RoundedCornerShape(18.dp)
+    val selectorAlpha = if (reduceTransparency) 0.96f else 0.62f
     val effectiveFontScale = LocalDensity.current.fontScale.coerceAtLeast(0.1f)
     // Youniversal composes its text scale with Android's system scale. Cap the
     // rendered tab-label size so large accessibility/theme scales cannot force a
@@ -1004,10 +1010,30 @@ private fun FeedTabStrip(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
-                .background(
-                    if (dev.meadowmark.theme.Meadowmark.active)
-                        dev.meadowmark.theme.Meadowmark.colors.surface.copy(alpha = 0.58f)
-                    else BonyColors.Surface,
+                .then(
+                    if (meadowmark) {
+                        Modifier
+                            .clip(selectorShape)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        meadowColors.surface.copy(alpha = selectorAlpha * 0.84f),
+                                        meadowColors.surface.copy(alpha = selectorAlpha),
+                                        meadowColors.surface.copy(alpha = selectorAlpha * 0.90f),
+                                    ),
+                                ),
+                                selectorShape,
+                            )
+                            .border(
+                                1.dp,
+                                Brush.verticalGradient(
+                                    listOf(Color.White.copy(alpha = if (reduceTransparency) 0.70f else 0.52f), meadowColors.rule.copy(alpha = 0.72f)),
+                                ),
+                                selectorShape,
+                            )
+                    } else {
+                        Modifier.background(BonyColors.Surface)
+                    },
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {

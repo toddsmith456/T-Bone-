@@ -49,6 +49,9 @@ import dev.meadowmark.theme.MeadowmarkMotion
 import social.tbone.home.FeedSource
 import social.tbone.ui.components.BottomTab
 
+/** Bottom clearance includes the dock, its outer padding and the system-nav inset. */
+const val MEADOWMARK_DOCK_CLEARANCE_DP = 116
+
 /** The flower that stands for each bottom-bar tab. */
 fun meadowmarkFlower(tab: BottomTab): ImageVector = when (tab) {
     BottomTab.HOME -> JewelGarden.daisy
