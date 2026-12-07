@@ -1,6 +1,6 @@
 # Meadowmark Renewal — Phase 4: Glass Dock & Birch/Brass Settings
 
-**Status: REOPENED / NOT ACCEPTED.** The owner rejected the earlier Phase 4 implementation as incomplete after reviewing the actual app composition. Its translucent gradient sat below the feed viewport over a flat page background and did not provide convincing glass. That earlier CI pass and its screenshots are historical only, not owner approval. After the owner reported that artifact from CI #97 force-closes immediately on the latest Android, the Haze 1.0.0 integration is being removed as a cautious compatibility rollback; no crash stacktrace or device reproduction is available, so the root cause and fix remain unconfirmed pending a fresh artifact launch test. The owner has not accepted Phase 4, and full real-route visual evidence remains missing.
+**Status: REOPENED / NOT ACCEPTED.** The owner rejected the earlier Phase 4 implementation as incomplete after reviewing the actual app composition. Its translucent gradient sat below the feed viewport over a flat page background and did not provide convincing glass. That earlier CI pass and its screenshots are historical only, not owner approval. After the owner reported that artifact from CI #97 force-closes immediately on the latest Android, the Haze 1.0.0 integration was removed as a cautious compatibility rollback. The new candidate passes CI #98, but no crash stacktrace or device reproduction is available, so the root cause and fix remain unconfirmed pending a fresh artifact launch test. The owner has not accepted Phase 4, and full real-route visual evidence remains missing.
 
 **Branch:** `meadowmark` only. This Renewal Phase 4 is separate from canonical Blueprint Phase 4 (Feed Chrome & Kit) in `CHANGELOG.md`.
 
@@ -14,7 +14,7 @@
 
 ## Implementation and visual review
 
-- Latest tested source: `079ac1043c8bb857c4ef2d2749e8cd1d752ca96e` (`[meadowmark apk] Correct dock size modifier scope`). The home feed and shared bottom-bar routes place the Meadowmark dock over screen content; non-Meadowmark shared dock layout remains below content.
+- Latest candidate source: `1b63a355caba3ef1d168b960c6d5ac3c63838419` (`[meadowmark apk] Drop Haze runtime pending Android crash check`), pushed to `meadowmark`; CI #98 passed. The home feed and shared bottom-bar routes place the Meadowmark dock over screen content; non-Meadowmark shared dock layout remains below content.
 - The latest candidate removes Haze and all Haze source/child modifiers from the production app and component screenshot fixture. The dock keeps its translucent tint, grain, reflection, rim, reduced-transparency styling, and floating placement, but no backdrop blur. This is a defensive response to the reported immediate crash, not a confirmed diagnosis; launch on the reported device/OS is still required to verify the crash is gone.
 - A screenshot regression assertion keeps the dock under 120 dp in the xhdpi component sample. The first attempt at this fix used a wrong top-level import and failed CI #95; the import was removed, then the corrected commit passed CI #96.
 - Scroll clearance was added for the feed, notifications, bookmarks, toolbox, wallet, and update-center list/scroll surfaces covered by these dock overlays.
@@ -28,6 +28,8 @@
 - [x] CI diagnostic branch records `assemble=success tests=success privacy=success`; `RenewalPhaseFourVisualScreenshotTest` reports 2 tests, 0 failures, 0 errors.
 - [x] Signed artifact `T-Bone-Meadowmark-wip-079ac1043c`, 15,823,087 bytes, Actions artifact digest `sha256:aa5f613b7c5f6ca6453ee9208958d190f7a95155cd6e6d7d286bd67c420661b8`.
 - [x] The run includes screenshot outputs for the component cases listed above. No full-route screenshot is included.
+- [x] After the reported launch crash, commit `1b63a355caba3ef1d168b960c6d5ac3c63838419` passed [CI #98](https://github.com/toddsmith456/T-Bone-/actions/runs/47858845310): `assemble=success tests=success privacy=success`, signed APK identity/signature/checksum verification and artifact upload succeeded. Candidate artifact `T-Bone-Meadowmark-wip-1b63a355ca` (15.1 MB; Actions archive digest `sha256:9921750e6f12dcb3ca2024213e8643aa4d5d4accd2c52ccbfdcff37448ba13c7`). This removes Haze but has not yet been launched on the owner's device.
+- [ ] Confirm the new APK opens on the reported current-Android device before treating the crash as fixed.
 - [ ] Obtain explicit owner visual review/acceptance. CI success, component captures, pushes, or commits do not imply acceptance.
 
 ## Remaining gaps
