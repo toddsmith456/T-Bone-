@@ -235,9 +235,7 @@ fun FeedScreen(
         )
     }
 
-    val dockHazeState = remember(dev.meadowmark.theme.Meadowmark.active) {
-        if (dev.meadowmark.theme.Meadowmark.active) HazeState() else null
-    }
+    val dockHazeState = if (dev.meadowmark.theme.Meadowmark.active) remember { HazeState() } else null
     Box(modifier = Modifier.fillMaxSize()) {
     CompositionLocalProvider(LocalQuoteState provides quoteState) {
     Column(
