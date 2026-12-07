@@ -34,7 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.haze
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -997,7 +997,7 @@ private fun WithBottomBar(
                 .background(BonyColors.Bg),
         ) {
             // Capture only route content, not the dock itself.
-            Box(Modifier.fillMaxSize().hazeSource(hazeState)) { content() }
+            Box(Modifier.fillMaxSize().haze(hazeState)) { content() }
             CompositionLocalProvider(LocalMeadowmarkDockHazeState provides hazeState) {
                 BonyBottomBar(
                     selected = current,

@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.haze
 import androidx.compose.material3.Text
 import dev.meadowmark.material.birchIvyRoom
 import dev.meadowmark.theme.MeadowmarkMode
@@ -148,7 +148,7 @@ class RenewalPhaseFourVisualScreenshotTest {
         val listState = rememberLazyListState()
         val hazeState = remember { HazeState() }
         Box(Modifier.fillMaxSize().background(colors.page)) {
-            Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
+            Box(Modifier.fillMaxSize().haze(hazeState)) {
             MeadowmarkFeedViewport(Modifier.fillMaxSize(), listState) { viewportModifier ->
                 LazyColumn(
                     state = listState,

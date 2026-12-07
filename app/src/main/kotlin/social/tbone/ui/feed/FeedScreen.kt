@@ -56,7 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.haze
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
@@ -244,7 +244,7 @@ fun FeedScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(feedPageBackground())
-            .then(dockHazeState?.let { Modifier.hazeSource(it) } ?: Modifier),
+            .then(dockHazeState?.let { Modifier.haze(it) } ?: Modifier),
     ) {
         // ── Top bar ───────────────────────────────────────────────────────────
         // Relay statuses and tor state are collected inside FeedTopBar so their

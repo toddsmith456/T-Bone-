@@ -23,7 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeChild
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -165,13 +165,12 @@ private fun MeadowmarkDockGlassSurface(
             .clip(shape)
             .then(
                 hazeState?.let { state ->
-                    Modifier.hazeEffect(state = state) {
-                        blurEnabled = !solid
+                    if (solid) Modifier else Modifier.hazeChild(state = state) {
                         blurRadius = 20.dp
                         backgroundColor = Color.Transparent
                         tints = listOf(HazeTint(colors.surface.copy(alpha = 0.18f)))
                         fallbackTint = HazeTint(colors.surface.copy(alpha = surfaceAlphas[1]))
-                        noiseFactor = if (solid) 0f else 0.10f
+                        noiseFactor = 0.10f
                     }
                 } ?: Modifier,
             )
