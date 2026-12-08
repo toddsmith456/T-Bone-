@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.logging.LogFormatterTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:42" hostname="runnervm5g69j" time="0.025">
+  <properties/>
+  <testcase name="deduplicates identical crash from last-crash and history dir" classname="social.tbone.logging.LogFormatterTest" time="0.004"/>
+  <testcase name="parses multiline timber logs with stack traces" classname="social.tbone.logging.LogFormatterTest" time="0.001"/>
+  <testcase name="performance can be turned off without touching crash content" classname="social.tbone.logging.LogFormatterTest" time="0.002"/>
+  <testcase name="time range filters crashes system exits and logs accurately" classname="social.tbone.logging.LogFormatterTest" time="0.0"/>
+  <testcase name="crashes only excludes info and warning noise while keeping crashes system kills and errors" classname="social.tbone.logging.LogFormatterTest" time="0.002"/>
+  <testcase name="bounds output strictly to maxChars while preserving crashes and newest logs" classname="social.tbone.logging.LogFormatterTest" time="0.013"/>
+  <testcase name="collapses consecutive duplicate log lines" classname="social.tbone.logging.LogFormatterTest" time="0.001"/>
+  <testcase name="empty crashes report gives clear message" classname="social.tbone.logging.LogFormatterTest" time="0.0"/>
+  <testcase name="crashes-only exports can still carry performance" classname="social.tbone.logging.LogFormatterTest" time="0.0"/>
+  <testcase name="compacts huge stack traces while preserving app frames and causes" classname="social.tbone.logging.LogFormatterTest" time="0.0"/>
+  <testcase name="performance section is included by default and sits above crash content" classname="social.tbone.logging.LogFormatterTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

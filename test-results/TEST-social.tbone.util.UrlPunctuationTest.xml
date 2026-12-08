@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.util.UrlPunctuationTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:49" hostname="runnervm5g69j" time="0.001">
+  <properties/>
+  <testcase name="trimsSentencePunctuation" classname="social.tbone.util.UrlPunctuationTest" time="0.0"/>
+  <testcase name="sharedTokenizerKeepsBalancedBracketsAndLeavesSurroundingPunctuation" classname="social.tbone.util.UrlPunctuationTest" time="0.0"/>
+  <testcase name="cleaningTrackingParamsPreservesProseAndBalancedUrlPath" classname="social.tbone.util.UrlPunctuationTest" time="0.0"/>
+  <testcase name="stripsSurroundingPunctuationButNotEncodedOrBalancedCharacters" classname="social.tbone.util.UrlPunctuationTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

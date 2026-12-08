@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.nostr.DailyTokensProtocolTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:42" hostname="runnervm5g69j" time="0.011">
+  <properties/>
+  <testcase name="rolling 24h per-recipient cooldown allows unlimited distinct recipients while blocking same-recipient repeats" classname="social.tbone.nostr.DailyTokensProtocolTest" time="0.006"/>
+  <testcase name="end-to-end verification enforces 24h claim window, dedupes duplicates, and rejects spoofed ledgers" classname="social.tbone.nostr.DailyTokensProtocolTest" time="0.002"/>
+  <testcase name="slug validation allows clean lowercase tokens and rejects invalid slugs" classname="social.tbone.nostr.DailyTokensProtocolTest" time="0.0"/>
+  <testcase name="offer parser rejects non-empty content, self-sends, NIP-40 expiration, and future skew" classname="social.tbone.nostr.DailyTokensProtocolTest" time="0.001"/>
+  <testcase name="ledger overflow creates archive shard and verifies union across primary plus shard" classname="social.tbone.nostr.DailyTokensProtocolTest" time="0.001"/>
+  <testcase name="claim builder clamps minor negative clock skew and rejects expired offers" classname="social.tbone.nostr.DailyTokensProtocolTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

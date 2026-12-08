@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.wallet.LightningInvoiceValidationTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:49" hostname="runnervm5g69j" time="0.046">
+  <properties/>
+  <testcase name="rejectsOrdinaryNonZapInvoice" classname="social.tbone.wallet.LightningInvoiceValidationTest" time="0.011"/>
+  <testcase name="acceptsSignedBoundMainnetZapInvoice" classname="social.tbone.wallet.LightningInvoiceValidationTest" time="0.033"/>
+  <testcase name="rejectsExpiredWrongAmountAndWrongDescription" classname="social.tbone.wallet.LightningInvoiceValidationTest" time="0.002"/>
+  <testcase name="officialInvoiceChecksumAndAmount" classname="social.tbone.wallet.LightningInvoiceValidationTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+]]></system-err>
+</testsuite>

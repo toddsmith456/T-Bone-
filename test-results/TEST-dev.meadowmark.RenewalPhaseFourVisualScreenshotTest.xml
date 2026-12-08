@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.meadowmark.RenewalPhaseFourVisualScreenshotTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:22" hostname="runnervm5g69j" time="4.975">
+  <properties/>
+  <testcase name="captureLegacyBackdropFallback" classname="dev.meadowmark.RenewalPhaseFourVisualScreenshotTest" time="3.665"/>
+  <testcase name="captureGlassDockAndBrassSettingsBoundaries" classname="dev.meadowmark.RenewalPhaseFourVisualScreenshotTest" time="1.31"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

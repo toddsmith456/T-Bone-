@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.feed.MediaMetaParseTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:48" hostname="runnervm5g69j" time="0.003">
+  <properties/>
+  <testcase name="media without imeta has no hints" classname="social.tbone.ui.feed.MediaMetaParseTest" time="0.002"/>
+  <testcase name="imeta poster reaches the video item" classname="social.tbone.ui.feed.MediaMetaParseTest" time="0.001"/>
+  <testcase name="imeta dimensions and blurhash reach the image item" classname="social.tbone.ui.feed.MediaMetaParseTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.backup.BackupManifestTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:30" hostname="runnervm5g69j" time="0.002">
+  <properties/>
+  <testcase name="a manifest written before home feeds decodes with no layout" classname="social.tbone.backup.BackupManifestTest" time="0.001"/>
+  <testcase name="the home layout rides through the manifest as an opaque document" classname="social.tbone.backup.BackupManifestTest" time="0.001"/>
+  <testcase name="folder pin survives manifest serialization" classname="social.tbone.backup.BackupManifestTest" time="0.0"/>
+  <testcase name="an absent layout is written as an explicit null" classname="social.tbone.backup.BackupManifestTest" time="0.0"/>
+  <testcase name="older backup note defaults folder pin to false" classname="social.tbone.backup.BackupManifestTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

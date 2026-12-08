@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.lists.BoundedFollowerHttpTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:36" hostname="runnervm5g69j" time="0.06">
+  <properties/>
+  <testcase name="cancelingTheCallerCancelsTheNetworkCall" classname="social.tbone.lists.BoundedFollowerHttpTest" time="0.008"/>
+  <testcase name="successfulAndOversizedBodiesAreHandled" classname="social.tbone.lists.BoundedFollowerHttpTest" time="0.052"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Dec 08, 2026 6:07:36 AM okhttp3.mockwebserver.MockWebServer$SocketHandler handle
+WARNING: MockWebServer[43861] connection from /127.0.0.1 didn't make a request
+]]></system-err>
+</testsuite>

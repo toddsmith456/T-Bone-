@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.meadowmark.NoteContourTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:16" hostname="runnervm5g69j" time="0.014">
+  <properties/>
+  <testcase name="sameNoteSameShape" classname="dev.meadowmark.NoteContourTest" time="0.001"/>
+  <testcase name="smoothstepEndpoints" classname="dev.meadowmark.NoteContourTest" time="0.0"/>
+  <testcase name="outlinesStayNearTheCard" classname="dev.meadowmark.NoteContourTest" time="0.001"/>
+  <testcase name="outlinesNeverCutIntoTheText" classname="dev.meadowmark.NoteContourTest" time="0.012"/>
+  <testcase name="differentNotesDiffer" classname="dev.meadowmark.NoteContourTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

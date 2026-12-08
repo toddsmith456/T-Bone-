@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.compose.MentionResolutionTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:47" hostname="runnervm5g69j" time="0.001">
+  <properties/>
+  <testcase name="handle in the middle and at the end of a line resolves" classname="social.tbone.ui.compose.MentionResolutionTest" time="0.001"/>
+  <testcase name="every punctuation mark after a handle still resolves" classname="social.tbone.ui.compose.MentionResolutionTest" time="0.0"/>
+  <testcase name="a longer handle is never partially resolved" classname="social.tbone.ui.compose.MentionResolutionTest" time="0.0"/>
+  <testcase name="opening punctuation before a handle still resolves" classname="social.tbone.ui.compose.MentionResolutionTest" time="0.0"/>
+  <testcase name="every occurrence resolves, not only the first" classname="social.tbone.ui.compose.MentionResolutionTest" time="0.0"/>
+  <testcase name="the reported case resolves" classname="social.tbone.ui.compose.MentionResolutionTest" time="0.0"/>
+  <testcase name="multi-word and apostrophe handles resolve" classname="social.tbone.ui.compose.MentionResolutionTest" time="0.0"/>
+  <testcase name="text without the mention is untouched" classname="social.tbone.ui.compose.MentionResolutionTest" time="0.0"/>
+  <testcase name="a punctuation run that continues into a word is not our mention" classname="social.tbone.ui.compose.MentionResolutionTest" time="0.0"/>
+  <testcase name="an email or url path is not a mention" classname="social.tbone.ui.compose.MentionResolutionTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

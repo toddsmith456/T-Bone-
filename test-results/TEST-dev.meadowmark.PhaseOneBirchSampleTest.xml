@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.meadowmark.PhaseOneBirchSampleTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:16" hostname="runnervm5g69j" time="1.388">
+  <properties/>
+  <testcase name="renderBirchSettingsAndToolboxSamples" classname="dev.meadowmark.PhaseOneBirchSampleTest" time="1.388"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

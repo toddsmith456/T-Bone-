@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.theme.HolidayThemeTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:48" hostname="runnervm5g69j" time="0.003">
+  <properties/>
+  <testcase name="schemeKeepsErrorDistinctFromPrimaryAndMatchesVisibleTokens" classname="social.tbone.ui.theme.HolidayThemeTest" time="0.001"/>
+  <testcase name="allFiveStylesRoundTripAndUnknownDoesNotEnableTheme" classname="social.tbone.ui.theme.HolidayThemeTest" time="0.0"/>
+  <testcase name="freshInstallDoesNotEnableHolidayOrSnow" classname="social.tbone.ui.theme.HolidayThemeTest" time="0.0"/>
+  <testcase name="classicThemeBridgeCanSwitchBetweenAllFiveWithoutStaleTokens" classname="social.tbone.ui.theme.HolidayThemeTest" time="0.001"/>
+  <testcase name="motionRequiresForegroundAndRespectsBatteryAndSystemSettings" classname="social.tbone.ui.theme.HolidayThemeTest" time="0.001"/>
+  <testcase name="normalAndSecondaryTextHaveReadableContrastAcrossBothSurfaces" classname="social.tbone.ui.theme.HolidayThemeTest" time="0.0"/>
+  <testcase name="snowyIconHasSafeAliasAndBitmapPreviews" classname="social.tbone.ui.theme.HolidayThemeTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

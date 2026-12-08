@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.notifications.NotificationEligibilityTest" tests="22" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:46" hostname="runnervm5g69j" time="0.005">
+  <properties/>
+  <testcase name="poll votes only count on my polls" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.001"/>
+  <testcase name="genericRepostOfMyEventIsARepostNotification" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="quoting someone else while tagging me is a mention, not a quote" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.002"/>
+  <testcase name="reactions only count on my notes" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="a poll tagging me is a mention and exposes its options" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="a reply to someone else's note that never tags me is not a notification" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="a repost of my note counts without a p tag" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="a reply deep in my thread, to someone else, tagging nobody, is not a notification" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="selfZapIsNotANotification" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="a post tagging only someone else is not a notification" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="my own events never notify" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="a post that tags nobody is not a notification" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.001"/>
+  <testcase name="zapAddressedToMeIsAZapNotification" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="a reply in someone else's thread that tags me is a reply" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="a poll quoting my note is a quote" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="zapToSomebodyElseIsNotMyNotification" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="a quote of my note is a quote" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="a post tagging me is a mention" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="follow lists and other kinds never notify" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="receiptWithoutPTagIsIgnored" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="an explicit e-tag mention of my note is a mention" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <testcase name="a reply to my note is a reply even without any p tag" classname="social.tbone.notifications.NotificationEligibilityTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

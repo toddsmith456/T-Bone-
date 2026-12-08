@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.profile.ProfileFeedShapeTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:48" hostname="runnervm5g69j" time="0.001">
+  <properties/>
+  <testcase name="pinned notes lead the feed and are not duplicated" classname="social.tbone.ui.profile.ProfileFeedShapeTest" time="0.001"/>
+  <testcase name="a pin outside the visible list is still shown" classname="social.tbone.ui.profile.ProfileFeedShapeTest" time="0.0"/>
+  <testcase name="tab order puts notes first and has no pinned tab" classname="social.tbone.ui.profile.ProfileFeedShapeTest" time="0.0"/>
+  <testcase name="top-level notes exclude replies and comments" classname="social.tbone.ui.profile.ProfileFeedShapeTest" time="0.0"/>
+  <testcase name="an empty pin list leaves the feed untouched" classname="social.tbone.ui.profile.ProfileFeedShapeTest" time="0.0"/>
+  <testcase name="pinned id lookup marks only pinned posts so the pin symbol appears on them" classname="social.tbone.ui.profile.ProfileFeedShapeTest" time="0.0"/>
+  <testcase name="the default tab is notes" classname="social.tbone.ui.profile.ProfileFeedShapeTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

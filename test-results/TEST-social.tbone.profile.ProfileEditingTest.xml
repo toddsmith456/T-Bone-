@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.profile.ProfileEditingTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:46" hostname="runnervm5g69j" time="0.003">
+  <properties/>
+  <testcase name="changedFieldsOnlyPreserveUnknownAndConcurrentMetadata" classname="social.tbone.profile.ProfileEditingTest" time="0.001"/>
+  <testcase name="readsLegacyArrayWithoutMakingProfileDisappear" classname="social.tbone.profile.ProfileEditingTest" time="0.001"/>
+  <testcase name="parsesDomainNamesButNotURLsAsIdentities" classname="social.tbone.profile.ProfileEditingTest" time="0.0"/>
+  <testcase name="untouchedLegacyWebsiteIsNeverRewritten" classname="social.tbone.profile.ProfileEditingTest" time="0.0"/>
+  <testcase name="registryAliasesMustPointToTheViewedPubkey" classname="social.tbone.profile.ProfileEditingTest" time="0.001"/>
+  <testcase name="removingSecondaryAndPreservingOtherExtensions" classname="social.tbone.profile.ProfileEditingTest" time="0.0"/>
+  <testcase name="clearingOneFieldDoesNotEraseTheOthers" classname="social.tbone.profile.ProfileEditingTest" time="0.0"/>
+  <testcase name="unverifiedAddressesDoNotGetVerificationBadge" classname="social.tbone.profile.ProfileEditingTest" time="0.0"/>
+  <testcase name="secondaryDoesNotReplaceStandardPrimary" classname="social.tbone.profile.ProfileEditingTest" time="0.0"/>
+  <testcase name="websiteAcceptsBareDomainAndClearDoesNotKeepError" classname="social.tbone.profile.ProfileEditingTest" time="0.0"/>
+  <testcase name="validateBeforeSigning" classname="social.tbone.profile.ProfileEditingTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

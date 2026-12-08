@@ -1,0 +1,51 @@
+
+> Configure project :app
+[fork] No release keystore configured (KEYSTORE_PATH/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD). Release builds will fall back to the debug key. For Play-store-quality releases set up a keystore — see docs/RELEASE.md.
+
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preMeadowmarkBuild UP-TO-DATE
+> Task :app:buildKotlinToolingMetadata UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateMeadowmarkBuildConfig UP-TO-DATE
+> Task :app:checkMeadowmarkAarMetadata UP-TO-DATE
+> Task :app:generateMeadowmarkResValues UP-TO-DATE
+> Task :app:mapMeadowmarkSourceSetPaths UP-TO-DATE
+> Task :app:generateMeadowmarkResources UP-TO-DATE
+> Task :app:mergeMeadowmarkResources UP-TO-DATE
+> Task :app:packageMeadowmarkResources UP-TO-DATE
+> Task :app:parseMeadowmarkLocalResources UP-TO-DATE
+> Task :app:createMeadowmarkCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksMeadowmark UP-TO-DATE
+> Task :app:processMeadowmarkMainManifest UP-TO-DATE
+> Task :app:processMeadowmarkManifest UP-TO-DATE
+> Task :app:processMeadowmarkManifestForPackage UP-TO-DATE
+> Task :app:processMeadowmarkResources UP-TO-DATE
+> Task :app:kspMeadowmarkKotlin UP-TO-DATE
+> Task :app:compileMeadowmarkKotlin UP-TO-DATE
+> Task :app:javaPreCompileMeadowmark UP-TO-DATE
+> Task :app:compileMeadowmarkJavaWithJavac UP-TO-DATE
+> Task :app:hiltAggregateDepsMeadowmark UP-TO-DATE
+> Task :app:hiltJavaCompileMeadowmark UP-TO-DATE
+> Task :app:transformMeadowmarkClassesWithAsm UP-TO-DATE
+> Task :app:bundleMeadowmarkClassesToRuntimeJar
+> Task :app:mergeMeadowmarkShaders UP-TO-DATE
+> Task :app:compileMeadowmarkShaders NO-SOURCE
+> Task :app:generateMeadowmarkAssets UP-TO-DATE
+> Task :app:mergeMeadowmarkAssets UP-TO-DATE
+> Task :app:preMeadowmarkUnitTestBuild UP-TO-DATE
+> Task :app:packageMeadowmarkUnitTestForUnitTest
+> Task :app:generateMeadowmarkUnitTestConfig
+> Task :app:processMeadowmarkJavaRes UP-TO-DATE
+> Task :app:bundleMeadowmarkClassesToCompileJar
+> Task :app:kspMeadowmarkUnitTestKotlin
+> Task :app:compileMeadowmarkUnitTestKotlin
+> Task :app:javaPreCompileMeadowmarkUnitTest
+> Task :app:compileMeadowmarkUnitTestJavaWithJavac NO-SOURCE
+> Task :app:hiltAggregateDepsMeadowmarkUnitTest
+> Task :app:hiltJavaCompileMeadowmarkUnitTest NO-SOURCE
+> Task :app:processMeadowmarkUnitTestJavaRes
+> Task :app:transformMeadowmarkUnitTestClassesWithAsm
+> Task :app:testMeadowmarkUnitTest
+
+BUILD SUCCESSFUL in 1m 36s
+36 actionable tasks: 11 executed, 25 up-to-date

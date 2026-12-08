@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.nostr.EventVerifiedIdCacheTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:42" hostname="runnervm5g69j" time="0.032">
+  <properties/>
+  <testcase name="a valid event verifies and is remembered" classname="social.tbone.nostr.EventVerifiedIdCacheTest" time="0.007"/>
+  <testcase name="restored instances pay one signature and no id recomputation is cached wrongly" classname="social.tbone.nostr.EventVerifiedIdCacheTest" time="0.005"/>
+  <testcase name="an invalid signature is never remembered" classname="social.tbone.nostr.EventVerifiedIdCacheTest" time="0.005"/>
+  <testcase name="tags survive a restore and do not affect verification" classname="social.tbone.nostr.EventVerifiedIdCacheTest" time="0.005"/>
+  <testcase name="a distinct payload reusing a cached id must not be trusted" classname="social.tbone.nostr.EventVerifiedIdCacheTest" time="0.01"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

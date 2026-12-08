@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.media.blossom.UploadPreflightTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:42" hostname="runnervm5g69j" time="0.0">
+  <properties/>
+  <testcase name="blocksOnlyEnabledTorPreflightWhenProxyIsNotDetected" classname="social.tbone.media.blossom.UploadPreflightTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

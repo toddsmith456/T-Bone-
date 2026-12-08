@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.home.FeedSlotEngineTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:36" hostname="runnervm5g69j" time="0.002">
+  <properties/>
+  <testcase name="two clock feeds keep separate events and anchors" classname="social.tbone.home.FeedSlotEngineTest" time="0.001"/>
+  <testcase name="removing the active slot clears the active id" classname="social.tbone.home.FeedSlotEngineTest" time="0.0"/>
+  <testcase name="a slot that lost focus has no subscriptions left" classname="social.tbone.home.FeedSlotEngineTest" time="0.0"/>
+  <testcase name="adding a slot does not disturb the others" classname="social.tbone.home.FeedSlotEngineTest" time="0.0"/>
+  <testcase name="a slot loaded for another account reports it does not belong" classname="social.tbone.home.FeedSlotEngineTest" time="0.0"/>
+  <testcase name="activating a slot loads it and reports the teardown of the previous one" classname="social.tbone.home.FeedSlotEngineTest" time="0.0"/>
+  <testcase name="a blocked slot still becomes active so its message can be shown" classname="social.tbone.home.FeedSlotEngineTest" time="0.0"/>
+  <testcase name="changing a slot's source clears its cached events" classname="social.tbone.home.FeedSlotEngineTest" time="0.0"/>
+  <testcase name="switching tears down the previous slot's subscriptions" classname="social.tbone.home.FeedSlotEngineTest" time="0.0"/>
+  <testcase name="events buffer until the slot settles, then flush in one go" classname="social.tbone.home.FeedSlotEngineTest" time="0.001"/>
+  <testcase name="snapshots are newest first and capped" classname="social.tbone.home.FeedSlotEngineTest" time="0.0"/>
+  <testcase name="an account switch clears every slot, not just the active one" classname="social.tbone.home.FeedSlotEngineTest" time="0.0"/>
+  <testcase name="re-activating an unsettled slot reloads it" classname="social.tbone.home.FeedSlotEngineTest" time="0.0"/>
+  <testcase name="re-activating the active slot is a no-op once it has settled" classname="social.tbone.home.FeedSlotEngineTest" time="0.0"/>
+  <testcase name="a layout edit that does not change the source keeps its events" classname="social.tbone.home.FeedSlotEngineTest" time="0.0"/>
+  <testcase name="removing a slot drops its runtime and its subscriptions" classname="social.tbone.home.FeedSlotEngineTest" time="0.0"/>
+  <testcase name="the engine detects a subscription shared by two slots" classname="social.tbone.home.FeedSlotEngineTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.spam.SpamFiltersTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:47" hostname="runnervm5g69j" time="0.005">
+  <properties/>
+  <testcase name="template toggle hides once the ledger flags the message" classname="social.tbone.spam.SpamFiltersTest" time="0.0"/>
+  <testcase name="lookalike spares real multilingual text" classname="social.tbone.spam.SpamFiltersTest" time="0.003"/>
+  <testcase name="spam signals exempt follows and self" classname="social.tbone.spam.SpamFiltersTest" time="0.0"/>
+  <testcase name="fold maps lookalike letters to latin" classname="social.tbone.spam.SpamFiltersTest" time="0.0"/>
+  <testcase name="lookalike flags the real-world bot" classname="social.tbone.spam.SpamFiltersTest" time="0.001"/>
+  <testcase name="spam signals are off by default and never hide anything" classname="social.tbone.spam.SpamFiltersTest" time="0.0"/>
+  <testcase name="urls collapse to their host so ref codes cannot dodge the key" classname="social.tbone.spam.SpamFiltersTest" time="0.0"/>
+  <testcase name="hide words match lookalike spellings through folding" classname="social.tbone.spam.SpamFiltersTest" time="0.0"/>
+  <testcase name="lookalike toggle hides a non-follow's mixed-script note" classname="social.tbone.spam.SpamFiltersTest" time="0.0"/>
+  <testcase name="template key folds lookalike letters" classname="social.tbone.spam.SpamFiltersTest" time="0.0"/>
+  <testcase name="ledger version bumps when a template becomes flagged" classname="social.tbone.spam.SpamFiltersTest" time="0.0"/>
+  <testcase name="template flags only after three distinct authors" classname="social.tbone.spam.SpamFiltersTest" time="0.0"/>
+  <testcase name="short messages are never templates" classname="social.tbone.spam.SpamFiltersTest" time="0.0"/>
+  <testcase name="a single mixed word is not enough to flag" classname="social.tbone.spam.SpamFiltersTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

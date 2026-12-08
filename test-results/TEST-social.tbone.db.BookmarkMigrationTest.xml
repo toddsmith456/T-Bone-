@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.db.BookmarkMigrationTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:34" hostname="runnervm5g69j" time="0.001">
+  <properties/>
+  <testcase name="migration17To18AddsFolderKindAndDTagWithoutExtraIndex" classname="social.tbone.db.BookmarkMigrationTest" time="0.0"/>
+  <testcase name="migration14To15CreatesEncryptedBookmarkTablesAndCascadeIndex" classname="social.tbone.db.BookmarkMigrationTest" time="0.0"/>
+  <testcase name="migration21To22AddsTheAuthorTimelineIndex" classname="social.tbone.db.BookmarkMigrationTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.media.blossom.BlossomUploaderOverrideTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:42" hostname="runnervm5g69j" time="0.03">
+  <properties/>
+  <testcase name="explicit Write-tab selection bypasses Beaver Mode and Settings default and sends single server tag" classname="social.tbone.media.blossom.BlossomUploaderOverrideTest" time="0.011"/>
+  <testcase name="explicit Write-tab selection fails clearly instead of silently uploading to a Settings server" classname="social.tbone.media.blossom.BlossomUploaderOverrideTest" time="0.01"/>
+  <testcase name="auto mode uses Beaver Mode published servers and fails over across them" classname="social.tbone.media.blossom.BlossomUploaderOverrideTest" time="0.009"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

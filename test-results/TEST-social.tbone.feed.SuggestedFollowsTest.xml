@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.feed.SuggestedFollowsTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:36" hostname="runnervm5g69j" time="0.019">
+  <properties/>
+  <testcase name="chunking covers every author exactly once" classname="social.tbone.feed.SuggestedFollowsTest" time="0.008"/>
+  <testcase name="asset holds the full curated list" classname="social.tbone.feed.SuggestedFollowsTest" time="0.011"/>
+  <testcase name="parser keeps only 64-char hex, drops comments and dupes" classname="social.tbone.feed.SuggestedFollowsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

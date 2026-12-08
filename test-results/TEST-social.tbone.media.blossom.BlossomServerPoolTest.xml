@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.media.blossom.BlossomServerPoolTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:42" hostname="runnervm5g69j" time="0.001">
+  <properties/>
+  <testcase name="with no explicit choice the default is tried first" classname="social.tbone.media.blossom.BlossomServerPoolTest" time="0.001"/>
+  <testcase name="explicit choice trims whitespace and trailing slashes" classname="social.tbone.media.blossom.BlossomServerPoolTest" time="0.0"/>
+  <testcase name="an explicitly chosen server is honoured exclusively even when outside the pool" classname="social.tbone.media.blossom.BlossomServerPoolTest" time="0.0"/>
+  <testcase name="with no choice at all the whole pool is still available for failover" classname="social.tbone.media.blossom.BlossomServerPoolTest" time="0.0"/>
+  <testcase name="explicit choice is a strict override with no silent failover to Settings pool" classname="social.tbone.media.blossom.BlossomServerPoolTest" time="0.0"/>
+  <testcase name="an empty pool yields no candidates" classname="social.tbone.media.blossom.BlossomServerPoolTest" time="0.0"/>
+  <testcase name="a server is never tried twice in Settings failover mode" classname="social.tbone.media.blossom.BlossomServerPoolTest" time="0.0"/>
+  <testcase name="the default is still constrained to the pool" classname="social.tbone.media.blossom.BlossomServerPoolTest" time="0.0"/>
+  <testcase name="an explicit pick alone is enough to upload" classname="social.tbone.media.blossom.BlossomServerPoolTest" time="0.0"/>
+  <testcase name="blank preferred falls back to Settings rules" classname="social.tbone.media.blossom.BlossomServerPoolTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

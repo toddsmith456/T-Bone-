@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.di.GuardedMediaClientTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:34" hostname="runnervm5g69j" time="2.444">
+  <properties/>
+  <testcase name="staleClientCannotRestartAfterAnOffOnOffCycle" classname="social.tbone.di.GuardedMediaClientTest" time="0.221"/>
+  <testcase name="closedResponseIsNoLongerTracked" classname="social.tbone.di.GuardedMediaClientTest" time="0.011"/>
+  <testcase name="modeChangeCancelsMediaRequestWaitingForHeaders" classname="social.tbone.di.GuardedMediaClientTest" time="0.007"/>
+  <testcase name="failClosedStartupClientIsReplacedWhenSavedModeIsTorOff" classname="social.tbone.di.GuardedMediaClientTest" time="0.203"/>
+  <testcase name="responseBodyRemainsTrackedUntilClosed" classname="social.tbone.di.GuardedMediaClientTest" time="2.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Dec 08, 2026 6:07:34 AM okhttp3.mockwebserver.MockWebServer$SocketHandler handle
+WARNING: MockWebServer[40195] connection from /127.0.0.1 didn't make a request
+]]></system-err>
+</testsuite>

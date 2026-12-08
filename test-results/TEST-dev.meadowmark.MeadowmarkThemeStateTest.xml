@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.meadowmark.MeadowmarkThemeStateTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:16" hostname="runnervm5g69j" time="0.962">
+  <properties/>
+  <testcase name="reduceTransparencyDefaultsOffAndPersists" classname="dev.meadowmark.MeadowmarkThemeStateTest" time="0.962"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

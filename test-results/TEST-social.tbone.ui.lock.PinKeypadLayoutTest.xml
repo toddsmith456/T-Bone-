@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="social.tbone.ui.lock.PinKeypadLayoutTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-08T06:07:48" hostname="runnervm5g69j" time="0.001">
+  <properties/>
+  <testcase name="eachScrambledAttemptMayHaveANewLayout" classname="social.tbone.ui.lock.PinKeypadLayoutTest" time="0.001"/>
+  <testcase name="scrambledLayoutIsPermutationAndKeepsBackspaceAndBlankFixed" classname="social.tbone.ui.lock.PinKeypadLayoutTest" time="0.0"/>
+  <testcase name="normalLayoutKeepsTheFamiliarOrderAndFixedControls" classname="social.tbone.ui.lock.PinKeypadLayoutTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
