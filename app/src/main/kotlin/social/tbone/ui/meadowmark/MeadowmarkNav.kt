@@ -136,7 +136,7 @@ fun MeadowmarkBottomBar(
  * recognizably glass without relying on platform blur or runtime shaders.
  */
 @Composable
-private fun MeadowmarkDockGlassSurface(
+internal fun MeadowmarkDockGlassSurface(
     modifier: Modifier,
     shape: RoundedCornerShape,
     content: @Composable BoxScope.() -> Unit,

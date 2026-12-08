@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -91,6 +92,7 @@ private sealed interface BodySeg {
     data class Profile(val hex: String, val label: String, val raw: String) : BodySeg
     data class NoteRef(val eventId: String, val label: String) : BodySeg
     data class AddressRef(val address: Nip19.Address, val raw: String) : BodySeg
+    data class InlineMedia(val item: MediaItem) : BodySeg
     data class Hashtag(val tag: String) : BodySeg
 }
 
@@ -141,6 +143,7 @@ private sealed interface BodyBlock {
     data class Text(val segs: List<BodySeg>) : BodyBlock
     data class NoteLink(val eventId: String, val raw: String) : BodyBlock
     data class AddressLink(val address: Nip19.Address, val raw: String) : BodyBlock
+    data class InlineMedia(val item: MediaItem) : BodyBlock
 }
 
 /**
@@ -163,6 +166,9 @@ private fun toBlocks(segs: List<BodySeg>): List<BodyBlock> {
         } else if (seg is BodySeg.AddressRef) {
             flush()
             blocks.add(BodyBlock.AddressLink(seg.address, seg.raw))
+        } else if (seg is BodySeg.InlineMedia) {
+            flush()
+            blocks.add(BodyBlock.InlineMedia(seg.item))
         } else {
             run.add(seg)
         }
@@ -206,18 +212,24 @@ fun NoteBodyText(
     /** Number of inline quote levels already rendered and their ancestry. */
     quoteNestingDepth: Int = 0,
     quoteAncestors: Set<String> = emptySet(),
+    inlineMediaItems: List<MediaItem> = emptyList(),
+    mediaAuthorPubkey: String? = null,
+    mediaSourceEventId: String? = null,
+    mediaPodcast: Boolean = false,
 ) {
     val context = LocalContext.current
     val filter = LocalContentFilter.current
     var expanded by remember(content) { mutableStateOf(false) }
+    var expandedPictures by remember(content, inlineMediaItems) { mutableStateOf(false) }
+    val inlinePictureCount = inlineMediaItems.count { it is MediaItem.Image }
     // Each text run owns its current overflow state; later layout changes can
     // therefore clear it again without erasing overflow from other runs.
     var contentHeightPx by remember(content, style, maxLines) { mutableIntStateOf(0) }
     val effectiveMax = if (expandable && !expanded) maxLines else Int.MAX_VALUE
 
     val bleeped = remember(content, filter.bleepWords) { ContentFilter.bleep(content, filter.bleepWords) }
-    val segmented = remember(bleeped, profiles, onThreadClick, onProfileClick, onHashtagClick, context) {
-        val segments = segment(bleeped, profiles)
+    val segmented = remember(bleeped, profiles, onThreadClick, onProfileClick, onHashtagClick, context, inlineMediaItems) {
+        val segments = segment(bleeped, profiles, inlineMediaItems)
         buildSegmentedAnnotated(
             segs = segments,
             profiles = profiles,
@@ -248,6 +260,8 @@ fun NoteBodyText(
           // several runs each consume the entire budget.
           Column(Modifier.wrapContentHeight(align = Alignment.Top, unbounded = true)
               .onSizeChanged { contentHeightPx = it.height }) {
+        var inlinePicturesSeen = 0
+        var inlineMoreButtonInserted = false
         blocks.forEachIndexed { index, block ->
             when (block) {
                 is BodyBlock.Text -> {
@@ -331,6 +345,31 @@ fun NoteBodyText(
                     depth = quoteNestingDepth, ancestors = quoteAncestors, onThreadClick = onThreadClick,
                     onProfileClick = onProfileClick, onHashtagClick = onHashtagClick,
                 )
+                is BodyBlock.InlineMedia -> {
+                    val isPicture = block.item is MediaItem.Image
+                    if (isPicture) inlinePicturesSeen++
+                    if (isPicture && !expandedPictures && inlinePicturesSeen > 2) {
+                        if (!inlineMoreButtonInserted) {
+                            inlineMoreButtonInserted = true
+                            Text(
+                                text = if (inlinePictureCount - 2 == 1) "show 1 more picture →" else "show ${inlinePictureCount - 2} more pictures →",
+                                style = BonyType.tag.copy(color = BonyColors.Accent),
+                                modifier = Modifier.clickable { expandedPictures = true }.padding(vertical = 4.dp),
+                            )
+                        }
+                    } else {
+                        key(block.item.mediaUrl()) {
+                            NoteMediaContent(
+                                mediaItems = listOf(block.item),
+                                modifier = Modifier.fillMaxWidth(),
+                                authorPubkey = mediaAuthorPubkey,
+                                sourceEventId = mediaSourceEventId,
+                                podcast = mediaPodcast,
+                            )
+                        }
+                    }
+                }
+
                 is BodyBlock.NoteLink -> {
                     val referenced = quotedEvents[block.eventId]
                     if (referenced != null && quoteNestingDepth < MAX_INLINE_QUOTE_DEPTH && block.eventId !in quoteAncestors) {
@@ -424,6 +463,8 @@ private fun buildSegmentedAnnotated(
 
                 is BodySeg.AddressRef -> append(seg.raw)
 
+                is BodySeg.InlineMedia -> Unit // Hoisted into its own body block.
+
                 is BodySeg.Hashtag -> {
                     val start = length
                     append("#${seg.tag}")
@@ -448,10 +489,15 @@ private fun buildSegmentedAnnotated(
     return SegmentedBody(styled, actions, segs)
 }
 
-private fun segment(text: String, profiles: Map<String, ProfileContent>): List<BodySeg> {
+private fun segment(
+    text: String,
+    profiles: Map<String, ProfileContent>,
+    inlineMediaItems: List<MediaItem> = emptyList(),
+): List<BodySeg> {
     val segs = mutableListOf<SegRange>()
+    val mediaByUrl = inlineMediaItems.associateBy { it.mediaUrl() }
     social.tbone.util.httpUrlTokens(text).forEach { token ->
-        segs.add(SegRange(token.start, token.endExclusive, 1, token.url))
+        segs.add(SegRange(token.start, token.endExclusive, if (token.url in mediaByUrl) 5 else 1, token.url))
     }
     NPUB_REGEX.findAll(text).forEach { m -> segs.add(SegRange(m.range.first, m.range.last + 1, 2, m.value)) }
     NOTE_REGEX.findAll(text).forEach { m -> segs.add(SegRange(m.range.first, m.range.last + 1, 3, m.value)) }
@@ -494,6 +540,8 @@ private fun segment(text: String, profiles: Map<String, ProfileContent>): List<B
                 )
             }
             4 -> out.add(BodySeg.Hashtag(seg.value))
+            5 -> mediaByUrl[seg.value]?.let { out.add(BodySeg.InlineMedia(it)) }
+                ?: out.add(BodySeg.Url(social.tbone.util.LinkCleaner.stripTrackingParams(seg.value), seg.value))
         }
         cursor = seg.end
     }

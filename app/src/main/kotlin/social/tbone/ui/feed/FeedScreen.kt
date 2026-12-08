@@ -89,6 +89,7 @@ import social.tbone.ui.components.UserAvatar
 import social.tbone.ui.components.BottomTab
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.meadowmark.MeadowmarkFeedViewport
+import social.tbone.ui.meadowmark.MeadowmarkDockGlassSurface
 import social.tbone.ui.meadowmark.meadowmarkSharedNote
 import social.tbone.ui.meadowmark.MEADOWMARK_DOCK_CLEARANCE_DP
 import social.tbone.ui.meadowmark.meadowmarkInLandscape
@@ -965,10 +966,7 @@ private fun FeedTabStrip(
 ) {
     val youniversal = YouniversalTheme.enabled
     val meadowmark = dev.meadowmark.theme.Meadowmark.active
-    val meadowColors = dev.meadowmark.theme.Meadowmark.colors
-    val reduceTransparency = dev.meadowmark.theme.Meadowmark.environment.reduceTransparency
-    val selectorShape = RoundedCornerShape(18.dp)
-    val selectorAlpha = if (reduceTransparency) 0.96f else 0.62f
+    val selectorShape = RoundedCornerShape(26.dp)
     val effectiveFontScale = LocalDensity.current.fontScale.coerceAtLeast(0.1f)
     // Youniversal composes its text scale with Android's system scale. Cap the
     // rendered tab-label size so large accessibility/theme scales cannot force a
@@ -1006,37 +1004,10 @@ private fun FeedTabStrip(
     val window = slots.drop(start).take(windowSize)
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
-                .then(
-                    if (meadowmark) {
-                        Modifier
-                            .clip(selectorShape)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        meadowColors.surface.copy(alpha = selectorAlpha * 0.84f),
-                                        meadowColors.surface.copy(alpha = selectorAlpha),
-                                        meadowColors.surface.copy(alpha = selectorAlpha * 0.90f),
-                                    ),
-                                ),
-                                selectorShape,
-                            )
-                            .border(
-                                1.dp,
-                                Brush.verticalGradient(
-                                    listOf(Color.White.copy(alpha = if (reduceTransparency) 0.70f else 0.52f), meadowColors.rule.copy(alpha = 0.72f)),
-                                ),
-                                selectorShape,
-                            )
-                    } else {
-                        Modifier.background(BonyColors.Surface)
-                    },
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        val selectorModifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
+        val stripContent: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
             if (slots.isEmpty()) {
                 // Only possible if a stored layout failed to parse and was
                 // replaced by defaults; the repository guarantees this cannot
@@ -1092,6 +1063,21 @@ private fun FeedTabStrip(
                     firstVisible = (start + 1).coerceAtMost(maxStart)
                 }
             }
+        }
+        if (meadowmark) {
+            MeadowmarkDockGlassSurface(selectorModifier, selectorShape) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = stripContent,
+                )
+            }
+        } else {
+            Row(
+                modifier = selectorModifier.background(BonyColors.Surface),
+                verticalAlignment = Alignment.CenterVertically,
+                content = stripContent,
+            )
         }
         // Full-width bottom hairline, below the outer padding so it cannot
         // overlap the active tab's border.

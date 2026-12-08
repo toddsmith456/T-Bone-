@@ -276,12 +276,6 @@ fun ToolboxScreen(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = "more tools coming soon",
-            style = BonyType.caption.copy(color = BonyColors.TextMute),
-            modifier = Modifier.padding(horizontal = 14.dp),
-        )
     }
 }
 

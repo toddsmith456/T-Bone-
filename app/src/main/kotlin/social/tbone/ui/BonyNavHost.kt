@@ -1,6 +1,7 @@
 package social.tbone.ui
 
 import social.tbone.settings.search.settingsDestination
+import dev.meadowmark.material.birchIvyRoom
 import social.tbone.settings.search.settingsSearchDestination
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
@@ -575,7 +576,7 @@ fun BonyNavHost() {
                 }
                 composable(ROUTE_NOTIFICATIONS) {
                     // Bottom bar stays visible here, exactly as on the home tab.
-                    WithBottomBar(current = BottomTab.NOTIF, navController = navController) {
+                    WithBottomBar(current = BottomTab.NOTIF, navController = navController, reserveDockClearance = false) {
                         NotificationsScreen(
                             onBack = { navController.switchToTab(BottomTab.HOME) },
                             onThreadClick = { eventId -> navController.navigate("thread/$eventId") },
@@ -974,6 +975,7 @@ private fun NavHostController.exitCompose() {
 private fun WithBottomBar(
     current: BottomTab,
     navController: NavHostController,
+    reserveDockClearance: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     // Meadowmark: the dock floats over the screen (birch/page/scrolling content)
@@ -983,11 +985,17 @@ private fun WithBottomBar(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(BonyColors.Bg),
+                .then(Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors)),
         ) {
-            // Reserve the full dock footprint for every shared tool route, so
-            // its final rows/buttons can scroll completely above the glass.
-            Box(Modifier.fillMaxSize().padding(bottom = MEADOWMARK_DOCK_CLEARANCE_DP.dp)) { content() }
+            // Reserve the dock footprint for routes that need their final rows
+            // to scroll above it. Notifications intentionally retain their
+            // previous edge-to-edge layout with no extra bottom buffer.
+            Box(
+                Modifier.fillMaxSize().then(
+                    if (reserveDockClearance) Modifier.padding(bottom = MEADOWMARK_DOCK_CLEARANCE_DP.dp)
+                    else Modifier,
+                ),
+            ) { content() }
             BonyBottomBar(
                 selected = current,
                 onSelect = { tab -> navController.switchToTab(tab) },

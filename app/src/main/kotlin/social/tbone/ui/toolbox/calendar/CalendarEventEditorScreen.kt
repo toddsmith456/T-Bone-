@@ -32,6 +32,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -427,21 +429,18 @@ private fun CalendarEditorFields(
                 style = BonyType.meta.copy(color = BonyColors.Text),
                 modifier = Modifier.weight(1f),
             )
-            Box(
-                modifier = Modifier
-                    .size(36.dp, 22.dp)
-                    .background(if (form.allDay) BonyColors.AccentBg else BonyColors.Bg)
-                    .appBorder(1.dp, if (form.allDay) BonyColors.Accent else BonyColors.RuleStrong)
-                    .clickable { onFormChange(form.copy(allDay = !form.allDay)) }
-                    .padding(2.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(16.dp)
-                        .align(if (form.allDay) Alignment.CenterEnd else Alignment.CenterStart)
-                        .background(if (form.allDay) BonyColors.Accent else BonyColors.TextMute),
-                )
-            }
+            Switch(
+                checked = form.allDay,
+                onCheckedChange = { onFormChange(form.copy(allDay = it)) },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = BonyColors.Accent,
+                    checkedTrackColor = BonyColors.AccentBg,
+                    checkedBorderColor = BonyColors.Accent,
+                    uncheckedThumbColor = BonyColors.TextMute,
+                    uncheckedTrackColor = BonyColors.SurfaceAlt,
+                    uncheckedBorderColor = BonyColors.RuleStrong,
+                ),
+            )
         }
 
         Row(

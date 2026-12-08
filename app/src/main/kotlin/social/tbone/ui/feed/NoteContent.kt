@@ -169,9 +169,28 @@ fun parseMediaAspectRatio(dimension: String?): Float? {
 
 @Immutable
 data class ParsedContent(
+    /** Normalized prose with media URLs removed, retained for older previews. */
     val text: String,
     val mediaItems: List<MediaItem>,
+    /** Prose source used by the feed so media can render at its original URL position. */
+    val inlineText: String = text,
 )
+
+internal fun MediaItem.mediaUrl(): String = when (this) {
+    is MediaItem.Image -> url
+    is MediaItem.Video -> url
+    is MediaItem.Audio -> url
+}
+
+/** Keeps image links in-flow while preserving the old trailing rendering for audio/video. */
+internal fun inlineImageText(content: String, mediaItems: List<MediaItem>, fallback: String): String {
+    if (mediaItems.none { it is MediaItem.Image }) return fallback
+    val nonImageUrls = mediaItems.filterNot { it is MediaItem.Image }.mapTo(HashSet()) { it.mediaUrl() }
+    return social.tbone.util.HTTP_URL_REGEX.replace(content) { match ->
+        val url = social.tbone.util.trimUrlPunctuation(match.value)
+        if (url in nonImageUrls) match.value.substring(url.length) else match.value
+    }.replace(Regex(" {2,}"), " ").replace(Regex("\n{3,}"), "\n\n").trim()
+}
 
 private val QUOTE_URI_REGEX = Regex("""nostr:(note1|nevent1|naddr1)[a-z0-9]+""")
 
@@ -230,7 +249,11 @@ fun parseNoteContent(
         }
     }.replace(Regex(" {2,}"), " ").replace(Regex("\n{3,}"), "\n\n").trim()
 
-    return ParsedContent(text, mediaItems)
+    return ParsedContent(
+        text = text,
+        mediaItems = mediaItems,
+        inlineText = inlineImageText(content, mediaItems, text),
+    )
 }
 
 private fun abbreviateNpub(hex: String): String =
@@ -243,6 +266,7 @@ fun NoteMediaContent(
     authorPubkey: String? = null,
     sourceEventId: String? = null,
     podcast: Boolean = false,
+    pictureLimit: Int = 2,
 ) {
     if (mediaItems.isEmpty()) return
     val imageMode = LocalImageLoadMode.current
@@ -254,11 +278,31 @@ fun NoteMediaContent(
     var imageViewerSha256 by remember { mutableStateOf<String?>(null) }
     var videoViewerUrl by remember { mutableStateOf<String?>(null) }
     // Image reveal state remains local to this note.
-    var revealedImages by remember { mutableStateOf(setOf<String>()) }
-    var aiRevealedUrls by remember { mutableStateOf(setOf<String>()) }
+    var revealedImages by remember(mediaItems) { mutableStateOf(setOf<String>()) }
+    var aiRevealedUrls by remember(mediaItems) { mutableStateOf(setOf<String>()) }
+    var expandedPictures by remember(mediaItems) { mutableStateOf(false) }
+    val pictureCount = mediaItems.count { it is MediaItem.Image }
+    val visiblePictureLimit = pictureLimit.coerceAtLeast(0)
+    var picturesSeen = 0
+    var showMoreInserted = false
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         mediaItems.forEach { item ->
+            if (item is MediaItem.Image) {
+                picturesSeen++
+                if (!expandedPictures && picturesSeen > visiblePictureLimit) {
+                    if (!showMoreInserted) {
+                        showMoreInserted = true
+                        val hiddenPictures = (pictureCount - visiblePictureLimit).coerceAtLeast(0)
+                        Text(
+                            text = if (hiddenPictures == 1) "show 1 more picture →" else "show $hiddenPictures more pictures →",
+                            style = BonyType.tag.copy(color = BonyColors.Accent),
+                            modifier = Modifier.clickable { expandedPictures = true }.padding(vertical = 4.dp),
+                        )
+                    }
+                    return@forEach
+                }
+            }
             when (item) {
                 is MediaItem.Image -> when (imageMode) {
                     ImageLoadMode.OFF -> {

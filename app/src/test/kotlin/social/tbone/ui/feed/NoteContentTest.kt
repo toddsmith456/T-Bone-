@@ -21,6 +21,15 @@ class NoteContentTest {
         assertTrue(parsed.text.contains("look at this"))
     }
 
+    @Test fun inlineMediaTextKeepsImagesInPlaceAndLeavesVideoForTrailingRendering() {
+        val content = "before words\nhttps://cdn.example/first.jpg\nwatch https://cdn.example/clip.mp4\nafter words"
+        val parsed = parseNoteContent(content)
+        assertTrue(parsed.inlineText.contains("https://cdn.example/first.jpg"))
+        assertTrue(!parsed.inlineText.contains("https://cdn.example/clip.mp4"))
+        assertTrue(parsed.inlineText.contains("after words"))
+        assertEquals(2, parsed.mediaItems.size)
+    }
+
     @Test fun multipleImagesAllBecomeMediaItems() {
         val parsed = parseNoteContent(
             "two pics https://a.example/1.png and https://b.example/2.webp",

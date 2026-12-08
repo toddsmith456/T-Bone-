@@ -395,10 +395,12 @@ private class NoteSurfaceElement(
     override fun create() = NoteSurfaceNode(key, seed, material, horizon)
 
     override fun update(node: NoteSurfaceNode) {
+        val placementContextChanged = node.key != key || node.horizon !== horizon
         node.key = key
         node.seed = seed
         node.material = material
         node.horizon = horizon
+        if (placementContextChanged) node.resetPlacementAnchor()
         node.refreshMotionObservation()
         node.invalidateDraw()
     }
@@ -467,6 +469,17 @@ private class NoteSurfaceNode(
 
     override fun onAttach() {
         refreshMotionObservation()
+    }
+
+    /** A reused note node must not carry an old feed's viewport anchor into a new placement. */
+    fun resetPlacementAnchor() {
+        rootY = Float.NaN
+        lastItemOffset = Float.NaN
+        lastMotionIndex = -1
+        lastMotionScrollOffset = Int.MIN_VALUE
+        lastObservedMotionEpoch = -1
+        lastPhase = -1
+        settleStartNanos = 0L
     }
 
     override fun onObservedReadsChanged() {
