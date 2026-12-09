@@ -21,7 +21,7 @@ jobs:
     if: github.ref == 'refs/heads/beta' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build beta]') || contains(github.event.head_commit.message, '[build artifacts]'))
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Privacy gate
         id: privacy
         continue-on-error: true
@@ -29,11 +29,11 @@ jobs:
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/ci-log"
           ./scripts/privacy-check.sh 2>&1 | tee "$RUNNER_TEMP/ci-log/privacy.log"
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
           packages: ''
       - name: Require and decode stable signing key
@@ -151,7 +151,7 @@ jobs:
           mkdir -p beta-artifact
           cp "$APK" "beta-artifact/T-Bone-beta-${GITHUB_SHA:0:12}.apk"
           (cd beta-artifact && sha256sum *.apk > SHA256SUMS.txt)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: T-Bone-beta-${{ github.run_number }}
           path: beta-artifact/
