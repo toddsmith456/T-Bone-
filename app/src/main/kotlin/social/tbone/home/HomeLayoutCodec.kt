@@ -37,6 +37,8 @@ object HomeLayoutCodec {
 
     /** Hard ceiling on an imported layout. Anything larger is not a layout. */
     const val MAX_PAYLOAD_BYTES = 256 * 1024
+    /** Saved feed definitions may contain many author pubkeys. */
+    const val MAX_CUSTOM_FEED_PAYLOAD_CHARS = 1024 * 1024
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -69,6 +71,19 @@ object HomeLayoutCodec {
 
     fun encode(layout: HomeLayout): String =
         json.encodeToString(JsonObject.serializer(), toJson(layout))
+
+    /** Encodes saved custom feed definitions independently of the home slots. */
+    fun encodeCustomFeeds(feeds: List<FeedSource.Custom>): String =
+        json.encodeToString(JsonArray.serializer(), JsonArray(feeds.map(::sourceToJson)))
+
+    /** Tolerant reader for the independently persisted custom feed collection. */
+    fun decodeCustomFeeds(raw: String?): List<FeedSource.Custom> {
+        if (raw.isNullOrBlank() || raw.length > MAX_CUSTOM_FEED_PAYLOAD_CHARS) return emptyList()
+        val elements = runCatching { json.parseToJsonElement(raw).jsonArray }.getOrNull() ?: return emptyList()
+        return elements.mapNotNull { element ->
+            runCatching { decodeSource(element) as? FeedSource.Custom }.getOrNull()
+        }.distinctBy { it.name.trim().lowercase() }.take(100)
+    }
 
     // ── Slots ────────────────────────────────────────────────────────────────
 
@@ -140,6 +155,14 @@ object HomeLayoutCodec {
             "tags" to JsonArray(source.tags.map(::JsonPrimitive)),
             "label" to JsonPrimitive(source.label),
         )
+        is FeedSource.Custom -> buildJsonObjectOf(
+            "type" to JsonPrimitive("custom"),
+            "name" to JsonPrimitive(source.name),
+            "kinds" to JsonArray(source.kinds.map(::JsonPrimitive)),
+            "tags" to JsonArray(source.tags.map(::JsonPrimitive)),
+            "authors" to JsonArray(source.authors.map(::JsonPrimitive)),
+            "label" to JsonPrimitive(source.label),
+        )
         is FeedSource.Polls -> buildJsonObjectOf(
             "type" to JsonPrimitive("polls"),
             "authors" to JsonArray(source.authors.map(::JsonPrimitive)),
@@ -189,6 +212,30 @@ object HomeLayoutCodec {
                     .distinct()
                 if (tags.isEmpty()) return null
                 FeedSource.Hashtag(tags = tags)
+            }
+            "custom" -> {
+                val name = (obj["name"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+                if (name.isBlank()) return null
+                val kinds = (obj["kinds"] as? JsonArray)
+                    ?.mapNotNull { (it as? JsonPrimitive)?.intOrNull }
+                    ?.filter { it >= 0 }
+                    ?.distinct()
+                    .orEmpty()
+                val tags = obj.stringList("tags")
+                    .map { it.trim().removePrefix("#").lowercase() }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                val authors = obj.stringList("authors")
+                    .map { it.trim().lowercase() }
+                    .filter { it.length == 64 && it.all { c -> c in "0123456789abcdef" } }
+                    .distinct()
+                FeedSource.Custom(
+                    name = name,
+                    kinds = kinds,
+                    tags = tags,
+                    authors = authors,
+                    label = label?.takeIf { it.isNotBlank() } ?: name,
+                )
             }
             "polls" -> FeedSource.Polls(authors = obj.stringList("authors"))
             // Unknown type: keep the slot alive. The label is carried through so

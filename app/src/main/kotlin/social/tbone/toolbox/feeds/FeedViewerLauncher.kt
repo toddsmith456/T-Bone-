@@ -14,8 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,6 +61,7 @@ fun FeedViewerLauncher(
     var text by remember { mutableStateOf("") }
     var listName by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf<String?>(null) }
+    val savedCustomFeeds by viewModel.customFeeds.collectAsState()
 
     Column(
         modifier = Modifier
@@ -127,6 +131,32 @@ fun FeedViewerLauncher(
                     source = FeedSource.Global(),
                     subtitle = "every relay in your global set — needs global relays enabled",
                     onClick = { onOpen(FeedSource.Global()) },
+                )
+            }
+
+            // ── Saved named queries ────────────────────────────────────────
+            item { SectionHeader("custom feeds", "save and reuse") }
+            item {
+                CustomFeedEditor(
+                    onSave = { feed ->
+                        viewModel.saveCustomFeed(feed) {
+                            onOpen(feed)
+                            notice = "${feed.name} saved. Use + home on its row to add it to home."
+                        }
+                    },
+                )
+            }
+            items(savedCustomFeeds, key = { it.name.lowercase() }) { feed ->
+                SavedCustomFeedRow(
+                    feed = feed,
+                    onOpen = { onOpen(feed) },
+                    onAddHome = {
+                        viewModel.addCustomFeedToHome(feed) { added ->
+                            notice = if (added) "${feed.name} is available on home."
+                            else "Home is full. Remove or hide a feed before adding another."
+                        }
+                    },
+                    onRemove = { viewModel.removeCustomFeed(feed) },
                 )
             }
 
@@ -217,13 +247,155 @@ fun FeedViewerLauncher(
 
             item {
                 Text(
-                    text = "the viewer keeps nothing. closing a tab drops its " +
-                        "subscriptions and its notes; save a feed on the home screen to keep it.",
+                    text = "open-tab notes and subscriptions are temporary. Named custom feed " +
+                        "definitions stay saved here; use + home to pin one to the home tabs.",
                     style = BonyType.caption.copy(color = BonyColors.TextMute),
                     modifier = Modifier.padding(14.dp),
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun CustomFeedEditor(
+    onSave: (FeedSource.Custom) -> Unit,
+) {
+    val searchViewModel: social.tbone.ui.search.SearchViewModel = hiltViewModel()
+    val searchState by searchViewModel.uiState.collectAsState()
+    var name by remember { mutableStateOf("") }
+    var kinds by remember { mutableStateOf("1, 6, 16, 1068") }
+    var tags by remember { mutableStateOf("") }
+    var userQuery by remember { mutableStateOf("") }
+    var selectedUsers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it.take(48) },
+            label = { Text("feed name") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(6.dp))
+        OutlinedTextField(
+            value = kinds,
+            onValueChange = { kinds = it },
+            label = { Text("event kinds, comma-separated; blank means any kind") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(6.dp))
+        OutlinedTextField(
+            value = tags,
+            onValueChange = { tags = it },
+            label = { Text("hashtags, comma-separated (optional)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(6.dp))
+        OutlinedTextField(
+            value = userQuery,
+            onValueChange = {
+                userQuery = it
+                searchViewModel.onQueryChange(it)
+            },
+            label = { Text("search people by name or npub") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        val resultsState = searchState as? social.tbone.ui.search.SearchUiState.Results
+        val results = resultsState?.takeIf {
+            it.query == social.tbone.profile.ProfileSearch.normalize(userQuery)
+        }?.profiles.orEmpty()
+        if (userQuery.trim().length >= 2 && results.isNotEmpty()) {
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                results.take(5).forEach { match ->
+                    val profileName = match.profile?.bestName ?: match.pubkey.take(12)
+                    val selected = match.pubkey in selectedUsers
+                    Text(
+                        text = "${if (selected) "✓" else "+"}  $profileName · ${match.pubkey.take(8)}…",
+                        style = BonyType.meta.copy(color = if (selected) BonyColors.Accent else BonyColors.Text),
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            selectedUsers = if (selected) selectedUsers - match.pubkey
+                            else selectedUsers + (match.pubkey to profileName)
+                        }.padding(vertical = 7.dp),
+                    )
+                }
+            }
+        }
+        if (selectedUsers.isNotEmpty()) {
+            Text(
+                text = "people: " + selectedUsers.values.joinToString(", "),
+                style = BonyType.caption.copy(color = BonyColors.TextMute),
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        error?.let {
+            Text(it, style = BonyType.caption.copy(color = BonyColors.Warn), modifier = Modifier.padding(top = 4.dp))
+        }
+        Text(
+            text = "SAVE CUSTOM FEED →",
+            style = BonyType.tag.copy(color = BonyColors.Accent),
+            modifier = Modifier.clickable {
+                val kindTokens = kinds.split(Regex("[,\\s]+")).filter { it.isNotBlank() }
+                val parsedKinds = kindTokens.mapNotNull { it.toIntOrNull()?.takeIf { kind -> kind >= 0 } }.distinct()
+                if (kindTokens.size != parsedKinds.size) {
+                    error = "Enter valid non-negative event kind numbers, or leave kinds blank."
+                    return@clickable
+                }
+                val parsedTags = tags.split(Regex("[,\\s]+"))
+                    .map { it.trim().removePrefix("#").lowercase() }
+                    .filter { it.isNotBlank() }.distinct()
+                if (name.isBlank()) {
+                    error = "Give this feed a name first."
+                    return@clickable
+                }
+                if (parsedKinds.isEmpty() && parsedTags.isEmpty() && selectedUsers.isEmpty()) {
+                    error = "Add at least one kind, hashtag, or person."
+                    return@clickable
+                }
+                error = null
+                onSave(
+                    FeedSource.Custom(
+                        name = name.trim(),
+                        kinds = parsedKinds,
+                        tags = parsedTags,
+                        authors = selectedUsers.keys.toList(),
+                    ),
+                )
+            }.padding(top = 10.dp, bottom = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun SavedCustomFeedRow(
+    feed: FeedSource.Custom,
+    onOpen: () -> Unit,
+    onAddHome: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).clickable(onClick = onOpen)) {
+                Text(feed.name, style = BonyType.body.copy(color = BonyColors.Text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val criteria = buildList {
+                    add(if (feed.kinds.isEmpty()) "any kind" else "kinds ${feed.kinds.joinToString()}")
+                    if (feed.tags.isNotEmpty()) add(feed.tags.joinToString(" ") { "#$it" })
+                    if (feed.authors.isNotEmpty()) add("${feed.authors.size} people")
+                }.joinToString(" · ")
+                Text(criteria, style = BonyType.caption.copy(color = BonyColors.TextMute), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Text("view", style = BonyType.tag.copy(color = BonyColors.Accent), modifier = Modifier.clickable(onClick = onOpen).padding(6.dp))
+            Text("+ home", style = BonyType.tag.copy(color = BonyColors.Accent), modifier = Modifier.clickable(onClick = onAddHome).padding(6.dp))
+            Text("×", style = BonyType.body.copy(color = BonyColors.Danger), modifier = Modifier.clickable(onClick = onRemove).padding(6.dp))
+        }
+        Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(BonyColors.Rule))
     }
 }
 

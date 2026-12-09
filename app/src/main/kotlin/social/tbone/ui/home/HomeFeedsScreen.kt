@@ -264,6 +264,11 @@ internal fun describe(source: FeedSource): String = when (source) {
     is FeedSource.Relay -> source.urls.joinToString(", ") { it.substringAfter("://", it).substringBefore('/') }
     is FeedSource.Hashtag -> source.tags.joinToString(" ") { "#$it" }
     is FeedSource.Polls -> "polls from your follows"
+    is FeedSource.Custom -> buildList {
+        add("${source.kinds.size} event kinds")
+        if (source.tags.isNotEmpty()) add(source.tags.joinToString(" ") { "#$it" })
+        if (source.authors.isNotEmpty()) add("${source.authors.size} people")
+    }.joinToString(" · ")
     is FeedSource.Unsupported -> "not supported by this version"
 }
 

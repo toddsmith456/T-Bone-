@@ -1,18 +1,57 @@
 package social.tbone.toolbox.feeds
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import social.tbone.home.FeedSource
+import social.tbone.home.HomeLayout
+import social.tbone.home.HomeLayoutRepository
 import social.tbone.nostr.Nip19
 import javax.inject.Inject
 
 /**
- * Backs the viewer's launcher. All it does is turn pasted text into public keys;
- * the launcher deliberately does not read the home layout any more — a "saved
- * feeds" section duplicated rows already reachable from the home screen and cost
- * vertical space on every visit to the tool.
+ * Backs the feed viewer launcher: saved named feeds are shared with the home
+ * layout repository, and pasted keys are decoded with the common NIP-19 utility.
  */
 @HiltViewModel
-class FeedViewerLauncherViewModel @Inject constructor() : ViewModel() {
+class FeedViewerLauncherViewModel @Inject constructor(
+    private val homeLayouts: HomeLayoutRepository,
+) : ViewModel() {
+
+    val customFeeds: StateFlow<List<FeedSource.Custom>> = homeLayouts.customFeeds
+
+    fun saveCustomFeed(feed: FeedSource.Custom, onSaved: () -> Unit = {}) {
+        viewModelScope.launch {
+            runCatching { homeLayouts.saveCustomFeed(feed) }
+                .onSuccess { onSaved() }
+        }
+    }
+
+    fun removeCustomFeed(feed: FeedSource.Custom) {
+        viewModelScope.launch { homeLayouts.removeCustomFeed(feed.name) }
+    }
+
+    fun addCustomFeedToHome(feed: FeedSource.Custom, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val layout = homeLayouts.awaitLoaded()
+            val namedSlot = layout.slots.firstOrNull {
+                val source = it.source as? FeedSource.Custom
+                source?.name?.equals(feed.name, ignoreCase = true) == true
+            }
+            val added = when {
+                namedSlot?.source == feed -> true
+                namedSlot != null -> {
+                    homeLayouts.upsert(namedSlot.copy(source = feed))
+                    true
+                }
+                layout.slots.size >= HomeLayout.MAX_SLOTS -> false
+                else -> homeLayouts.add(feed) != null
+            }
+            onResult(added)
+        }
+    }
 
     /**
      * Turns pasted text into public keys.

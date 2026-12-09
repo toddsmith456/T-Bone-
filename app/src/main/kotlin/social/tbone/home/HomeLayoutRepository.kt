@@ -57,6 +57,10 @@ class HomeLayoutRepository @Inject constructor(
     private val _layout = MutableStateFlow(HomeLayout.default())
     val layout: StateFlow<HomeLayout> = _layout.asStateFlow()
 
+    /** Named query feeds remain available to the viewer even when not on home. */
+    private val _customFeeds = MutableStateFlow<List<FeedSource.Custom>>(emptyList())
+    val customFeeds: StateFlow<List<FeedSource.Custom>> = _customFeeds.asStateFlow()
+
     /** True once the stored value (or the defaults) has been read. */
     private val _loaded = MutableStateFlow(false)
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
@@ -73,10 +77,11 @@ class HomeLayoutRepository @Inject constructor(
         // the store is just where it is kept.
         scope.launch {
             val stored = runCatching {
-                store.data.first()[KEY]
+                store.data.first()
             }.onFailure { Timber.w(it, "home layout: read failed, using defaults") }
                 .getOrNull()
-            _layout.value = HomeLayoutCodec.decode(stored) ?: HomeLayout.default()
+            _layout.value = HomeLayoutCodec.decode(stored?.get(KEY)) ?: HomeLayout.default()
+            _customFeeds.value = HomeLayoutCodec.decodeCustomFeeds(stored?.get(CUSTOM_FEEDS_KEY))
             _loaded.value = true
         }
     }
@@ -185,6 +190,41 @@ class HomeLayoutRepository @Inject constructor(
         }
     }
 
+    suspend fun saveCustomFeed(feed: FeedSource.Custom) {
+        awaitLoaded()
+        writeMutex.withLock {
+            val name = feed.name.trim().take(48)
+            require(name.isNotBlank()) { "Feed name cannot be blank" }
+            val normalized = feed.copy(
+                name = name,
+                label = name,
+                kinds = feed.kinds.filter { it >= 0 }.distinct().take(100),
+                tags = feed.tags.map { it.trim().removePrefix("#").lowercase() }
+                    .filter { it.isNotBlank() }.distinct().take(100),
+                authors = feed.authors.map { it.trim().lowercase() }
+                    .filter { it.length == 64 && it.all { c -> c in "0123456789abcdef" } }
+                    .distinct().take(150),
+            )
+            require(normalized.kinds.isNotEmpty() || normalized.tags.isNotEmpty() || normalized.authors.isNotEmpty()) {
+                "Custom feed needs at least one event kind, hashtag, or person"
+            }
+            val next = (_customFeeds.value.filterNot { it.name.equals(name, ignoreCase = true) } + normalized)
+                .takeLast(MAX_CUSTOM_FEEDS)
+            val encoded = HomeLayoutCodec.encodeCustomFeeds(next)
+            store.edit { it[CUSTOM_FEEDS_KEY] = encoded }
+            _customFeeds.value = next
+        }
+    }
+
+    suspend fun removeCustomFeed(name: String) {
+        awaitLoaded()
+        writeMutex.withLock {
+            val next = _customFeeds.value.filterNot { it.name.equals(name, ignoreCase = true) }
+            store.edit { it[CUSTOM_FEEDS_KEY] = HomeLayoutCodec.encodeCustomFeeds(next) }
+            _customFeeds.value = next
+        }
+    }
+
     suspend fun resetToDefaults(): HomeLayout = update { HomeLayout.default() }
 
     // ── Transfer ─────────────────────────────────────────────────────────────
@@ -217,5 +257,7 @@ class HomeLayoutRepository @Inject constructor(
 
     companion object {
         private val KEY = stringPreferencesKey("home_layout_json")
+        private val CUSTOM_FEEDS_KEY = stringPreferencesKey("custom_feed_definitions_json")
+        private const val MAX_CUSTOM_FEEDS = 50
     }
 }

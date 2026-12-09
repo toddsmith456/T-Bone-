@@ -13,6 +13,13 @@ import social.tbone.nostr.Nip19
  */
 class NoteContentTest {
 
+    @Test fun aSingleImageAlwaysRemainsVisibleInTheCollapsedRepostPreview() {
+        assertTrue(shouldRenderCollapsedPicture(oneBasedIndex = 1, expanded = false))
+        assertTrue(shouldRenderCollapsedPicture(oneBasedIndex = 2, expanded = false))
+        assertTrue(!shouldRenderCollapsedPicture(oneBasedIndex = 3, expanded = false))
+        assertTrue(shouldRenderCollapsedPicture(oneBasedIndex = 3, expanded = true))
+    }
+
     @Test fun imageUrlBecomesMediaItem() {
         val parsed = parseNoteContent("look at this\nhttps://example.com/cat.jpg")
         assertEquals(1, parsed.mediaItems.size)

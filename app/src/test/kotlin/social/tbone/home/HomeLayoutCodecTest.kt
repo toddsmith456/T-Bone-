@@ -40,6 +40,7 @@ class HomeLayoutCodecTest {
                 FeedSlot.of(FeedSource.Relay(urls = listOf("wss://nostr.wine"), authors = listOf("c".repeat(64)))),
                 FeedSlot.of(FeedSource.Hashtag(tags = listOf("bitcoin", "nostr"))),
                 FeedSlot.of(FeedSource.Polls(authors = listOf("d".repeat(64)))),
+                FeedSlot.of(FeedSource.Custom(name = "builders", kinds = listOf(1, 1068), tags = listOf("nostr"), authors = listOf("e".repeat(64)))),
             ),
             lastActiveSlotId = null,
         )
@@ -48,6 +49,15 @@ class HomeLayoutCodecTest {
         assertEquals(layout.slots.map { it.id }, decoded!!.slots.map { it.id })
         assertEquals(layout.slots.map { it.source }, decoded.slots.map { it.source })
         assertEquals(layout.slots.map { it.visible }, decoded.slots.map { it.visible })
+    }
+
+    @Test
+    fun `custom feed definitions round-trip independently`() {
+        val feeds = listOf(
+            FeedSource.Custom(name = "nostr people", kinds = listOf(1, 6), tags = listOf("nostr"), authors = listOf("a".repeat(64))),
+            FeedSource.Custom(name = "all polls", kinds = listOf(1068), tags = emptyList()),
+        )
+        assertEquals(feeds, HomeLayoutCodec.decodeCustomFeeds(HomeLayoutCodec.encodeCustomFeeds(feeds)))
     }
 
     @Test

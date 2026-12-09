@@ -57,6 +57,37 @@ class FeedPlannerTest {
     }
 
     @Test
+    fun `custom criteria groups occupy one filter and therefore AND together`() {
+        val author = "a".repeat(64)
+        val filter = customFeedFilter(
+            FeedSource.Custom(
+                name = "nostr builders",
+                kinds = listOf(EventKind.TEXT_NOTE, EventKind.REPOST),
+                tags = listOf("#Nostr", "android"),
+                authors = listOf(author),
+            ),
+        )!!
+        assertEquals(listOf(EventKind.TEXT_NOTE, EventKind.REPOST), filter.kinds)
+        assertEquals(listOf("nostr", "android"), filter.tTags)
+        assertEquals(listOf(author), filter.authors)
+        assertEquals(FeedPlanner.FEED_PAGE_SIZE, filter.limit)
+    }
+
+    @Test
+    fun `empty custom criterion groups impose no restriction`() {
+        val filter = customFeedFilter(FeedSource.Custom(name = "all notes", kinds = emptyList(), tags = listOf("nostr")))!!
+        assertEquals(null, filter.kinds)
+        assertEquals(listOf("nostr"), filter.tTags)
+        assertEquals(null, filter.authors)
+        assertEquals(null, customFeedFilter(FeedSource.Custom(name = "unconfigured", kinds = emptyList())))
+    }
+
+    @Test
+    fun `custom feed kinds default to the home feed kinds`() {
+        assertEquals(FeedPlanner.FEED_KINDS, FeedSource.Custom(name = "default").kinds)
+    }
+
+    @Test
     fun `a hashtag label carries its hash`() {
         assertEquals("#bitcoin", FeedSource.Hashtag(tags = listOf("bitcoin")).label)
     }

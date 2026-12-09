@@ -236,6 +236,11 @@ fun parseNoteContent(
 private fun abbreviateNpub(hex: String): String =
     Nip19.hexToNpub(hex).let { "${it.take(9)}…${it.takeLast(4)}" }
 
+internal fun shouldRenderCollapsedPicture(oneBasedIndex: Int, expanded: Boolean): Boolean =
+    expanded || oneBasedIndex <= PICTURE_PREVIEW_LIMIT
+
+private const val PICTURE_PREVIEW_LIMIT = 2
+
 @Composable
 fun NoteMediaContent(
     mediaItems: List<MediaItem>,
@@ -256,9 +261,27 @@ fun NoteMediaContent(
     // Image reveal state remains local to this note.
     var revealedImages by remember { mutableStateOf(setOf<String>()) }
     var aiRevealedUrls by remember { mutableStateOf(setOf<String>()) }
+    var expandedPictures by remember(mediaItems) { mutableStateOf(false) }
+    val pictureCount = mediaItems.count { it is MediaItem.Image }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        var picturesShown = 0
+        var morePicturesButtonShown = false
         mediaItems.forEach { item ->
+            if (item is MediaItem.Image) {
+                picturesShown++
+                if (!shouldRenderCollapsedPicture(picturesShown, expandedPictures)) {
+                    if (!morePicturesButtonShown) {
+                        morePicturesButtonShown = true
+                        Text(
+                            text = if (pictureCount - PICTURE_PREVIEW_LIMIT == 1) "show 1 more picture →" else "show ${pictureCount - PICTURE_PREVIEW_LIMIT} more pictures →",
+                            style = BonyType.tag.copy(color = BonyColors.Accent),
+                            modifier = Modifier.clickable { expandedPictures = true }.padding(vertical = 4.dp),
+                        )
+                    }
+                    return@forEach
+                }
+            }
             when (item) {
                 is MediaItem.Image -> when (imageMode) {
                     ImageLoadMode.OFF -> {

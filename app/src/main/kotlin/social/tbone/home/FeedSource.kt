@@ -91,6 +91,20 @@ sealed interface FeedSource {
         override val label: String = tags.firstOrNull()?.let { "#$it" } ?: "TAG",
     ) : FeedSource
 
+    /** A named multi-criterion feed. Fields in one Nostr filter are ANDed across groups. */
+    @Serializable
+    @SerialName("custom")
+    data class Custom(
+        val name: String,
+        /** Defaults to the same event kinds as the home timeline. Empty means any kind. */
+        val kinds: List<Int> = listOf(1, 6, 16, 1068),
+        /** Empty means no hashtag restriction; multiple values are ORed within this group. */
+        val tags: List<String> = emptyList(),
+        /** Empty means no author restriction; multiple values are ORed within this group. */
+        val authors: List<String> = emptyList(),
+        override val label: String = name,
+    ) : FeedSource
+
     /** NIP-88 polls. */
     @Serializable
     @SerialName("polls")

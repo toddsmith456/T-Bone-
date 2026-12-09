@@ -80,6 +80,7 @@ class FeedPlanner @Inject constructor(
         is FeedSource.People -> planPeople(source, now)
         is FeedSource.Relay -> planRelay(source, now)
         is FeedSource.Hashtag -> planHashtag(source, now)
+        is FeedSource.Custom -> planCustom(source)
         is FeedSource.Polls -> planPolls(source, account, now)
         is FeedSource.Unsupported -> FeedPlan.Blocked(
             "This feed was created by a newer version of T-Bone and cannot be shown here.",
@@ -205,6 +206,18 @@ class FeedPlanner @Inject constructor(
             pool = PoolChoice.PERSONAL,
             canPageOlder = true,
             authors = emptyList(),
+        )
+    }
+
+    private fun planCustom(source: FeedSource.Custom): FeedPlan {
+        val filter = customFeedFilter(source)
+            ?: return FeedPlan.Blocked("Add at least one event kind, hashtag, or person to this custom feed.")
+        // A single Nostr filter ANDs criteria groups; values within each group are ORed.
+        return FeedPlan.Query(
+            filters = listOf(filter),
+            pool = PoolChoice.PERSONAL,
+            canPageOlder = true,
+            authors = filter.authors.orEmpty(),
         )
     }
 

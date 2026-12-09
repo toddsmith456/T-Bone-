@@ -1,8 +1,8 @@
 package social.tbone.account.signer
 
 import android.content.Intent
+import android.net.Uri
 import timber.log.Timber
-import androidx.core.net.toUri
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -44,7 +44,12 @@ class AmberSigner(
 
         // Redacted: do not log event content in release (privacy)
 
-        val intent = Intent(Intent.ACTION_VIEW, "nostrsigner:$eventJson".toUri()).apply {
+        // Treat the payload as one opaque URI component. Raw event content can
+        // contain URI delimiters (#, ?, %, and &); leaving those unescaped can
+        // truncate or reinterpret the event before Amber receives it. NIP-55
+        // signers decode the opaque payload back to the JSON event.
+        val signUri = Uri.Builder().scheme("nostrsigner").opaquePart(eventJson).build()
+        val intent = Intent(Intent.ACTION_VIEW, signUri).apply {
             addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             `package` = AMBER_PACKAGE
             putExtra("type", "sign_event")
@@ -94,7 +99,7 @@ class AmberSigner(
         bridge.request(buildIntent(ciphertext, "nip04_decrypt").apply { putExtra("pubKey", senderPubkey) })
 
     private fun buildIntent(payload: String, type: String): Intent =
-        Intent(Intent.ACTION_VIEW, "nostrsigner:$payload".toUri()).apply {
+        Intent(Intent.ACTION_VIEW, Uri.Builder().scheme("nostrsigner").opaquePart(payload).build()).apply {
             addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             `package` = AMBER_PACKAGE
             putExtra("type", type)

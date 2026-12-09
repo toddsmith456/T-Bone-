@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -225,6 +227,14 @@ class NotificationsRepository @Inject constructor(
         )
     }
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val accountReadCursor: Flow<Long> = accountRepository.activeAccount
+        .map { it?.pubkey }
+        .distinctUntilChanged()
+        .flatMapLatest { pubkey ->
+            if (pubkey.isNullOrBlank()) flowOf(0L) else appSettings.lastViewedNotificationsAtFor(pubkey)
+        }
+
     /**
      * Unread flag driving the bell dot. TRUE only when at least one row the
      * user would actually SEE — obeying the same type/block/NSFW/muted-word
@@ -236,7 +246,7 @@ class NotificationsRepository @Inject constructor(
         _flat,
         visibilityConfig,
         refLookup.quotedEvents,
-        appSettings.lastViewedNotificationsAt,
+        accountReadCursor,
     ) { rows, config, refs, lastReadTs ->
         rows.any { it.timestamp > lastReadTs && isNotificationVisible(it, config, refs) }
     }
@@ -484,8 +494,13 @@ class NotificationsRepository @Inject constructor(
 
     /** Marks everything seen as of right now. */
     fun markRead() {
+        val pubkey = currentPubkey ?: return
+        // Relay event timestamps can be ahead of device time. Advance to the
+        // newest row already loaded as well, otherwise opening notifications
+        // leaves a phantom dot on a future-dated cached event.
+        val readThrough = notificationReadThroughTimestamp(System.currentTimeMillis() / 1000, _flat.value)
         scope.launch {
-            appSettings.setLastViewedNotificationsAt(System.currentTimeMillis() / 1000)
+            appSettings.setLastViewedNotificationsAtFor(pubkey, readThrough)
         }
     }
 

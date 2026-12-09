@@ -102,7 +102,13 @@ object BlossomServerUrl {
         if (authority.isEmpty()) return null
 
         val host = domain(authority)
-        if (host.isEmpty() || host.contains(' ') || !host.contains('.')) return null
+        // Local Blossom instances are commonly exposed as http://localhost:7777
+        // or by a private-LAN/mDNS name. Do not require a public DNS suffix:
+        // Newlay and self-hosted BUD servers are valid upload targets too.
+        val isLocalHost = host == "localhost" || host.endsWith(".localhost") ||
+            host.endsWith(".local") || host.startsWith("127.") || host.startsWith("192.168.") ||
+            host.startsWith("10.") || host.matches(Regex("172\\.(1[6-9]|2[0-9]|3[01])\\..+"))
+        if (host.isEmpty() || host.contains(' ') || (!host.contains('.') && !isLocalHost)) return null
 
         return "$scheme$authority"
     }

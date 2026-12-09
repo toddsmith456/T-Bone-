@@ -195,7 +195,22 @@ private fun MethodPicker(
         )
     }
 
-    Spacer(Modifier.height(24.dp))
+    Spacer(Modifier.height(16.dp))
+
+    // The privacy promise is deliberately above the account-method choices.
+    // Five taps reveal the local-key fallback without presenting it as a default.
+    var privacyStatementTaps by rememberSaveable { mutableStateOf(0) }
+    Text(
+        text = "no analytics · no google · no tracking",
+        style = BonyType.caption.copy(color = BonyColors.TextMute),
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { privacyStatementTaps = (privacyStatementTaps + 1).coerceAtMost(5) }
+            .padding(vertical = 8.dp),
+    )
+
+    Spacer(Modifier.height(16.dp))
 
     // Amber — recommended
     SignerCard(
@@ -235,26 +250,21 @@ private fun MethodPicker(
         onClick = onNsecBunkerClick,
     )
 
-    Spacer(Modifier.height(10.dp))
+    if (privacyStatementTaps >= 5) {
+        Spacer(Modifier.height(10.dp))
 
-    SignerCard(
-        name = "Local key",
-        nipTag = "NIP-06",
-        description = "Generates and stores a key in Android Keystore. Last resort — use a signer app.",
-        keyFooter = "! key stored on device",
-        keyFooterDanger = true,
-        recommended = false,
-        onClick = onLocalKeyClick,
-    )
+        SignerCard(
+            name = "Local key",
+            nipTag = "NIP-06",
+            description = "Generates and stores a key in Android Keystore. Last resort — use a signer app.",
+            keyFooter = "! key stored on device",
+            keyFooterDanger = true,
+            recommended = false,
+            onClick = onLocalKeyClick,
+        )
+    }
 
     Spacer(Modifier.height(32.dp))
-
-    Text(
-        text = "no analytics · no google · no tracking",
-        style = BonyType.caption.copy(color = BonyColors.TextMute),
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
-    )
 }
 
 @Composable

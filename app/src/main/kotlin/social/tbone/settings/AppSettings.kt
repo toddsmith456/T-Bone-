@@ -39,6 +39,7 @@ class AppSettings @Inject constructor(
         // Lets first-run logic distinguish "never set" from "user chose off".
         private val TOR_EXPLICITLY_SET = booleanPreferencesKey("tor_explicitly_set")
         private val LAST_VIEWED_NOTIFICATIONS_AT = longPreferencesKey("last_viewed_notifications_at")
+        private val LAST_VIEWED_NOTIFICATIONS_OWNER = stringPreferencesKey("last_viewed_notifications_owner")
         private val GLOBAL_AUTO_LOAD_ENABLED = booleanPreferencesKey("global_auto_load_enabled")
         private val GLOBAL_AUTO_LOAD_INTERVAL_MINUTES = intPreferencesKey("global_auto_load_interval_minutes")
         // Clock feed: how many hours back the timeline is anchored. Persists across launches.
@@ -736,6 +737,26 @@ class AppSettings @Inject constructor(
         dataStore.edit { prefs ->
             prefs[TOR_ENABLED] = enabled
             prefs[TOR_EXPLICITLY_SET] = true
+        }
+    }
+
+    /** Read cursor scoped to an account so switching identities cannot hide its unread rows. */
+    fun lastViewedNotificationsAtFor(pubkey: String): kotlinx.coroutines.flow.Flow<Long> {
+        val key = longPreferencesKey("notifications_last_read_${pubkey.take(64)}")
+        return dataStore.data.map { prefs ->
+            prefs[key] ?: run {
+                val legacyOwner = prefs[LAST_VIEWED_NOTIFICATIONS_OWNER]
+                if (legacyOwner == null || legacyOwner == pubkey) prefs[LAST_VIEWED_NOTIFICATIONS_AT] ?: 0L else 0L
+            }
+        }
+    }
+
+    suspend fun setLastViewedNotificationsAtFor(pubkey: String, epochSeconds: Long) {
+        val key = longPreferencesKey("notifications_last_read_${pubkey.take(64)}")
+        dataStore.edit { prefs ->
+            prefs[key] = epochSeconds
+            if (prefs[LAST_VIEWED_NOTIFICATIONS_OWNER] == null) prefs[LAST_VIEWED_NOTIFICATIONS_OWNER] = pubkey
+            if (prefs[LAST_VIEWED_NOTIFICATIONS_OWNER] == pubkey) prefs[LAST_VIEWED_NOTIFICATIONS_AT] = epochSeconds
         }
     }
 

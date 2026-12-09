@@ -250,6 +250,7 @@ object FeedTabIcons {
         is social.tbone.home.FeedSource.Relay -> relayTower
         is social.tbone.home.FeedSource.Hashtag -> tag
         is social.tbone.home.FeedSource.Polls -> poll
+        is social.tbone.home.FeedSource.Custom -> people
         is social.tbone.home.FeedSource.Unsupported -> unknown
     }
 
