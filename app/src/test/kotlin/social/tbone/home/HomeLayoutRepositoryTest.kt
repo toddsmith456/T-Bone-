@@ -85,6 +85,26 @@ class HomeLayoutRepositoryTest {
     }
 
     @Test
+    fun `named custom feeds persist independently of home slots`() = runBlocking {
+        val custom = FeedSource.Custom(name = "Nostr writers", kinds = listOf(1, 6), tags = listOf("nostr"))
+        repo.saveCustomFeed(custom)
+        assertEquals(4, repo.layout.value.slots.size)
+        assertEquals(listOf(custom), repo.customFeeds.value)
+
+        val restarted = HomeLayoutRepository(store)
+        restarted.awaitLoaded()
+        assertEquals(listOf(custom), restarted.customFeeds.value)
+    }
+
+    @Test
+    fun `custom feed names upsert case-insensitively`() = runBlocking {
+        repo.saveCustomFeed(FeedSource.Custom(name = "Builds", tags = listOf("nostr")))
+        repo.saveCustomFeed(FeedSource.Custom(name = "BUILDS", tags = listOf("android")))
+        assertEquals(1, repo.customFeeds.value.size)
+        assertEquals(listOf("android"), repo.customFeeds.value.single().tags)
+    }
+
+    @Test
     fun `the follow slot cannot be removed`() = runBlocking {
         val layout = repo.awaitLoaded()
         val followSlot = layout.slots.first()
