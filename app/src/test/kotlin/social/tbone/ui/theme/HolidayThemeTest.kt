@@ -20,7 +20,7 @@ class HolidayThemeTest {
         val config = HolidayConfig()
         assertNull(config.style)
         assertFalse(config.snow)
-        assertFalse(config.prompted)
+        assertNull(config.promptedYear)
     }
     @Test fun normalAndSecondaryTextHaveReadableContrastAcrossBothSurfaces() {
         HolidayStyle.entries.forEach { style ->
