@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,10 +40,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
 import android.net.Uri
+import android.graphics.Bitmap
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.theme.BonyType
 import social.tbone.ui.theme.appBorder
 import dev.meadowmark.theme.Meadowmark
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun AsciiArtPickerDialog(
@@ -174,20 +178,33 @@ internal fun AsciiArtPickerDialog(
                 }
                 Spacer(Modifier.height(10.dp))
                 selected?.let { item ->
-                    val preview = remember(item.id, item.art, item.credit) { AsciiArtImageRenderer.render(item.art, item.credit) }
+                    val previewResult by produceState<Result<Bitmap>?>(null, item.id, item.art, item.credit) {
+                        value = withContext(Dispatchers.Default) {
+                            runCatching { AsciiArtImageRenderer.render(item.art, item.credit) }
+                        }
+                    }
+                    val preview = previewResult?.getOrNull()
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(item.title, style = BonyType.tag.copy(color = BonyColors.Text), modifier = Modifier.weight(1f))
                         Text("${item.art.lines().size} lines · ${item.art.lines().maxOfOrNull(String::length) ?: 0} columns", style = BonyType.caption.copy(color = BonyColors.TextMute))
                     }
                     Spacer(Modifier.height(6.dp))
-                    Image(
-                        bitmap = preview.asImageBitmap(),
-                        contentDescription = "${item.title}, white art on black",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp)
-                            .background(androidx.compose.ui.graphics.Color.Black, RoundedCornerShape(8.dp))
-                            .border(1.dp, BonyColors.Rule, RoundedCornerShape(8.dp)),
-                    )
+                    if (preview != null) {
+                        Image(
+                            bitmap = preview.asImageBitmap(),
+                            contentDescription = "${item.title}, white art on black",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp)
+                                .background(androidx.compose.ui.graphics.Color.Black, RoundedCornerShape(8.dp))
+                                .border(1.dp, BonyColors.Rule, RoundedCornerShape(8.dp)),
+                        )
+                    } else {
+                        Text(
+                            if (previewResult?.isFailure == true) "Preview could not be rendered." else "Preparing image preview…",
+                            style = BonyType.caption.copy(color = BonyColors.TextMute),
+                            modifier = Modifier.padding(vertical = 10.dp),
+                        )
+                    }
                     Text("White on black · lossless PNG · preview before adding", style = BonyType.caption.copy(color = BonyColors.TextMute), modifier = Modifier.padding(top = 5.dp))
                     imageError?.let { Text(it, style = BonyType.caption.copy(color = BonyColors.Danger)) }
                     if (item.custom) {
@@ -206,7 +223,8 @@ internal fun AsciiArtPickerDialog(
                         onClick = {
                             val chosen = selected ?: return@Button
                             imageError = null
-                            runCatching { AsciiArtImageRenderer.savePng(preview, context.cacheDir) }
+                            val rendered = preview ?: return@Button
+                            runCatching { AsciiArtImageRenderer.savePng(rendered, context.cacheDir) }
                                 .onSuccess { file ->
                                     AsciiArtStore.markRecent(context, chosen.id)
                                     recentIds = AsciiArtStore.recents(context)
@@ -215,6 +233,7 @@ internal fun AsciiArtPickerDialog(
                                 .onFailure { imageError = "Could not prepare this image. Please try again." }
                         },
                         modifier = Modifier.fillMaxWidth(),
+                        enabled = preview != null,
                     ) { Text("Add image to post") }
                 }
             } else {
