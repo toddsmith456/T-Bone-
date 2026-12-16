@@ -1,5 +1,9 @@
 package social.tbone.ui.toolbox.calendar
 
+import dev.meadowmark.material.birchIvyRoom
+
+import dev.meadowmark.components.MeadowmarkModalBottomSheet
+
 import social.tbone.ui.theme.appBorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -122,11 +126,11 @@ fun CalendarScreen(
     // The square selection ring moves to whichever day you tap.
     var selectedDay by remember { mutableStateOf(today) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(BonyColors.Bg)
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier else Modifier.background(BonyColors.Bg))
                 .statusBarsPadding(),
         ) {
             // ── Top bar: back · title · live clock ─────────────────────────────
@@ -257,9 +261,8 @@ fun CalendarScreen(
 
     // Day sheet: events for the tapped day + add.
     daySheet?.let { day ->
-        ModalBottomSheet(
+        MeadowmarkModalBottomSheet(
             onDismissRequest = { daySheet = null },
-            containerColor = BonyColors.Surface,
         ) {
             Column(
                 modifier = Modifier

@@ -612,6 +612,9 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setUiTheme(theme: UiTheme) {
+        if (theme == UiTheme.MEADOWMARK && !social.tbone.ui.theme.SeasonalThemeSchedule.isMeadowmarkVisible(
+                java.time.LocalDate.now(), activeAccount.value?.pubkey,
+            )) return
         viewModelScope.launch { appSettings.setUiTheme(theme) }
     }
 

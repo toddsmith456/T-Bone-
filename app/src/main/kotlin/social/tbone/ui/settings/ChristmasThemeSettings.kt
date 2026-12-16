@@ -70,10 +70,10 @@ private fun HolidayToggle(label: String, checked: Boolean, change: (Boolean) -> 
 
 /** Composed only on the unlocked real feed. Dismissal is durable too, not a recurring nag. */
 @Composable
-fun ChristmasWelcome(onChoose: () -> Unit, viewModel: ThemeViewModel = hiltViewModel()) {
+fun ChristmasWelcome(promptYear: Int, onChoose: () -> Unit, viewModel: ThemeViewModel = hiltViewModel()) {
     val config by viewModel.holidays.config.collectAsStateWithLifecycle()
-    var visible by remember { mutableStateOf(!config.prompted) }
-    LaunchedEffect(Unit) { if (visible) viewModel.holidays.markPrompted() }
+    var visible by remember(promptYear) { mutableStateOf(config.promptedYear != promptYear) }
+    LaunchedEffect(promptYear) { if (visible) viewModel.holidays.markPrompted(promptYear) }
     if (visible) AlertDialog(
         onDismissRequest = { visible = false }, containerColor = BonyColors.Surface,
         title = { Text("Christmas in T-Bone", style = BonyType.body.copy(color = BonyColors.Text)) },

@@ -23,6 +23,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.theme.BonyType
+import dev.meadowmark.theme.Meadowmark
 
 /**
  * A subtle, non-blocking "signing…" indicator shown whenever a sign request
@@ -45,14 +46,14 @@ fun SigningOverlay(viewModel: SigningOverlayViewModel = hiltViewModel()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(BonyColors.Bg.copy(alpha = 0.35f)),
+                .background(if (Meadowmark.active) Meadowmark.colors.ink.copy(alpha = 0.16f) else BonyColors.Bg.copy(alpha = 0.35f)),
             contentAlignment = Alignment.Center,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .appBorder(1.dp, BonyColors.RuleStrong)
-                    .background(BonyColors.Surface)
+                    .appBorder(1.dp, if (Meadowmark.active) Meadowmark.colors.ruleStrong else BonyColors.RuleStrong)
+                    .background(if (Meadowmark.active) Meadowmark.colors.surface.copy(alpha = 0.96f) else BonyColors.Surface)
                     .padding(horizontal = 18.dp, vertical = 12.dp),
             ) {
                 CircularProgressIndicator(

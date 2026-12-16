@@ -1,6 +1,7 @@
 package social.tbone.ui
 
 import social.tbone.settings.search.settingsDestination
+import dev.meadowmark.material.birchIvyRoom
 import social.tbone.settings.search.settingsSearchDestination
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
@@ -47,6 +48,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import social.tbone.ui.meadowmark.MEADOWMARK_DOCK_CLEARANCE_DP
 import androidx.navigation.navArgument
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
@@ -303,7 +305,16 @@ fun BonyNavHost() {
                         )
                     }
                     composable(ROUTE_FEED) {
-                        social.tbone.ui.settings.ChristmasWelcome(onChoose = { navController.navigate("settings?q=christmas") })
+                        val seasonalAccess = social.tbone.ui.theme.LocalSeasonalThemeAccess.current
+                        val christmasYear = social.tbone.ui.theme.SeasonalThemeSchedule.christmasSeasonYear(seasonalAccess.localDate)
+                        when {
+                            christmasYear != null -> social.tbone.ui.settings.ChristmasWelcome(
+                                promptYear = christmasYear,
+                                onChoose = { navController.navigate("settings?q=christmas") },
+                            )
+                            seasonalAccess.localDate >= social.tbone.ui.theme.SeasonalThemeSchedule.meadowmarkUnlockDate ->
+                                social.tbone.ui.settings.MeadowmarkWelcome()
+                        }
                         FeedScreen(
                             onThreadClick = { eventId -> navController.navigate("thread/$eventId") },
                             onComposeClick = { navController.navigate("compose") },
@@ -402,8 +413,8 @@ fun BonyNavHost() {
                     }
                 }
                 composable(ROUTE_WALLET) {
-                    // Keep the shared navigation bar below the wallet relay
-                    // notifications and above Android's navigation buttons.
+                    // Keep the shared navigation bar over the wallet screen;
+                    // Meadowmark applies its insets and frosted backdrop in the adapter.
                     WithBottomBar(current = BottomTab.TOOLS, navController = navController) {
                         WalletToolScreen(onBack = { navController.popBackStack() })
                     }
@@ -571,7 +582,7 @@ fun BonyNavHost() {
                 }
                 composable(ROUTE_NOTIFICATIONS) {
                     // Bottom bar stays visible here, exactly as on the home tab.
-                    WithBottomBar(current = BottomTab.NOTIF, navController = navController) {
+                    WithBottomBar(current = BottomTab.NOTIF, navController = navController, reserveDockClearance = false) {
                         NotificationsScreen(
                             onBack = { navController.switchToTab(BottomTab.HOME) },
                             onThreadClick = { eventId -> navController.navigate("thread/$eventId") },
@@ -789,7 +800,7 @@ fun BonyNavHost() {
                 val currentEntry by navController.currentBackStackEntryAsState()
                 val route = currentEntry?.destination?.route.orEmpty()
                 // Never decorate lock, decoy, onboarding, editors, signer or full-screen media.
-                if (route == ROUTE_FEED || route == ROUTE_SETTINGS || route == ROUTE_PROFILE || route == ROUTE_TOOLBOX || route == ROUTE_NOTIFICATIONS || route == ROUTE_STEAK_LEADERBOARD) {
+                if (!dev.meadowmark.theme.Meadowmark.active) if (route == ROUTE_FEED || route == ROUTE_SETTINGS || route == ROUTE_PROFILE || route == ROUTE_TOOLBOX || route == ROUTE_NOTIFICATIONS || route == ROUTE_STEAK_LEADERBOARD) {
                     social.tbone.ui.theme.HolidayHeader(holidayConfig)
                 }
                 }
@@ -970,18 +981,45 @@ private fun NavHostController.exitCompose() {
 private fun WithBottomBar(
     current: BottomTab,
     navController: NavHostController,
+    reserveDockClearance: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BonyColors.Bg),
-    ) {
-        Box(modifier = Modifier.weight(1f)) { content() }
-        BonyBottomBar(
-            selected = current,
-            onSelect = { tab -> navController.switchToTab(tab) },
-        )
+    // Meadowmark: the dock floats over the screen (birch/page/scrolling content)
+    // so its translucent surface has material behind it. Other engines keep
+    // the dock below the content (unchanged).
+    if (dev.meadowmark.theme.Meadowmark.active) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors)),
+        ) {
+            // Reserve the dock footprint for routes that need their final rows
+            // to scroll above it. Notifications intentionally retain their
+            // previous edge-to-edge layout with no extra bottom buffer.
+            Box(
+                Modifier.fillMaxSize().then(
+                    if (reserveDockClearance) Modifier.padding(bottom = MEADOWMARK_DOCK_CLEARANCE_DP.dp)
+                    else Modifier,
+                ),
+            ) { content() }
+            BonyBottomBar(
+                selected = current,
+                onSelect = { tab -> navController.switchToTab(tab) },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(BonyColors.Bg),
+        ) {
+            Box(modifier = Modifier.weight(1f)) { content() }
+            BonyBottomBar(
+                selected = current,
+                onSelect = { tab -> navController.switchToTab(tab) },
+            )
+        }
     }
 }
 

@@ -28,6 +28,7 @@ import social.tbone.nostr.ProfileContent
 import social.tbone.nostr.identity.Phrase
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.theme.BonyType
+import dev.meadowmark.theme.Meadowmark
 
 /**
  * Compact active-account row shown in the feed top bar.
@@ -55,7 +56,7 @@ fun AccountSwitcherSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(BonyColors.Surface)
+                    .background(if (Meadowmark.active) Meadowmark.colors.surface.copy(alpha = 0.84f) else BonyColors.Surface)
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -105,14 +106,14 @@ fun AccountSwitcherSheet(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(BonyColors.Bg.copy(alpha = 0.85f))
+                    .background(if (Meadowmark.active) Meadowmark.colors.skyHigh.copy(alpha = 0.28f) else BonyColors.Bg.copy(alpha = 0.85f))
                     .clickable { expanded = false },
             )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(BonyColors.Surface)
-                    .appBorder(1.dp, BonyColors.Rule),
+                    .background(if (Meadowmark.active) Meadowmark.colors.surface.copy(alpha = 0.96f) else BonyColors.Surface)
+                    .appBorder(1.dp, if (Meadowmark.active) Meadowmark.colors.rule else BonyColors.Rule),
             ) {
                 // Drag handle + header
                 Box(

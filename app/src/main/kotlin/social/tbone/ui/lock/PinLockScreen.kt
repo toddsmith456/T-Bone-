@@ -1,5 +1,7 @@
 package social.tbone.ui.lock
 
+import dev.meadowmark.material.ivyFrame
+import dev.meadowmark.material.birchIvyRoom
 import social.tbone.ui.theme.appBorder
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
@@ -112,7 +114,7 @@ fun PinLockScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg),
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg)),
     ) {
         Column(
             modifier = Modifier
@@ -173,6 +175,7 @@ internal fun PinKeypad(
     onBackspace: () -> Unit,
     digits: List<String> = PinKeypadLayout.DEFAULT_DIGITS,
     enabled: Boolean = true,
+    toolboxMaterial: Boolean = false,
 ) {
     val rows = PinKeypadLayout.rows(digits)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -189,11 +192,13 @@ internal fun PinKeypad(
                             .then(
                                 when (key) {
                                     "" -> Modifier
-                                    "←" -> Modifier
-                                        .appBorder(1.dp, BonyColors.Rule)
+                                    "←" -> (if (toolboxMaterial && dev.meadowmark.theme.Meadowmark.active) {
+                                        Modifier.ivyFrame(dev.meadowmark.theme.Meadowmark.colors)
+                                    } else Modifier.appBorder(1.dp, BonyColors.Rule))
                                         .clickable(enabled = enabled) { onBackspace() }
-                                    else -> Modifier
-                                        .appBorder(1.dp, BonyColors.Rule)
+                                    else -> (if (toolboxMaterial && dev.meadowmark.theme.Meadowmark.active) {
+                                        Modifier.ivyFrame(dev.meadowmark.theme.Meadowmark.colors)
+                                    } else Modifier.appBorder(1.dp, BonyColors.Rule))
                                         .clickable(enabled = enabled) { onDigit(key) }
                                 }
                             ),
@@ -202,7 +207,10 @@ internal fun PinKeypad(
                         if (key.isNotEmpty()) {
                             Text(
                                 text = key,
-                                style = BonyType.title.copy(color = BonyColors.Text),
+                                style = BonyType.title.copy(
+                                    color = if (toolboxMaterial && dev.meadowmark.theme.Meadowmark.active)
+                                        dev.meadowmark.theme.Meadowmark.colors.brass else BonyColors.Text,
+                                ),
                             )
                         }
                     }

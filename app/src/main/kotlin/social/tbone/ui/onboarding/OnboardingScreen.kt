@@ -1,5 +1,9 @@
 package social.tbone.ui.onboarding
 
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchIvyRoom
+import social.tbone.ui.meadowmark.MeadowmarkAwareSnackbarHost
+
 import social.tbone.ui.theme.appBorder
 import android.content.Intent
 import android.net.Uri
@@ -30,7 +34,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import dev.youniversal.theme.YouniversalSnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -91,7 +94,7 @@ fun OnboardingScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg),
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg)),
     ) {
         Column(
             modifier = Modifier
@@ -152,7 +155,7 @@ fun OnboardingScreen(
             }
         }
 
-        YouniversalSnackbarHost(
+        MeadowmarkAwareSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
@@ -181,7 +184,7 @@ private fun MethodPicker(
         modifier = Modifier
             .fillMaxWidth()
             .appBorder(1.dp, BonyColors.Rule)
-            .background(BonyColors.Surface)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
             .padding(14.dp),
     ) {
         Text("> sign in", style = BonyType.body.copy(color = BonyColors.TextDim))

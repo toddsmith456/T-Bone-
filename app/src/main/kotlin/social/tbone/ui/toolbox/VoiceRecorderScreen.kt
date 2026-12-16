@@ -1,5 +1,9 @@
 package social.tbone.ui.toolbox
 
+import dev.meadowmark.material.birchIvyToolroom
+import dev.meadowmark.material.meadowmarkMediaGlass
+import dev.meadowmark.material.meadowmarkGrassTrace
+
 import androidx.compose.material3.MaterialTheme
 import social.tbone.ui.theme.appCornerShape
 import social.tbone.ui.theme.appBorder
@@ -123,7 +127,7 @@ fun VoiceRecorderScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyToolroom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -152,7 +156,8 @@ fun VoiceRecorderScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 20.dp)
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.meadowmarkMediaGlass(dev.meadowmark.theme.Meadowmark.colors).padding(horizontal = 12.dp) else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(20.dp))
@@ -195,7 +200,11 @@ fun VoiceRecorderScreen(
                 style = BonyType.title.copy(color = BonyColors.Text),
             )
 
-            Spacer(Modifier.height(18.dp))
+            if (dev.meadowmark.theme.Meadowmark.active) {
+                Box(Modifier.fillMaxWidth().height(18.dp).meadowmarkGrassTrace(dev.meadowmark.theme.Meadowmark.colors))
+            } else {
+                Spacer(Modifier.height(18.dp))
+            }
 
             // ── Record / Pause / Stop controls ────────────────────────────────
             if (!state.isRecording) {

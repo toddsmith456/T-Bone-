@@ -40,7 +40,7 @@ enum class HolidayStyle(val title: String, val description: String, val dark: Bo
 }
 
 data class HolidayConfig(val style: HolidayStyle? = null, val motion: Boolean = true,
-    val snow: Boolean = false, val celebrations: Boolean = true, val prompted: Boolean = false)
+    val snow: Boolean = false, val celebrations: Boolean = true, val promptedYear: Int? = null)
 
 val LocalHolidayStyle = staticCompositionLocalOf<HolidayStyle?> { null }
 
@@ -48,14 +48,18 @@ val LocalHolidayStyle = staticCompositionLocalOf<HolidayStyle?> { null }
 class HolidaySettings @Inject constructor(@ApplicationContext context: Context) {
     private val prefs = context.getSharedPreferences("christmas_theme_v1", Context.MODE_PRIVATE)
     private val mutable = MutableStateFlow(HolidayConfig(HolidayStyle.fromPref(prefs.getString("style", null)),
-        prefs.getBoolean("motion", true), prefs.getBoolean("snow", false), prefs.getBoolean("celebrations", true), prefs.getBoolean("prompted", false)))
+        prefs.getBoolean("motion", true), prefs.getBoolean("snow", false), prefs.getBoolean("celebrations", true),
+        prefs.getInt("prompted_year", 0).takeIf { it > 0 }))
     val config = mutable.asStateFlow()
     @Synchronized fun select(style: HolidayStyle?) { prefs.edit().putString("style", style?.name).apply(); mutable.value = mutable.value.copy(style = style) }
     @Synchronized fun motion(on: Boolean) { prefs.edit().putBoolean("motion", on).apply(); mutable.value = mutable.value.copy(motion = on) }
     @Synchronized fun snow(on: Boolean) { prefs.edit().putBoolean("snow", on).apply(); mutable.value = mutable.value.copy(snow = on) }
     @Synchronized fun celebrations(on: Boolean) { prefs.edit().putBoolean("celebrations", on).apply(); mutable.value = mutable.value.copy(celebrations = on) }
-    /** Mark when presented, including dismissal: no recurring prompt on later launches. */
-    @Synchronized fun markPrompted() { prefs.edit().putBoolean("prompted", true).apply(); mutable.value = mutable.value.copy(prompted = true) }
+    /** One prompt per annual Halloween season; dismissal is remembered too. */
+    @Synchronized fun markPrompted(year: Int) {
+        prefs.edit().putInt("prompted_year", year).apply()
+        mutable.value = mutable.value.copy(promptedYear = year)
+    }
 }
 
 /** One process-local signal after a successful claim; it never changes token state. */

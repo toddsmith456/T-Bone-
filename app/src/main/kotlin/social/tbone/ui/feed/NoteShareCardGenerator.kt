@@ -530,6 +530,7 @@ object NoteShareCardGenerator {
     private fun insetRect(rect: RectF, amount: Float): RectF =
         RectF(rect.left + amount, rect.top + amount, rect.right - amount, rect.bottom - amount)
 
+    /** Share cards retain their regular T-Bone treatment regardless of active theme. */
     private fun drawBackground(canvas: Canvas, height: Int) {
         canvas.drawRect(0f, 0f, WIDTH.toFloat(), height.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(

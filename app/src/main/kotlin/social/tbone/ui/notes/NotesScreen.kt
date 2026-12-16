@@ -1,5 +1,7 @@
 package social.tbone.ui.notes
 
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchIvyRoom
 import dev.youniversal.theme.YouniversalEmptyState
 import dev.youniversal.theme.YouniversalTheme
 import social.tbone.ui.theme.appBorder
@@ -241,7 +243,7 @@ private fun NotesMainContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding(),
     ) {
         NotesTopBar(encryptionVerified = encryptionVerified, onBack = onBack, onInfo = onInfo)
@@ -470,7 +472,7 @@ private fun NotesAddButton(modifier: Modifier, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .defaultMinSize(minWidth = 44.dp, minHeight = 40.dp)
             .appBorder(1.dp, BonyColors.AccentDim)
-            .background(BonyColors.Surface)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -502,7 +504,7 @@ private fun FabMenuOverlay(
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .appBorder(1.dp, BonyColors.RuleStrong)
-                .background(BonyColors.Surface)
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                 .clickable(enabled = false) {}
                 .padding(vertical = 6.dp),
         ) {
@@ -547,7 +549,7 @@ private fun NameDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 40.dp)
                 .appBorder(1.dp, BonyColors.RuleStrong)
-                .background(BonyColors.Surface)
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                 .clickable(enabled = false) {}
                 .padding(16.dp),
         ) {
@@ -775,7 +777,7 @@ private fun PopupOverlay(onDismiss: () -> Unit, content: @Composable androidx.co
         Column(
             modifier = Modifier
                 .appBorder(1.dp, BonyColors.RuleStrong)
-                .background(BonyColors.Surface)
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                 .clickable(enabled = false) {}
                 .padding(vertical = 6.dp),
             content = content,

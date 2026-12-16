@@ -1,5 +1,8 @@
 package social.tbone.ui.toolbox.geohash
 
+import dev.meadowmark.material.geohashStone
+import dev.meadowmark.material.geohashTerrain
+
 import social.tbone.ui.theme.appBorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,7 +79,7 @@ fun GeohashChatScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.geohashTerrain(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding()
             .imePadding()
             .navigationBarsPadding(),
@@ -200,7 +203,7 @@ private fun MessageBubble(m: GeohashMessage) {
         Column(
             modifier = Modifier
                 .fillMaxWidth(0.85f)
-                .background(BonyColors.SurfaceAlt)
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.geohashStone(dev.meadowmark.theme.Meadowmark.colors, own = m.own) else Modifier.background(BonyColors.SurfaceAlt))
                 .appBorder(1.dp, color.copy(alpha = 0.55f))
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
@@ -221,7 +224,7 @@ private fun MessageBubble(m: GeohashMessage) {
                 )
             }
             Spacer(Modifier.height(3.dp))
-            Text(text = m.content, style = BonyType.body.copy(color = color))
+            Text(text = m.content, style = BonyType.body.copy(color = if (dev.meadowmark.theme.Meadowmark.active) BonyColors.Text else color))
         }
     }
 }

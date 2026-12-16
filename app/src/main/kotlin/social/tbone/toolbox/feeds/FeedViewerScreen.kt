@@ -1,5 +1,7 @@
 package social.tbone.toolbox.feeds
 
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchIvyToolroom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -110,7 +112,7 @@ fun FeedViewerScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyToolroom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding(),
     ) {
         // ── Header ───────────────────────────────────────────────────────────
@@ -298,7 +300,7 @@ private fun ViewerTabStrip(
             Row(
                 modifier = Modifier
                     .appBorder(1.dp, if (active) BonyColors.Accent else BonyColors.Rule)
-                    .background(BonyColors.Surface)
+                    .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                     .clickable { onSelect(tab.tabId) }
                     .padding(start = 8.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,

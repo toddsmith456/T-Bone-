@@ -62,6 +62,17 @@ fun BonyBottomBar(
     val youniversal = YouniversalTheme.enabled
     val compact = LocalUiDeclutter.current
     val appUpdateAvailable = hasUpdate || LocalUpdateAvailable.current
+    if (dev.meadowmark.theme.Meadowmark.active) {
+        social.tbone.ui.meadowmark.MeadowmarkBottomBar(
+            selected = selected,
+            onSelect = onSelect,
+            hasNotifications = hasNotifications,
+            hasUpdate = appUpdateAvailable,
+            compact = compact,
+            modifier = modifier,
+        )
+        return
+    }
     val barShape = appCornerShape(MaterialTheme.shapes.extraLarge)
     Column(
         modifier = modifier

@@ -1,5 +1,7 @@
 package social.tbone.ui.home
 
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchIvyRoom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,7 +62,7 @@ fun HomeFeedsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding(),
     ) {
         Row(
@@ -191,11 +193,18 @@ private fun FeedSlotRow(
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 6.dp)
             .appBorder(1.dp, if (slot.visible) BonyColors.Rule else BonyColors.RuleStrong)
-            .background(BonyColors.Surface)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
+        if (dev.meadowmark.theme.Meadowmark.active) {
+            dev.meadowmark.components.FlowerIcon(
+                imageVector = social.tbone.ui.meadowmark.meadowmarkFlower(slot.source),
+                contentDescription = null,
+                active = slot.visible,
+                size = 22.dp,
+            )
+        } else Icon(
             imageVector = FeedTabIcons.forSource(slot.source) as ImageVector,
             contentDescription = null,
             tint = if (slot.visible) BonyColors.Accent else BonyColors.TextMute,
@@ -291,7 +300,7 @@ private fun SourcePickerSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .appBorder(1.dp, BonyColors.RuleStrong)
-                .background(BonyColors.Surface)
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                 .clickable(enabled = false) {}
                 .padding(16.dp),
         ) {
@@ -388,7 +397,7 @@ private fun AddFeedSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .appBorder(1.dp, BonyColors.RuleStrong)
-                .background(BonyColors.Surface)
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                 .clickable(enabled = false) {}
                 .padding(16.dp),
         ) {

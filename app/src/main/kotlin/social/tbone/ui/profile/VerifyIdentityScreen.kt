@@ -1,5 +1,7 @@
 package social.tbone.ui.profile
 
+import social.tbone.ui.meadowmark.MeadowmarkAwareSnackbarHost
+
 import social.tbone.ui.theme.appBorder
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import dev.youniversal.theme.YouniversalSnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +49,7 @@ import social.tbone.ui.onboarding.BonyButton
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.theme.BonyType
 import social.tbone.ui.theme.JetBrainsMono
+import dev.meadowmark.theme.Meadowmark
 
 @Composable
 fun VerifyIdentityScreen(
@@ -65,7 +67,7 @@ fun VerifyIdentityScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg),
+            .background(if (Meadowmark.active) Meadowmark.colors.page else BonyColors.Bg),
     ) {
         Column(
             modifier = Modifier
@@ -77,7 +79,7 @@ fun VerifyIdentityScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(BonyColors.Bg)
+                    .background(if (Meadowmark.active) Meadowmark.colors.page else BonyColors.Bg)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -208,8 +210,8 @@ fun VerifyIdentityScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .appBorder(1.dp, BonyColors.Rule)
-                            .background(BonyColors.SurfaceAlt)
+                            .appBorder(1.dp, if (Meadowmark.active) Meadowmark.colors.rule else BonyColors.Rule)
+                            .background(if (Meadowmark.active) Meadowmark.colors.birch else BonyColors.SurfaceAlt)
                             .padding(10.dp),
                     ) {
                         Text(
@@ -244,8 +246,8 @@ fun VerifyIdentityScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .appBorder(1.dp, BonyColors.Rule)
-                            .background(BonyColors.SurfaceAlt)
+                            .appBorder(1.dp, if (Meadowmark.active) Meadowmark.colors.rule else BonyColors.Rule)
+                            .background(if (Meadowmark.active) Meadowmark.colors.birch else BonyColors.SurfaceAlt)
                             .padding(16.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -263,7 +265,7 @@ fun VerifyIdentityScreen(
             }
         }
 
-        YouniversalSnackbarHost(
+        MeadowmarkAwareSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
         )

@@ -137,5 +137,9 @@ fun parseEventContent(event: Event): ParsedContent {
             is MediaItem.Audio -> it.url
         }
     }
-    return ParsedContent(ordinary.text, combined)
+    return ParsedContent(
+        text = ordinary.text,
+        mediaItems = combined,
+        inlineText = inlineImageText(event.content, combined, ordinary.text),
+    )
 }

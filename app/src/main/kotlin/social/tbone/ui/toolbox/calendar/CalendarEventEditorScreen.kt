@@ -1,5 +1,7 @@
 package social.tbone.ui.toolbox.calendar
 
+import dev.meadowmark.material.birchIvyRoom
+
 import social.tbone.ui.theme.appBorder
 import android.Manifest
 import android.content.Context
@@ -30,6 +32,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -227,7 +231,7 @@ fun CalendarEventEditorScreen(
     BackHandler { back() }
 
     if (!loaded) {
-        Box(Modifier.fillMaxSize().background(BonyColors.Bg), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg)), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(if (loadFailed) "event unavailable" else "loading event…", color = BonyColors.TextMute)
                 Text("← back", Modifier.clickable { back() }.padding(16.dp), color = BonyColors.Accent)
@@ -239,7 +243,7 @@ fun CalendarEventEditorScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding()
             .imePadding()
             .navigationBarsPadding(),
@@ -425,21 +429,18 @@ private fun CalendarEditorFields(
                 style = BonyType.meta.copy(color = BonyColors.Text),
                 modifier = Modifier.weight(1f),
             )
-            Box(
-                modifier = Modifier
-                    .size(36.dp, 22.dp)
-                    .background(if (form.allDay) BonyColors.AccentBg else BonyColors.Bg)
-                    .appBorder(1.dp, if (form.allDay) BonyColors.Accent else BonyColors.RuleStrong)
-                    .clickable { onFormChange(form.copy(allDay = !form.allDay)) }
-                    .padding(2.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(16.dp)
-                        .align(if (form.allDay) Alignment.CenterEnd else Alignment.CenterStart)
-                        .background(if (form.allDay) BonyColors.Accent else BonyColors.TextMute),
-                )
-            }
+            Switch(
+                checked = form.allDay,
+                onCheckedChange = { onFormChange(form.copy(allDay = it)) },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = BonyColors.Accent,
+                    checkedTrackColor = BonyColors.AccentBg,
+                    checkedBorderColor = BonyColors.Accent,
+                    uncheckedThumbColor = BonyColors.TextMute,
+                    uncheckedTrackColor = BonyColors.SurfaceAlt,
+                    uncheckedBorderColor = BonyColors.RuleStrong,
+                ),
+            )
         }
 
         Row(

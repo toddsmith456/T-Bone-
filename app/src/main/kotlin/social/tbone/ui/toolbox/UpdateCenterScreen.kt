@@ -1,5 +1,8 @@
 package social.tbone.ui.toolbox
 
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchIvyRoom
+
 import androidx.compose.material3.MaterialTheme
 import social.tbone.ui.theme.appCornerShape
 import android.content.ClipData
@@ -69,7 +72,7 @@ fun UpdateCenterScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding()
             .verticalScroll(rememberScrollState()),
     ) {
@@ -127,7 +130,7 @@ private fun UpdateCenterContent(
     }
 
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors).padding(8.dp) else Modifier).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         // ── Installed header ──

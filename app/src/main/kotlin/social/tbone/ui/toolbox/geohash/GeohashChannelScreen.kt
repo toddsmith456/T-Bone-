@@ -1,5 +1,7 @@
 package social.tbone.ui.toolbox.geohash
 
+import dev.meadowmark.material.geohashTerrain
+
 import social.tbone.ui.theme.appBorder
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -115,7 +117,7 @@ private fun GeohashChannelContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(BonyColors.Bg)
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.geohashTerrain(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
                 .statusBarsPadding(),
         ) {
             GeohashChannelTitleBar(onBack)

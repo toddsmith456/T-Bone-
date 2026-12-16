@@ -1,5 +1,7 @@
 package social.tbone.ui.notes
 
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchIvyRoom
 import social.tbone.ui.theme.appBorder
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -83,7 +85,7 @@ fun FolderContentsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding(),
     ) {
         Row(
@@ -178,7 +180,7 @@ fun FolderContentsScreen(
                 .navigationBarsPadding()
                 .padding(end = 16.dp, bottom = 12.dp)
                 .appBorder(1.dp, BonyColors.AccentDim)
-                .background(BonyColors.Surface)
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                 .clickable { fabMenu = true }
                 .padding(horizontal = 18.dp, vertical = 12.dp),
         ) {
@@ -198,7 +200,7 @@ fun FolderContentsScreen(
                     .navigationBarsPadding()
                     .padding(end = 16.dp, bottom = 12.dp)
                     .appBorder(1.dp, BonyColors.RuleStrong)
-                    .background(BonyColors.Surface)
+                    .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                     .clickable(enabled = false) {}
                     .padding(vertical = 6.dp),
             ) {
@@ -307,7 +309,7 @@ private fun FolderNoteActionsOverlay(
         Column(
             modifier = Modifier
                 .appBorder(1.dp, BonyColors.RuleStrong)
-                .background(BonyColors.Surface)
+                .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                 .clickable(enabled = false) {}
                 .padding(vertical = 6.dp),
         ) {

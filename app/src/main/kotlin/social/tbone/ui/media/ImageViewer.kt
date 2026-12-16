@@ -56,6 +56,7 @@ import social.tbone.di.ImageClientProvider
 import social.tbone.settings.LocalContentFilter
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.theme.BonyType
+import dev.meadowmark.theme.Meadowmark
 
 /**
  * Full-screen in-app image viewer.
@@ -233,8 +234,8 @@ fun ImageViewer(
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .appBorder(1.dp, BonyColors.AccentDim)
-                    .background(BonyColors.Surface)
+                    .appBorder(1.dp, if (Meadowmark.active) Meadowmark.colors.rule else BonyColors.AccentDim)
+                    .background(if (Meadowmark.active) Meadowmark.colors.surface.copy(alpha = 0.96f) else BonyColors.Surface)
                     .clickable { confirmText = null }
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
@@ -255,8 +256,8 @@ private fun ViewerButton(
 ) {
     Box(
         modifier = Modifier
-            .appBorder(1.dp, BonyColors.RuleStrong)
-            .background(BonyColors.Surface.copy(alpha = 0.9f))
+            .appBorder(1.dp, if (Meadowmark.active) Meadowmark.colors.ruleStrong else BonyColors.RuleStrong)
+            .background(if (Meadowmark.active) Meadowmark.colors.surface.copy(alpha = 0.92f) else BonyColors.Surface.copy(alpha = 0.9f))
             .semantics { this.contentDescription = contentDescription }
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),

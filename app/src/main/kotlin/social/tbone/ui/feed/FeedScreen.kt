@@ -42,6 +42,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
@@ -56,6 +58,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,6 +88,16 @@ import social.tbone.ui.components.RelayHealthDot
 import social.tbone.ui.components.UserAvatar
 import social.tbone.ui.components.BottomTab
 import social.tbone.ui.theme.BonyColors
+import social.tbone.ui.meadowmark.MeadowmarkFeedViewport
+import social.tbone.ui.meadowmark.MeadowmarkDockGlassSurface
+import social.tbone.ui.meadowmark.meadowmarkSharedNote
+import social.tbone.ui.meadowmark.MEADOWMARK_DOCK_CLEARANCE_DP
+import social.tbone.ui.meadowmark.meadowmarkInLandscape
+import social.tbone.ui.meadowmark.meadowmarkNoteContainer
+import social.tbone.ui.meadowmark.MeadowmarkRainRainbowIndicator
+import social.tbone.ui.meadowmark.MeadowmarkNewNotesPill
+import social.tbone.ui.meadowmark.MeadowmarkFeedLoadingSkeleton
+import dev.meadowmark.components.MeadowmarkDropdownMenu
 import social.tbone.ui.theme.BonyType
 import dev.youniversal.theme.YouniversalEmptyState
 import social.tbone.ui.theme.appCornerShape
@@ -149,6 +163,7 @@ fun FeedScreen(
     val listState = rememberLazyListState()
     val uiDeclutter = LocalUiDeclutter.current
     var isRefreshing by remember { mutableStateOf(false) }
+    val pullRefreshState = rememberPullToRefreshState()
     var showBrightness by remember { mutableStateOf(false) }
     var showGlobalIntervalMenu by remember { mutableStateOf(false) }
 
@@ -285,7 +300,14 @@ fun FeedScreen(
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                if (dev.meadowmark.theme.Meadowmark.active) {
+                    dev.meadowmark.components.FlowerIcon(
+                        imageVector = dev.meadowmark.icons.JewelGarden.beeBalm,
+                        contentDescription = null,
+                        active = true,
+                        size = 15.dp,
+                    )
+                } else Icon(
                     imageVector = FeedTabIcons.tbone,
                     contentDescription = null,
                     tint = BonyColors.Accent,
@@ -356,7 +378,7 @@ fun FeedScreen(
                                 .clickable { showGlobalIntervalMenu = true }
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                         )
-                        DropdownMenu(
+                        MeadowmarkDropdownMenu(
                             expanded = showGlobalIntervalMenu,
                             onDismissRequest = { showGlobalIntervalMenu = false },
                         ) {
@@ -395,15 +417,38 @@ fun FeedScreen(
         }
 
         // ── Feed content ─────────────────────────────────────────────────────
+        // Meadowmark places the viewport inside its landscape; other engines
+        // get the same modifier back untouched. The dock floats over the
+        // landscape on Meadowmark so its frosted glass has sky/meadow/notes
+        // behind it; other engines keep the dock below the viewport.
+        Box(modifier = Modifier.weight(1f)) {
+        MeadowmarkFeedViewport(modifier = Modifier.fillMaxSize(), listState = listState) { viewportModifier ->
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { isRefreshing = true; viewModel.refresh() },
-            modifier = Modifier.weight(1f),
+            modifier = viewportModifier,
+            state = pullRefreshState,
+            indicator = {
+                if (dev.meadowmark.theme.Meadowmark.active) {
+                    MeadowmarkRainRainbowIndicator(pullRefreshState, isRefreshing)
+                } else {
+                    PullToRefreshDefaults.Indicator(
+                        state = pullRefreshState,
+                        isRefreshing = isRefreshing,
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    )
+                }
+            },
         ) {
+            Box(Modifier.fillMaxSize()) {
             when {
                 uiState.isLoading && uiState.events.isEmpty() -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = BonyColors.Accent, strokeWidth = 1.dp)
+                    if (dev.meadowmark.theme.Meadowmark.active) {
+                        MeadowmarkFeedLoadingSkeleton()
+                    } else {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = BonyColors.Accent, strokeWidth = 1.dp)
+                        }
                     }
                 }
                 uiState.events.isEmpty() && !isRefreshing -> {
@@ -425,7 +470,9 @@ fun FeedScreen(
                             return@Box
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (uiState.error == null) social.tbone.ui.theme.HolidayEmptyDecoration()
+                            if (uiState.error == null && !dev.meadowmark.theme.Meadowmark.active) {
+                                social.tbone.ui.theme.HolidayEmptyDecoration()
+                            }
                             Text(
                                 text = uiState.error ?: when (currentFeed) {
                                     FeedTab.CLOCK -> "nothing in this window"
@@ -487,7 +534,7 @@ fun FeedScreen(
                     }
                 }
                 else -> {
-                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = if (dev.meadowmark.theme.Meadowmark.active) PaddingValues(bottom = MEADOWMARK_DOCK_CLEARANCE_DP.dp) else PaddingValues()) {
                         // Compact horizontally-scrollable strip of home-pinned
                         // location channels with unread badges.
                         item(key = "geohash_home", contentType = "geohash_home") {
@@ -540,11 +587,13 @@ fun FeedScreen(
                                 onQuote = onQuoteClick,
                                 onLike = viewModel::react,
                                 onPollVote = viewModel::voteOnPoll,
+                                modifier = Modifier.meadowmarkSharedNote(row.event.id),
                             )
                             }
                           }
                         }
                         item(key = "feed_paging", contentType = "feed_paging") {
+                            Box(Modifier.then(meadowmarkNoteContainer("feed_paging") ?: Modifier)) {
                             if (currentFeed == FeedTab.SUGGESTED) {
                                 Text(
                                     text = "─── the end · pull to refresh ───",
@@ -592,27 +641,60 @@ fun FeedScreen(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                                 )
                             }
+                            }
                         }
                     }
                 }
             }
+            if (dev.meadowmark.theme.Meadowmark.active && currentFeed == FeedTab.GLOBAL && uiState.globalNewerAvailable > 0) {
+                MeadowmarkNewNotesPill(
+                    count = uiState.globalNewerAvailable,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
+                    onClick = viewModel::loadNewerGlobal,
+                )
+            }
+            }
+        }
         }
 
         // ── Bottom tab bar ───────────────────────────────────────────────────
-        BonyBottomBar(
-            selected = if (currentFeed == FeedTab.HOME) BottomTab.HOME else null,
-            hasNotifications = notifUnread,
-            hasUpdate = updateAvailable,
-            onSelect = { tab ->
-                when (tab) {
-                    BottomTab.HOME -> viewModel.switchFeed(FeedTab.HOME)
-                    BottomTab.COMPOSE -> onComposeClick()
-                    BottomTab.NOTIF -> onNotificationsClick()
-                    BottomTab.TOOLS -> onToolboxClick()
-                    BottomTab.CONF -> onSettingsClick()
-                }
-            },
-        )
+        // Meadowmark: dock overlays the landscape (inside the Box above).
+        // Its translucent tint stays independent of platform blur APIs.
+        // Other engines: dock sits below the viewport (unchanged).
+        if (dev.meadowmark.theme.Meadowmark.active) {
+            BonyBottomBar(
+                    selected = if (currentFeed == FeedTab.HOME) BottomTab.HOME else null,
+                    hasNotifications = notifUnread,
+                    hasUpdate = updateAvailable,
+                    onSelect = { tab ->
+                        when (tab) {
+                            BottomTab.HOME -> viewModel.switchFeed(FeedTab.HOME)
+                            BottomTab.COMPOSE -> onComposeClick()
+                            BottomTab.NOTIF -> onNotificationsClick()
+                            BottomTab.TOOLS -> onToolboxClick()
+                            BottomTab.CONF -> onSettingsClick()
+                        }
+                    },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+        }
+        if (!dev.meadowmark.theme.Meadowmark.active) {
+            BonyBottomBar(
+                selected = if (currentFeed == FeedTab.HOME) BottomTab.HOME else null,
+                hasNotifications = notifUnread,
+                hasUpdate = updateAvailable,
+                onSelect = { tab ->
+                    when (tab) {
+                        BottomTab.HOME -> viewModel.switchFeed(FeedTab.HOME)
+                        BottomTab.COMPOSE -> onComposeClick()
+                        BottomTab.NOTIF -> onNotificationsClick()
+                        BottomTab.TOOLS -> onToolboxClick()
+                        BottomTab.CONF -> onSettingsClick()
+                    }
+                },
+            )
+        }
     }
 
         // ── Brightness popup: tap anywhere outside the slider to dismiss ──────
@@ -694,11 +776,20 @@ private fun FeedTopBar(
     val torEnabled by viewModel.torEnabled.collectAsStateWithLifecycle()
     val connectedCount = relayStatuses.values.count { it == RelayStatus.CONNECTED }
     val totalCount = relayStatuses.size
+    val meadowmark = dev.meadowmark.theme.Meadowmark.active
+    val topBarBackground = if (meadowmark) {
+        val c = dev.meadowmark.theme.Meadowmark.colors
+        Brush.verticalGradient(
+            0f to c.skyHigh.copy(alpha = 0.34f),
+            0.62f to c.skyHigh.copy(alpha = 0.2f),
+            1f to Color.Transparent,
+        )
+    } else null
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(BonyColors.Bg)
+            .then(if (topBarBackground != null) Modifier.background(topBarBackground) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding()
             .padding(horizontal = 14.dp, vertical = if (compact) 2.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -707,7 +798,10 @@ private fun FeedTopBar(
             // The wordmark remains the classic shortcut to Settings.
             Text(
                 text = "t-bone",
-                style = BonyType.wordmark.copy(color = BonyColors.Text),
+                style = if (dev.meadowmark.theme.Meadowmark.active) {
+                    // Meadowmark keeps the wordmark in its technical face.
+                    BonyType.wordmark.copy(color = BonyColors.Text, fontFamily = social.tbone.ui.theme.JetBrainsMono)
+                } else BonyType.wordmark.copy(color = BonyColors.Text),
                 modifier = Modifier
                     .weight(1f)
                     .clickable(onClick = onSettingsClick),
@@ -720,7 +814,16 @@ private fun FeedTopBar(
                     .clickable(onClick = onBrightnessClick),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                if (dev.meadowmark.theme.Meadowmark.active) {
+                    dev.meadowmark.components.FlowerIcon(
+                        imageVector = if (dev.meadowmark.theme.Meadowmark.environment.night) {
+                            dev.meadowmark.icons.JewelGarden.moon
+                        } else dev.meadowmark.icons.JewelGarden.sun,
+                        contentDescription = "Brightness",
+                        active = true,
+                        size = 24.dp,
+                    )
+                } else Text(
                     text = "◐",
                     style = BonyType.title.copy(color = BonyColors.TextMute),
                 )
@@ -752,7 +855,14 @@ private fun FeedTopBar(
                 .clickable { onSearchClick() },
             contentAlignment = Alignment.Center,
         ) {
-            Text(
+            if (dev.meadowmark.theme.Meadowmark.active) {
+                dev.meadowmark.components.FlowerIcon(
+                    imageVector = dev.meadowmark.icons.JewelGarden.lens,
+                    contentDescription = "Search",
+                    active = true,
+                    size = 23.dp,
+                )
+            } else Text(
                 text = "⌕",
                 style = BonyType.title.copy(color = BonyColors.TextMute),
             )
@@ -855,6 +965,8 @@ private fun FeedTabStrip(
     compact: Boolean,
 ) {
     val youniversal = YouniversalTheme.enabled
+    val meadowmark = dev.meadowmark.theme.Meadowmark.active
+    val selectorShape = RoundedCornerShape(26.dp)
     val effectiveFontScale = LocalDensity.current.fontScale.coerceAtLeast(0.1f)
     // Youniversal composes its text scale with Android's system scale. Cap the
     // rendered tab-label size so large accessibility/theme scales cannot force a
@@ -892,13 +1004,10 @@ private fun FeedTabStrip(
     val window = slots.drop(start).take(windowSize)
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
-                .background(BonyColors.Surface),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        val selectorModifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
+        val stripContent: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
             if (slots.isEmpty()) {
                 // Only possible if a stored layout failed to parse and was
                 // replaced by defaults; the repository guarantees this cannot
@@ -955,13 +1064,32 @@ private fun FeedTabStrip(
                 }
             }
         }
+        if (meadowmark) {
+            MeadowmarkDockGlassSurface(selectorModifier, selectorShape) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = stripContent,
+                )
+            }
+        } else {
+            Row(
+                modifier = selectorModifier.background(BonyColors.Surface),
+                verticalAlignment = Alignment.CenterVertically,
+                content = stripContent,
+            )
+        }
         // Full-width bottom hairline, below the outer padding so it cannot
         // overlap the active tab's border.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(BonyColors.Rule),
+                .background(
+                    if (dev.meadowmark.theme.Meadowmark.active)
+                        dev.meadowmark.theme.Meadowmark.colors.rule.copy(alpha = 0.48f)
+                    else BonyColors.Rule,
+                ),
         )
     }
 }
@@ -1004,7 +1132,9 @@ private fun FeedTabItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val tabShape = appCornerShape(MaterialTheme.shapes.small, RectangleShape)
+    val meadowmark = dev.meadowmark.theme.Meadowmark.active
+    val meadowColors = dev.meadowmark.theme.Meadowmark.colors
+    val tabShape = if (meadowmark) RoundedCornerShape(18.dp) else appCornerShape(MaterialTheme.shapes.small, RectangleShape)
     // Tint animates so switching feels like the same control moving, not
     // unrelated buttons lighting up.
     val tint by animateColorAsState(
@@ -1016,17 +1146,36 @@ private fun FeedTabItem(
     // the column it consumed layout: four bordered tabs summed to a fraction of a
     // pixel less than the row and the strip read as misaligned whenever a fifth
     // feed existed. As a full-size overlay the column is always exactly its share.
-    Box(modifier = modifier.background(BonyColors.Surface, tabShape).clip(tabShape)) {
+    Box(
+        modifier = modifier
+            .clip(tabShape)
+            .background(if (meadowmark) Color.Transparent else BonyColors.Surface, tabShape),
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(
+                    if (meadowmark && active) Modifier.background(
+                        Brush.verticalGradient(
+                            listOf(meadowColors.accentContainer.copy(alpha = 0.56f), meadowColors.accentContainer.copy(alpha = 0.26f)),
+                        ),
+                        tabShape,
+                    ) else Modifier,
+                )
                 .clickable(onClick = onClick)
                 .heightIn(min = if (compact) 36.dp else 50.dp)
                 .padding(horizontal = if (compact) 8.dp else 2.dp, vertical = if (compact) 4.dp else 7.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(
+            if (dev.meadowmark.theme.Meadowmark.active) {
+                dev.meadowmark.components.FlowerIcon(
+                    imageVector = social.tbone.ui.meadowmark.meadowmarkFlower(slot.source),
+                    contentDescription = if (compact) slot.source.label else null,
+                    active = active,
+                    size = 21.dp,
+                )
+            } else Icon(
                 imageVector = FeedTabIcons.forSource(slot.source),
                 // The label is the accessible name; announcing both reads it twice.
                 contentDescription = if (compact) slot.source.label else null,
@@ -1054,7 +1203,11 @@ private fun FeedTabItem(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .border(width = 1.dp, color = BonyColors.Accent, shape = tabShape),
+                    .border(
+                        width = 1.dp,
+                        color = if (meadowmark) meadowColors.accent.copy(alpha = 0.34f) else BonyColors.Accent,
+                        shape = tabShape,
+                    ),
             )
         }
     }
@@ -1107,7 +1260,14 @@ private fun ClockHourStrip(
                 .padding(horizontal = 14.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            if (dev.meadowmark.theme.Meadowmark.active) {
+                dev.meadowmark.components.FlowerIcon(
+                    imageVector = dev.meadowmark.icons.JewelGarden.morningGlory,
+                    contentDescription = null,
+                    active = true,
+                    size = 15.dp,
+                )
+            } else Icon(
                 imageVector = FeedTabIcons.clock,
                 contentDescription = null,
                 tint = BonyColors.Accent,
@@ -1310,7 +1470,7 @@ private fun HiddenGroupRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(BonyColors.Bg)
+            .then(meadowmarkNoteContainer(group.key) ?: Modifier.background(BonyColors.Bg))
             .clickable { expanded = !expanded }
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
@@ -1343,5 +1503,7 @@ private fun HiddenGroupRow(
             }
         }
     }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    if (!meadowmarkInLandscape()) {
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    }
 }

@@ -1,5 +1,7 @@
 package social.tbone.ui.feed
 
+import dev.meadowmark.material.birchIvyPlaque
+
 import androidx.compose.material3.MaterialTheme
 import social.tbone.ui.theme.appCornerShape
 import android.content.ClipData
@@ -61,13 +63,15 @@ internal fun WalletHandoffDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        containerColor = BonyColors.Surface,
+        containerColor = if (dev.meadowmark.theme.Meadowmark.active) dev.meadowmark.theme.Meadowmark.colors.surface else BonyColors.Surface,
         titleContentColor = BonyColors.Text,
         textContentColor = BonyColors.TextDim,
         title = { Text(title, style = BonyType.body.copy(color = BonyColors.Text)) },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                modifier = Modifier.fillMaxWidth()
+                    .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier)
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {

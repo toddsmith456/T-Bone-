@@ -1,5 +1,7 @@
 package social.tbone.ui.settings
 
+import dev.meadowmark.material.birchIvyPlaque
+import dev.meadowmark.material.birchIvyRoom
 import social.tbone.ui.components.AutoLockMinutesRow
 import social.tbone.ui.theme.appBorder
 import android.content.Context
@@ -35,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -71,6 +74,8 @@ import androidx.compose.material3.MaterialTheme
 import social.tbone.ui.theme.ThemeViewModel
 import social.tbone.ui.components.DotAvatar
 import social.tbone.ui.components.SectionHeader
+import social.tbone.ui.meadowmark.MeadowmarkSettingsDivider
+import social.tbone.ui.meadowmark.MeadowmarkSettingsRowRule
 import social.tbone.ui.components.LocalUiDeclutter
 import social.tbone.ui.settings.search.LocalSettingsJumpAnchor
 import social.tbone.ui.settings.search.LocalSettingsScreenSearch
@@ -149,7 +154,7 @@ fun SettingsScreen(
     val avatarAnimated by viewModel.avatarAnimated.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val accentColor by viewModel.accentColor.collectAsStateWithLifecycle()
-    val uiTheme by viewModel.uiTheme.collectAsStateWithLifecycle()
+    val storedUiTheme by viewModel.uiTheme.collectAsStateWithLifecycle()
     val activeAccount by viewModel.activeAccount.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     var showAccentSheet by remember { mutableStateOf(false) }
@@ -167,6 +172,8 @@ fun SettingsScreen(
     }
     val writeAccountSwitcherStyle by viewModel.writeAccountSwitcherStyle.collectAsStateWithLifecycle()
     val themeViewModel: ThemeViewModel = hiltViewModel()
+    val seasonalAccess = social.tbone.ui.theme.LocalSeasonalThemeAccess.current
+    val uiTheme = if (storedUiTheme == UiTheme.MEADOWMARK && !seasonalAccess.meadowmarkVisible) UiTheme.BONY else storedUiTheme
     val youniversalState = themeViewModel.youniversalState
     val declutterEnabled by themeViewModel.uiDeclutterEnabled.collectAsStateWithLifecycle()
     val declutterMode = LocalUiDeclutter.current
@@ -179,7 +186,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState()),
@@ -236,7 +243,7 @@ fun SettingsScreen(
                 onCheckedChange = themeViewModel::setUiDeclutterEnabled,
             )
         }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+            MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
         }
         SettingsSectionAnchor("set_tor_strip") { TorActiveStrip(torEnabled) }
         SettingsSectionAnchor("set_account") {
@@ -281,7 +288,7 @@ fun SettingsScreen(
             SettingsThemeEngineSection(viewModel, uiTheme, compact = declutterMode, expanded = sectionExpanded("theme_engine"), onToggle = { toggleSection("theme_engine") })
         }
         SettingsSectionAnchor("set_appearance") {
-            SettingsAppearanceSection(viewModel, uiTheme, themeMode, accentColor, youniversalState, onChooseAccent = { showAccentSheet = true }, compact = declutterMode, expanded = sectionExpanded("appearance"), onToggle = { toggleSection("appearance") })
+            SettingsAppearanceSection(viewModel, uiTheme, themeMode, accentColor, youniversalState, themeViewModel.meadowmarkState, onChooseAccent = { showAccentSheet = true }, compact = declutterMode, expanded = sectionExpanded("appearance"), onToggle = { toggleSection("appearance") })
         }
         SettingsSectionAnchor("set_privacy") {
             SettingsPrivacySection(viewModel, context, torEnabled, pinEnabled, screenshotBlockEnabled, duressPinEnabled, onPinSetup, onDuressPinSetup, scrambleAppPinKeypad, compact = declutterMode, expanded = sectionExpanded("privacy"), onToggle = { toggleSection("privacy") })
@@ -321,7 +328,7 @@ fun SettingsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 32.dp)
                     .appBorder(1.dp, BonyColors.RuleStrong)
-                    .background(BonyColors.Surface)
+                    .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                     .padding(16.dp),
             ) {
                 Text("Notepad disguise ON", style = BonyType.body.copy(color = BonyColors.Text))
@@ -350,7 +357,7 @@ private fun SettingsTopBar(onBack: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(BonyColors.Bg)
+            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Bg))
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -365,7 +372,7 @@ private fun SettingsTopBar(onBack: () -> Unit) {
             style = BonyType.body.copy(color = BonyColors.Text),
         )
     }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -425,7 +432,7 @@ private fun SettingsAccountSection(activeAccount: Account?, onAddAccount: () -> 
     SettingsAnchor("account") {
         AccountSettingsRow(account = account, onManage = onAccountManagement)
     }
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+        MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
     }
 
 SettingsAnchor("add_account") {
@@ -441,7 +448,7 @@ SettingsAnchor("add_account") {
         Text("add account", style = BonyType.body.copy(color = BonyColors.TextDim))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -462,7 +469,7 @@ SettingsAnchor("relays") {
         Text("→", style = BonyType.body.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -489,7 +496,7 @@ SettingsAnchor("lists") {
         Text("→", style = BonyType.body.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -516,7 +523,7 @@ SettingsAnchor("content_filters") {
         Text("→", style = BonyType.body.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 /** Entry point to the home-feed layout editor. */
@@ -543,7 +550,7 @@ SettingsAnchor("home_feeds") {
         Text("→", style = BonyType.body.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -559,7 +566,7 @@ SettingsAnchor("note_moderation") {
         onCheckedChange = viewModel::setNoteMenuModerationEnabled,
     )
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 SettingsAnchor("client_tag") {
     SettingsSwitchRow(
         title = "add T-Bone client tag",
@@ -568,7 +575,7 @@ SettingsAnchor("client_tag") {
         onCheckedChange = viewModel::setClientTagEnabled,
     )
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
 SettingsAnchor("write_switcher") {
     Text("Write-tab account switcher", style = BonyType.body.copy(color = BonyColors.Text), modifier = searchRowHighlight(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), "write_switcher"))
@@ -591,6 +598,7 @@ SettingsAnchor("write_switcher") {
     }
 
     // Screen time now lives inside the pin-locked Content Filters folder.
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -612,7 +620,7 @@ SettingsAnchor("profile_picture") {
         Text("→", style = BonyType.body.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     // Blossom upload servers.
 SettingsAnchor("blossom") {
@@ -627,7 +635,7 @@ SettingsAnchor("blossom") {
         Text("→", style = BonyType.body.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
 SettingsAnchor("inline_images") {
     Column(
@@ -668,7 +676,7 @@ SettingsAnchor("inline_images") {
         }
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     // Video playback is kept separate from image loading because videos can
     // consume substantially more bandwidth and battery than a still image.
@@ -816,7 +824,7 @@ SettingsAnchor("video_quality") {
     }
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -884,7 +892,7 @@ SettingsAnchor("avatar_style") {
     }
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -1054,7 +1062,7 @@ SettingsAnchor("cache_preset") {
         }
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -1104,8 +1112,11 @@ private fun SettingsThemeEngineSection(viewModel: SettingsViewModel, uiTheme: Ui
     // ── Theme engine (Bony vs Youniversal) ──────────────────────────────
     SettingsCategoryHeader("THEME ENGINE", compact, expanded, onToggle)
     if (compact && !expanded) return
-    SettingsAnchor("christmas_themes") {
-        ChristmasThemeSettings(initiallyExpanded = LocalSettingsJumpAnchor.current == "christmas_themes")
+    val seasonalAccess = social.tbone.ui.theme.LocalSeasonalThemeAccess.current
+    if (social.tbone.ui.theme.SeasonalThemeSchedule.isChristmasVisible(seasonalAccess.localDate)) {
+        SettingsAnchor("christmas_themes") {
+            ChristmasThemeSettings(initiallyExpanded = LocalSettingsJumpAnchor.current == "christmas_themes")
+        }
     }
 SettingsAnchor("ui_theme") {
     Column(
@@ -1116,12 +1127,16 @@ SettingsAnchor("ui_theme") {
         Text("UI theme", style = BonyType.body.copy(color = BonyColors.Text))
         Spacer(Modifier.height(2.dp))
         Text(
-            text = if (uiTheme == UiTheme.BONY) "T-Bone classic · JetBrains Mono" else "Youniversal · Light/Dark/Cream/Auto + Material You",
+            text = when (uiTheme) {
+                UiTheme.BONY -> "T-Bone classic · JetBrains Mono"
+                UiTheme.YOUNIVERSAL -> "Youniversal · Light/Dark/Cream/Auto + Material You"
+                UiTheme.MEADOWMARK -> "Meadowmark · Sky & meadow, Day/Night"
+            },
             style = BonyType.meta.copy(color = BonyColors.TextMute),
         )
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            UiTheme.entries.forEach { theme ->
+            UiTheme.entries.filter { it != UiTheme.MEADOWMARK || seasonalAccess.meadowmarkVisible }.forEach { theme ->
                 val active = theme == uiTheme
                 Column(
                     modifier = Modifier
@@ -1157,11 +1172,11 @@ SettingsAnchor("ui_theme") {
         }
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
-private fun SettingsAppearanceSection(viewModel: SettingsViewModel, uiTheme: UiTheme, themeMode: ThemeMode, accentColor: String?, youniversalState: YouniversalThemeState, onChooseAccent: () -> Unit, compact: Boolean, expanded: Boolean, onToggle: () -> Unit) {
+private fun SettingsAppearanceSection(viewModel: SettingsViewModel, uiTheme: UiTheme, themeMode: ThemeMode, accentColor: String?, youniversalState: YouniversalThemeState, meadowmarkState: dev.meadowmark.theme.MeadowmarkThemeState, onChooseAccent: () -> Unit, compact: Boolean, expanded: Boolean, onToggle: () -> Unit) {
     // ── Appearance section ────────────────────────────────────────────────
     SettingsCategoryHeader("APPEARANCE", compact, expanded, onToggle)
     if (compact && !expanded) return
@@ -1237,6 +1252,8 @@ private fun SettingsAppearanceSection(viewModel: SettingsViewModel, uiTheme: UiT
         }
         }
     }
+    } else if (uiTheme == UiTheme.MEADOWMARK) {
+        social.tbone.ui.meadowmark.MeadowmarkAppearanceControls(meadowmarkState)
     } else {
         // Youniversal controls — live, persisted via YouniversalThemeState (SharedPreferences)
         Column(
@@ -1510,7 +1527,7 @@ private fun SettingsAppearanceSection(viewModel: SettingsViewModel, uiTheme: UiT
     // Launcher-icon presets close the section so they collapse together with
     // the theme settings under UI declutter.
     IconSettings()
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 /**
@@ -1633,7 +1650,7 @@ private fun SettingsPrivacySection(viewModel: SettingsViewModel, context: Contex
         checked = confirmLinks,
         onCheckedChange = viewModel::setConfirmExternalLinks,
     )
-    Box(Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
 SettingsAnchor("orbot") {
     Row(
@@ -1667,7 +1684,7 @@ SettingsAnchor("orbot") {
         )
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     // This is a preflight check, not continuous monitoring of active requests.
 SettingsAnchor("orbot_check_upload") {
@@ -1685,7 +1702,7 @@ SettingsAnchor("orbot_check_upload") {
         BonyToggle(checked = killSwitch, enabled = torEnabled, onCheckedChange = viewModel::setTorKillSwitch)
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
 SettingsAnchor("app_lock") {
     Row(
@@ -1713,7 +1730,7 @@ SettingsAnchor("app_lock") {
         )
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     if (pinEnabled) {
         val pinAutoLockMinutes by viewModel.pinAutoLockMinutes.collectAsStateWithLifecycle()
@@ -1735,7 +1752,7 @@ SettingsAnchor("scramble_keypad") {
         onCheckedChange = viewModel::setAppPinKeypadScrambled,
     )
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     // ── Screenshot blocker (app-wide) ────────────────────────────────────
 SettingsAnchor("screenshot_block") {
@@ -1759,7 +1776,7 @@ SettingsAnchor("screenshot_block") {
         )
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     // ── Duress pin ────────────────────────────────────────────────────────
 SettingsAnchor("duress_pin") {
@@ -1796,7 +1813,7 @@ SettingsAnchor("duress_pin") {
         )
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -1817,7 +1834,7 @@ SettingsAnchor("notepad_front") {
         },
     )
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     if (notepadEnabled) {
         Row(
@@ -1834,8 +1851,9 @@ SettingsAnchor("notepad_front") {
                 )
             }
         }
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+        MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
     }
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -1858,7 +1876,7 @@ SettingsAnchor("share_logs") {
         Text("↗", style = BonyType.body.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     if (showShareLogsDialog) {
         ShareLogsDialog(
@@ -1877,7 +1895,7 @@ SettingsAnchor("version") {
         Text("version  ${social.tbone.BuildConfig.VERSION_NAME} (${social.tbone.BuildConfig.VERSION_CODE})", style = BonyType.meta.copy(color = BonyColors.TextMute))
     }
 }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+    MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
     // Sign out — in Danger color, only if multiple accounts
     if (accounts.size > 1) {
@@ -1892,9 +1910,10 @@ SettingsAnchor("version") {
                 Text("sign out", style = BonyType.body.copy(color = BonyColors.Danger))
             }
         }
-            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+            MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
         }
     }
+    MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
 }
 
 @Composable
@@ -1975,7 +1994,7 @@ private fun ShareLogsDialog(
                     }
                 }
 
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+                MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
                 Row(
                     modifier = Modifier
@@ -2004,7 +2023,7 @@ private fun ShareLogsDialog(
                     )
                 }
 
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+                MeadowmarkSettingsRowRule(fallbackColor = BonyColors.Rule)
 
                 Row(
                     modifier = Modifier
@@ -2172,6 +2191,43 @@ private fun AccountSettingsRow(account: Account, onManage: () -> Unit) {
     }
 }
 
+/** Settings-only hierarchy header; brass accents mark categories, not rows. */
+@Composable
+private fun MeadowmarkSettingsCategoryHeader(title: String) {
+    val colors = dev.meadowmark.theme.Meadowmark.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(BonyColors.SurfaceAlt)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .height(1.dp)
+                .weight(1f)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(colors.bark.copy(alpha = 0.12f), colors.brassInlay.copy(alpha = 0.70f)),
+                    ),
+                ),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(title, style = BonyType.caption.copy(color = BonyColors.TextMute))
+        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .height(1.dp)
+                .weight(1f)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(colors.brassInlay.copy(alpha = 0.70f), colors.bark.copy(alpha = 0.12f)),
+                    ),
+                ),
+        )
+    }
+}
+
 @Composable
 private fun SettingsCategoryHeader(
     title: String,
@@ -2180,7 +2236,11 @@ private fun SettingsCategoryHeader(
     onToggle: () -> Unit,
 ) {
     if (!compact) {
-        SectionHeader(title)
+        if (dev.meadowmark.theme.Meadowmark.active) {
+            MeadowmarkSettingsCategoryHeader(title)
+        } else {
+            SectionHeader(title)
+        }
         return
     }
     Row(
@@ -2199,7 +2259,7 @@ private fun SettingsCategoryHeader(
         )
     }
     if (!expanded) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
+        MeadowmarkSettingsDivider(fallbackColor = BonyColors.Rule)
     }
 }
 
@@ -2236,6 +2296,29 @@ internal fun BonyToggle(
     if (YouniversalTheme.enabled) {
         // Kit swap: a real switch under Youniversal; classic keeps the ◉/○ chip.
         YouniversalSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        return
+    }
+    if (dev.meadowmark.theme.Meadowmark.active) {
+        // Birch thumb with a brass track keeps the familiar switch semantics while
+        // making the control read as part of the Settings material system.
+        val birch = dev.meadowmark.theme.Meadowmark.colors
+        androidx.compose.material3.Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            colors = androidx.compose.material3.SwitchDefaults.colors(
+                checkedThumbColor = birch.birch,
+                checkedTrackColor = birch.brass.copy(alpha = 0.78f),
+                checkedBorderColor = birch.brass,
+                uncheckedThumbColor = birch.birchShade,
+                uncheckedTrackColor = birch.bark.copy(alpha = 0.36f),
+                uncheckedBorderColor = birch.bark.copy(alpha = 0.62f),
+                disabledCheckedThumbColor = birch.birch.copy(alpha = 0.52f),
+                disabledCheckedTrackColor = birch.brass.copy(alpha = 0.28f),
+                disabledUncheckedThumbColor = birch.birchShade.copy(alpha = 0.46f),
+                disabledUncheckedTrackColor = birch.bark.copy(alpha = 0.16f),
+            ),
+        )
         return
     }
     val label = if (checked) "◉ ON" else "○ OFF"

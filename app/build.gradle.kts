@@ -134,6 +134,16 @@ android {
             buildConfigField("boolean", "IS_BETA", "true")
             matchingFallbacks += listOf("release")
         }
+        // Meadowmark theme-engine preview builds (branch: meadowmark only).
+        // Installs side-by-side with release AND beta so the daily driver is untouched.
+        // IS_BETA=true keeps the in-app updater from ever replacing this build.
+        create("meadowmark") {
+            initWith(getByName("beta"))
+            applicationIdSuffix = ".meadowmark"
+            versionNameSuffix = "-meadowmark"
+            buildConfigField("boolean", "IS_BETA", "true")
+            matchingFallbacks += listOf("beta", "release")
+        }
     }
 
     compileOptions {
@@ -154,6 +164,12 @@ android {
     testOptions {
         // Unit tests run on the plain JVM; let android.* stubs return defaults.
         unitTests.isReturnDefaultValues = true
+        // Robolectric art-gate tests need the merged app manifest and drawable
+        // resources (including the Meadowmark texture fixtures) on the JVM.
+        unitTests.isIncludeAndroidResources = true
+        // Meadowmark's art-gate renders run under Robolectric native graphics
+        // and need a little more heap than the plain JVM tests.
+        unitTests.all { it.maxHeapSize = "2g" }
     }
 
     packaging {
@@ -269,6 +285,8 @@ dependencies {
 
     // Unit tests (JVM only — build-time, never shipped in the APK)
     testImplementation("junit:junit:4.13.2")
+    // Meadowmark art-gate screenshots (Robolectric native graphics, JVM only).
+    testImplementation("org.robolectric:robolectric:4.13")
     // Unit-test HTTP against a real socket: verifies the exact bytes/headers
     // an upload sends, which is where the Blossom breakage lived.
     testImplementation(libs.okhttp.mockwebserver)

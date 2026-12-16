@@ -1,5 +1,7 @@
 package social.tbone.ui.feed
 
+import dev.meadowmark.material.brassZapShimmer
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.PushPin
@@ -50,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
@@ -78,6 +81,11 @@ import social.tbone.ui.components.UserAvatar
 import social.tbone.settings.ContentFilter
 import social.tbone.settings.LocalContentFilter
 import social.tbone.ui.theme.BonyColors
+import social.tbone.ui.meadowmark.meadowmarkInLandscape
+import social.tbone.ui.meadowmark.meadowmarkNoteContainer
+import dev.meadowmark.components.MeadowmarkAlertDialog
+import dev.meadowmark.components.MeadowmarkOutlinedField
+import dev.meadowmark.components.MeadowmarkDropdownMenu
 import social.tbone.ui.theme.BonyType
 import social.tbone.ui.theme.appCornerShape
 import social.tbone.ui.theme.appClip
@@ -145,6 +153,8 @@ fun NoteCard(
     showReplyContext: Boolean = true,
     /** When true, displays a pin badge at the top of the card (profile pinned posts). */
     isPinned: Boolean = false,
+    /** Meadowmark thread root receives a broader landmark surface. */
+    landmark: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val contentFilter = LocalContentFilter.current
@@ -190,6 +200,10 @@ fun NoteCard(
     }
     if (hidden) return
 
+    // Inside the Meadowmark feed landscape every card sits on its own cloud /
+    // stone surface (null everywhere else, including Meadowmark's other screens).
+    val meadowmarkContainer = meadowmarkNoteContainer(event.id, landmark = landmark)
+
     // Content-warning veil: in COVER mode a labelled note stays in the
     // timeline behind a tap-to-reveal cover (text and media alike).
     var cwRevealed by remember(event.id) { mutableStateOf(false) }
@@ -198,7 +212,7 @@ fun NoteCard(
             reason = ContentFilter.contentWarningReason(event),
             authorLabel = profile?.bestName ?: event.pubkey.phraseHandle(),
             onReveal = { cwRevealed = true },
-            modifier = modifier,
+            modifier = if (meadowmarkContainer != null) modifier.then(meadowmarkContainer) else modifier,
         )
         return
     }
@@ -213,7 +227,9 @@ fun NoteCard(
     // The classic feed remains edge-to-edge and square. Youniversal turns each
     // note into a softly inset, adjustable-radius surface for clearer grouping,
     // with a small vertical gap so cards float instead of tiling.
-    val cardContainerModifier = if (youniversal) {
+    val cardContainerModifier = if (meadowmarkContainer != null) {
+        meadowmarkContainer
+    } else if (youniversal) {
         Modifier
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .clip(cardShape)
@@ -315,7 +331,13 @@ fun NoteCard(
 
     // ── Kind-1068 poll ───────────────────────────────────────────────────────
     if (event.kind == EventKind.POLL) {
-        val parsedPoll = remember(event.id) { parseNoteContent(event.content, profiles) }
+        val parsedPoll = remember(event.id) { parseEventContent(event) }
+        val pollInlineMedia = remember(parsedPoll.inlineText, parsedPoll.mediaItems) {
+            parsedPoll.mediaItems.filter { it is MediaItem.Image && parsedPoll.inlineText.contains(it.mediaUrl()) }
+        }
+        val pollTrailingMedia = remember(pollInlineMedia, parsedPoll.mediaItems) {
+            parsedPoll.mediaItems.filterNot { it in pollInlineMedia }
+        }
         Column(
             modifier = modifier
                 .then(cardContainerModifier)
@@ -366,7 +388,7 @@ fun NoteCard(
             // Question text
             if (parsedPoll.text.isNotEmpty()) {
                 NoteBodyText(
-                    content = parsedPoll.text,
+                    content = parsedPoll.inlineText,
                     style = BonyType.body.copy(color = BonyColors.Text),
                     maxLines = 12,
                     expandable = !fullContent,
@@ -376,6 +398,21 @@ fun NoteCard(
                     onOpenNote = { onThreadClick?.invoke(event.id) },
                     profiles = profiles,
                     quotedEvents = quotedEvents,
+                    inlineMediaItems = pollInlineMedia,
+                    mediaAuthorPubkey = event.pubkey,
+                    mediaSourceEventId = event.id,
+                    mediaPodcast = event.parsedTags.any { it.name == "t" && it.value()?.equals("tbonepodcast", true) == true },
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+            if (pollTrailingMedia.isNotEmpty()) {
+                NoteMediaContent(
+                    mediaItems = pollTrailingMedia,
+                    modifier = Modifier.fillMaxWidth(),
+                    authorPubkey = event.pubkey,
+                    sourceEventId = event.id,
+                    podcast = event.parsedTags.any { it.name == "t" && it.value()?.equals("tbonepodcast", true) == true },
+                    pictureLimit = (2 - pollInlineMedia.count { it is MediaItem.Image }).coerceAtLeast(0),
                 )
                 Spacer(Modifier.height(8.dp))
             }
@@ -434,8 +471,14 @@ fun NoteCard(
     // When a quote is present, drop its raw nostr:nevent1…/note1… URI from the
     // body — the quoted note is rendered as a card below, so the URI must
     // never appear as a fake "nevent" link inside the text.
-    val bodyText = remember(event.id, quotedRefId) {
-        if (quotedRefId != null) stripQuoteRefs(parsed.text, quotedRefId) else parsed.text
+    val bodyText = remember(event.id, quotedRefId, parsed.inlineText) {
+        if (quotedRefId != null) stripQuoteRefs(parsed.inlineText, quotedRefId) else parsed.inlineText
+    }
+    val bodyInlineMedia = remember(bodyText, parsed.mediaItems) {
+        parsed.mediaItems.filter { it is MediaItem.Image && bodyText.contains(it.mediaUrl()) }
+    }
+    val trailingMedia = remember(bodyInlineMedia, parsed.mediaItems) {
+        parsed.mediaItems.filterNot { it in bodyInlineMedia }
     }
 
     Column(
@@ -551,18 +594,23 @@ fun NoteCard(
                         // The explicit quote card below owns this reference;
                         // never let NoteBodyText render the same event a second time.
                         quotedEvents = inlineQuotedEvents,
+                        inlineMediaItems = bodyInlineMedia,
+                        mediaAuthorPubkey = event.pubkey,
+                        mediaSourceEventId = event.id,
+                        mediaPodcast = event.parsedTags.any { it.name == "t" && it.value()?.equals("tbonepodcast", true) == true },
                     )
                 }
 
-                // Media placeholder(s)
-                if (parsed.mediaItems.isNotEmpty()) {
+                // Media referenced only by imeta tags (not present inline in prose).
+                if (trailingMedia.isNotEmpty()) {
                     Spacer(Modifier.height(if (bodyText.isNotEmpty()) 8.dp else 0.dp))
                     NoteMediaContent(
-                        mediaItems = parsed.mediaItems,
+                        mediaItems = trailingMedia,
                         modifier = Modifier.fillMaxWidth(),
                         authorPubkey = event.pubkey,
                         sourceEventId = event.id,
                         podcast = event.parsedTags.any { it.name == "t" && it.value()?.equals("tbonepodcast", true) == true },
+                        pictureLimit = (2 - bodyInlineMedia.count { it is MediaItem.Image }).coerceAtLeast(0),
                     )
                 }
 
@@ -629,6 +677,8 @@ fun NoteCard(
 /** Between-posts hairline: hidden under Youniversal cards, kept at High contrast. */
 @Composable
 private fun PostCardDivider() {
+    // Meadowmark notes are separated by open sky and meadow, not hairlines.
+    if (meadowmarkInLandscape()) return
     if (showPostDividers(YouniversalTheme.enabled, YouniversalTheme.contrast)) {
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
     }
@@ -783,17 +833,35 @@ fun QuotedNoteCard(
         ?: event.parsedTags.firstOrNull { it.name == "q" }?.value()
     // The nested quote is drawn by the dedicated card below, not as a second
     // embedded note block inside the quoted body.
-    val bodyText = remember(event.id, nestedId) {
-        if (nestedId != null) stripQuoteRefs(parsed.text, nestedId) else parsed.text
+    val bodyText = remember(event.id, nestedId, parsed.inlineText) {
+        if (nestedId != null) stripQuoteRefs(parsed.inlineText, nestedId) else parsed.inlineText
+    }
+    val bodyInlineMedia = remember(bodyText, parsed.mediaItems) {
+        parsed.mediaItems.filter { it is MediaItem.Image && bodyText.contains(it.mediaUrl()) }
+    }
+    val trailingMedia = remember(bodyInlineMedia, parsed.mediaItems) {
+        parsed.mediaItems.filterNot { it in bodyInlineMedia }
     }
 
     val quoteShape = appCornerShape(MaterialTheme.shapes.small, RectangleShape)
+    val meadowmarkQuote = meadowmarkInLandscape()
+    val quoteBorder = if (meadowmarkQuote) dev.meadowmark.theme.Meadowmark.colors.cloudShade.copy(alpha = 0.74f) else BonyColors.Rule
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(quoteShape)
-            .border(1.dp, BonyColors.Rule, quoteShape)
-            .background(BonyColors.SurfaceAlt, quoteShape)
+            .border(1.dp, quoteBorder, quoteShape)
+            .then(
+                if (meadowmarkQuote) Modifier.background(
+                    Brush.verticalGradient(
+                        listOf(
+                            dev.meadowmark.theme.Meadowmark.colors.cloud.copy(alpha = 0.88f),
+                            dev.meadowmark.theme.Meadowmark.colors.cloudShade.copy(alpha = 0.86f),
+                        ),
+                    ),
+                    quoteShape,
+                ) else Modifier.background(BonyColors.SurfaceAlt, quoteShape),
+            )
             .then(
                 if (referenceUri != null)
                     Modifier.combinedClickable(onClick = { onThreadClick?.invoke(event.id) },
@@ -861,14 +929,23 @@ fun QuotedNoteCard(
                 quotedEvents = quotedEvents,
                 quoteNestingDepth = nestingDepth + 1,
                 quoteAncestors = quoteAncestors + event.id,
+                inlineMediaItems = bodyInlineMedia,
+                mediaAuthorPubkey = event.pubkey,
+                mediaSourceEventId = event.id,
+                mediaPodcast = event.parsedTags.any { it.name == "t" && it.value()?.equals("tbonepodcast", true) == true },
             )
         }
 
-        // Media inside a quoted note. This used to be dropped entirely, which is
-        // why an image in a quoted note was invisible on the feed.
-        if (parsed.mediaItems.isNotEmpty()) {
+        // Fallback for media supplied only by imeta tags and absent from body text.
+        if (trailingMedia.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            NoteMediaContent(mediaItems = parsed.mediaItems, authorPubkey = event.pubkey, sourceEventId = event.id, podcast = event.parsedTags.any { it.name == "t" && it.value()?.equals("tbonepodcast", true) == true })
+            NoteMediaContent(
+                mediaItems = trailingMedia,
+                authorPubkey = event.pubkey,
+                sourceEventId = event.id,
+                podcast = event.parsedTags.any { it.name == "t" && it.value()?.equals("tbonepodcast", true) == true },
+                pictureLimit = (2 - bodyInlineMedia.count { it is MediaItem.Image }).coerceAtLeast(0),
+            )
         }
 
         // NIP-88 poll options: render interactive PollCard when vote wiring is
@@ -944,7 +1021,7 @@ private fun ContentWarningVeil(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(BonyColors.Bg)
+            .then(if (meadowmarkInLandscape()) Modifier else Modifier.background(BonyColors.Bg))
             .clickable { onReveal() }
             .padding(horizontal = 14.dp, vertical = 14.dp),
     ) {
@@ -1066,7 +1143,7 @@ private fun NoteEngagementRow(
                     tint = if (repostPressed || quotePressed) BonyColors.Accent else BonyColors.TextMute,
                     onClick = { showRepostMenu = true },
                 )
-                DropdownMenu(expanded = showRepostMenu, onDismissRequest = { showRepostMenu = false }) {
+                MeadowmarkDropdownMenu(expanded = showRepostMenu, onDismissRequest = { showRepostMenu = false }) {
                     if (onBoost != null) DropdownMenuItem(
                         text = { Text("Repost") },
                         leadingIcon = { Icon(Icons.Outlined.Repeat, contentDescription = null) },
@@ -1166,9 +1243,8 @@ private fun NoteEngagementRow(
     }
     if (showZapDialog) {
         val sats = zapAmount.toLongOrNull()
-        androidx.compose.material3.AlertDialog(
+        MeadowmarkAlertDialog(
             onDismissRequest = { showZapDialog = false },
-            containerColor = BonyColors.Surface,
             title = { Text("Lightning zap", color = BonyColors.Text) },
             text = {
                 Column {
@@ -1179,17 +1255,38 @@ private fun NoteEngagementRow(
                         zapRecipient?.relayConfirmed == true -> "Recipient: ${zapRecipient!!.address}"
                         else -> "Unconfirmed cached recipient: ${zapRecipient?.address}. Verify the address before proceeding."
                     }, color = if (zapRecipient?.relayConfirmed == true) BonyColors.Text else BonyColors.Warn)
-                    androidx.compose.material3.OutlinedTextField(
-                        value = zapAmount,
-                        onValueChange = { value -> if (value.length <= 7 && value.all(Char::isDigit)) zapAmount = value },
-                        label = { Text("Amount (sats)") },
-                        singleLine = true,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    val amountChange: (String) -> Unit = { value ->
+                        if (value.length <= 7 && value.all(Char::isDigit)) zapAmount = value
+                    }
+                    val numericKeyboard = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
                     )
+                    if (dev.meadowmark.theme.Meadowmark.active) {
+                        MeadowmarkOutlinedField(
+                            value = zapAmount,
+                            onValueChange = amountChange,
+                            label = "Amount (sats)",
+                            singleLine = true,
+                            keyboardOptions = numericKeyboard,
+                            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                        )
+                    } else {
+                        androidx.compose.material3.OutlinedTextField(
+                            value = zapAmount,
+                            onValueChange = amountChange,
+                            label = { Text("Amount (sats)") },
+                            singleLine = true,
+                            keyboardOptions = numericKeyboard,
+                            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                        )
+                    }
                 }
             },
             confirmButton = {
-                androidx.compose.material3.TextButton(enabled = sats != null && sats in 1L..1_000_000L && !zapPending && zapLookupDone && zapRecipient != null && zapSender != null && activePubkey == zapSender, onClick = {
+                androidx.compose.material3.TextButton(
+                    modifier = if (dev.meadowmark.theme.Meadowmark.active) Modifier.brassZapShimmer(dev.meadowmark.theme.Meadowmark.colors) else Modifier,
+                    enabled = sats != null && sats in 1L..1_000_000L && !zapPending && zapLookupDone && zapRecipient != null && zapSender != null && activePubkey == zapSender,
+                    onClick = {
                     val amount = sats ?: return@TextButton
                     val address = zapRecipient?.address ?: return@TextButton
                     val sender = zapSender ?: return@TextButton

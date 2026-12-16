@@ -75,8 +75,11 @@ class SettingsScreenSearchState(
 
 @Composable
 fun rememberSettingsScreenSearch(query: String, limit: Int = Int.MAX_VALUE): SettingsScreenSearchState {
-    val hits = remember(query) {
+    val seasonalAccess = social.tbone.ui.theme.LocalSeasonalThemeAccess.current
+    val christmasVisible = social.tbone.ui.theme.SeasonalThemeSchedule.isChristmasVisible(seasonalAccess.localDate)
+    val hits = remember(query, christmasVisible) {
         if (query.isBlank()) emptyList() else SettingsSearchIndex.search(query, limit = limit)
+            .filterNot { it.entry.id == "settings.christmas_themes" && !christmasVisible }
     }
     return remember(query, hits) { SettingsScreenSearchState(query = query, hits = hits) }
 }

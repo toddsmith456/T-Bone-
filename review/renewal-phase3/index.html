@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meadowmark Renewal · Phase 3 visual verification</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f1e8;--paper:#fffdf7;--ink:#26342b;--muted:#66736a;--line:#d7ded4;--accent:#4e7552;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}header{padding:28px max(18px,calc((100% - 960px)/2));background:linear-gradient(125deg,#ddecf3,#f0efde 58%,#dcebd8);border-bottom:1px solid var(--line)}main{max-width:960px;margin:auto;padding:24px 18px 48px}h1{font-size:clamp(1.6rem,4vw,2.25rem);line-height:1.1;margin:8px 0}.tag{display:inline-block;padding:4px 10px;border-radius:99px;background:#fff;color:#375f43;font-size:.78rem;font-weight:750;letter-spacing:.04em;text-transform:uppercase}.lead{max-width:760px;color:#3f5548}.notice{padding:14px 16px;margin:18px 0;border-left:4px solid #b58d3c;border-radius:0 12px 12px 0;background:var(--paper)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}.card{overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--paper);box-shadow:0 6px 20px #1c302314}.card img{display:block;width:100%;height:auto;background:#e8e6dc}.body{padding:11px 13px 14px}.body h2{font-size:1rem;margin:0 0 4px}.body p{margin:0;color:var(--muted);font-size:.88rem}.foot{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem}@media(prefers-color-scheme:dark){:root{--bg:#171d19;--paper:#222b24;--ink:#e9efe8;--muted:#b6c1b6;--line:#3b483c}.card{box-shadow:0 6px 20px #0005}.notice{background:#252d26}}
+</style></head>
+<body>
+<header><span class="tag">Renewal Phase 3 · targeted fix verified</span><h1>Appearance segment boundaries</h1><p class="lead">The inactive time-of-day and ambient-motion options now have a clearly visible outline in both Birch palettes. This is a production-component capture, not a full Settings route.</p></header>
+<main>
+<div class="notice"><strong>Evidence:</strong> the before images in <a href="../renewal-phase2/index.html">the Phase 2 gallery</a> showed the inactive 1 dp outlines nearly disappearing in Spring Night. The targeted fix changes only the inactive border color to the existing TextDim role; labels, active accent, layout and callbacks are unchanged. Palette tests enforce at least 3:1 against both Birch surface tones.</div>
+<div class="grid">
+<article class="card"><a href="shots/appearance-day-xhdpi.png"><img src="shots/appearance-day-xhdpi.png" alt="Appearance controls, day Birch, xhdpi after stronger inactive borders"></a><div class="body"><h2>Day · xhdpi</h2><p>Inactive segment boundaries distinguish clearly from the Birch room; selected Day remains accented.</p></div></article>
+<article class="card"><a href="shots/appearance-night-xhdpi.png"><img src="shots/appearance-night-xhdpi.png" alt="Appearance controls, Spring Night Birch, xhdpi after stronger inactive borders"></a><div class="body"><h2>Spring Night · xhdpi</h2><p>Inactive outlines remain visible without changing the selected Night state or other controls.</p></div></article>
+</div>
+<p class="foot">Post-fix captures: Meadowmark CI run #87, commit <code>b2c2a990e9659eefbe1b04b3b394ed61885487c4</code>. Run succeeded including build, unit tests, privacy, signing/checksum and artifact upload. The full <code>BonyNavHost</code> route/state audit remains open; this gallery makes no full-route acceptance claim.</p>
+</main></body></html>

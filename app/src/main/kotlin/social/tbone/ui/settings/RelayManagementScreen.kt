@@ -1,5 +1,9 @@
 package social.tbone.ui.settings
 
+import dev.meadowmark.material.birchIvyRoom
+import dev.meadowmark.material.birchIvyPlaque
+import social.tbone.ui.meadowmark.MeadowmarkAwareSnackbarHost
+
 import social.tbone.ui.theme.appCornerShape
 import dev.youniversal.theme.YouniversalTheme
 import android.content.ClipData
@@ -47,7 +51,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import dev.youniversal.theme.YouniversalSnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -119,6 +122,10 @@ fun RelayManagementScreen(
     ) { uri -> if (uri != null) viewModel.importFrom(uri) }
 
     Scaffold(
+        modifier = Modifier.then(
+            if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyRoom(dev.meadowmark.theme.Meadowmark.colors) else Modifier,
+        ),
+        containerColor = if (dev.meadowmark.theme.Meadowmark.active) Color.Transparent else MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
                 title = { Text("Relay management") },
@@ -140,7 +147,7 @@ fun RelayManagementScreen(
                 },
             )
         },
-        snackbarHost = { YouniversalSnackbarHost(snackbar) },
+        snackbarHost = { MeadowmarkAwareSnackbarHost(snackbar) },
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -173,7 +180,7 @@ fun RelayManagementScreen(
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                         .appBorder(1.dp, BonyColors.Rule)
-                        .background(BonyColors.Surface)
+                        .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                         .padding(12.dp),
                 ) {
                     Text("Import / Export", style = MaterialTheme.typography.titleSmall.copy(color = BonyColors.Text))
@@ -219,7 +226,7 @@ fun RelayManagementScreen(
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                         .appBorder(1.dp, BonyColors.Rule)
-                        .background(BonyColors.Surface)
+                        .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -337,7 +344,7 @@ fun RelayManagementScreen(
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                         .clip(appCornerShape(MaterialTheme.shapes.extraSmall, RoundedCornerShape(8.dp)))
-                        .background(BonyColors.Surface)
+                        .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
                         .appBorder(1.dp, BonyColors.Rule)
                         .padding(12.dp),
                 ) {

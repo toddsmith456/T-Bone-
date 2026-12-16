@@ -53,6 +53,7 @@ fun ObservedNoteCard(
     onQuote: ((Event) -> Unit)? = null,
     onLike: ((Event) -> Unit)? = null,
     onPollVote: ((Event, List<String>) -> Unit)? = null,
+    landmark: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val isRepost = event.kind == EventKind.REPOST || event.kind == EventKind.GENERIC_REPOST
@@ -174,6 +175,7 @@ fun ObservedNoteCard(
         fullContent = fullContent,
         showReplyContext = showReplyContext,
         isPinned = isPinned,
+        landmark = landmark,
         modifier = modifier,
     )
 }
