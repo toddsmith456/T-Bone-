@@ -89,7 +89,6 @@ import social.tbone.ui.components.UserAvatar
 import social.tbone.ui.components.BottomTab
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.meadowmark.MeadowmarkFeedViewport
-import social.tbone.ui.meadowmark.MeadowmarkDockGlassSurface
 import social.tbone.ui.meadowmark.meadowmarkSharedNote
 import social.tbone.ui.meadowmark.MEADOWMARK_DOCK_CLEARANCE_DP
 import social.tbone.ui.meadowmark.meadowmarkInLandscape
@@ -966,7 +965,6 @@ private fun FeedTabStrip(
 ) {
     val youniversal = YouniversalTheme.enabled
     val meadowmark = dev.meadowmark.theme.Meadowmark.active
-    val selectorShape = RoundedCornerShape(26.dp)
     val effectiveFontScale = LocalDensity.current.fontScale.coerceAtLeast(0.1f)
     // Youniversal composes its text scale with Android's system scale. Cap the
     // rendered tab-label size so large accessibility/theme scales cannot force a
@@ -1065,13 +1063,13 @@ private fun FeedTabStrip(
             }
         }
         if (meadowmark) {
-            MeadowmarkDockGlassSurface(selectorModifier, selectorShape) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    content = stripContent,
-                )
-            }
+            // Keep only the tab strip itself over the landscape; don't add a
+            // glass shelf, border, reflection, or material backdrop around it.
+            Row(
+                modifier = selectorModifier,
+                verticalAlignment = Alignment.CenterVertically,
+                content = stripContent,
+            )
         } else {
             Row(
                 modifier = selectorModifier.background(BonyColors.Surface),

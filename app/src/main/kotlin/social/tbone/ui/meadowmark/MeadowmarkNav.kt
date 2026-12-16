@@ -128,14 +128,125 @@ fun MeadowmarkBottomBar(
     }
 }
 
-/** A transparent floating dock; individual active tabs keep their own accent. */
+/** A dock-only translucent surface so the broader glass kit stays unchanged.
+ *
+ * The dock floats over the feed landscape (see FeedScreen / WithBottomBar overlay),
+ * so this frosted gradient, top sheen, inner rim and fine grain read as smooth
+ * glass over sky/meadow and scrolling notes — not as a flat card over page.
+ * A translucent tint, grain, reflection and rim keep the result legible and
+ * recognizably glass without relying on platform blur or runtime shaders.
+ */
 @Composable
 internal fun MeadowmarkDockGlassSurface(
     modifier: Modifier,
     shape: RoundedCornerShape,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    Box(modifier = modifier.clip(shape), content = content)
+    val colors = Meadowmark.colors
+    val night = colors.isNight
+    val solid = Meadowmark.environment.reduceTransparency
+    // Frosted but legible over bright landscape: enough surface tint for
+    // flower/label contrast, enough translucency for sky/meadow to show through.
+    val surfaceAlphas = when {
+        solid && night -> listOf(0.92f, 0.97f, 0.94f)
+        solid -> listOf(0.94f, 0.98f, 0.96f)
+        night -> listOf(0.56f, 0.72f, 0.62f)
+        else -> listOf(0.52f, 0.68f, 0.58f)
+    }
+    val textures = LocalMeadowmarkTextures.current
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    0f to colors.surface.copy(alpha = surfaceAlphas[0]),
+                    0.16f to colors.surface.copy(alpha = surfaceAlphas[1]),
+                    1f to colors.surface.copy(alpha = surfaceAlphas[2]),
+                ),
+                shape,
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (night) 0.45f else 0.85f),
+                        colors.rule.copy(alpha = if (solid) 0.85f else 0.60f),
+                    ),
+                ),
+                shape = shape,
+            ),
+        content = {
+            // Fine frost grain behind the tabs (never over text/icons).
+            if (textures != null && !solid) {
+                Image(
+                    bitmap = textures.cloudGrain,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer { alpha = if (night) 0.08f else 0.06f },
+                    contentScale = ContentScale.FillBounds,
+                )
+            }
+            // Soft top reflection.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = if (night) 0.10f else 0.22f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+            // Crisp top sheen line.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = if (night) 0.25f else 0.65f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+            // Inner rim for a softly lit edge (like MorningDew, quieter).
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .padding(1.dp)
+                    .border(
+                        width = 0.7.dp,
+                        color = Color.White.copy(alpha = if (night) 0.12f else 0.35f),
+                        shape = RoundedCornerShape(25.dp),
+                    ),
+            )
+            // Gentle bottom shade to ground the shelf.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(14.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Transparent,
+                                colors.ink.copy(alpha = if (night) 0.18f else 0.08f),
+                            ),
+                        ),
+                    ),
+            )
+            content()
+        },
+    )
 }
 
 @Composable
