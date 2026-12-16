@@ -71,6 +71,7 @@ fun meadowmarkFlower(source: FeedSource): ImageVector = when (source) {
     is FeedSource.Relay -> JewelGarden.lavender
     is FeedSource.Hashtag -> JewelGarden.clover
     is FeedSource.Polls -> JewelGarden.pansy
+    is FeedSource.Custom -> JewelGarden.daisy
     is FeedSource.Unsupported -> JewelGarden.fiddlehead
 }
 
