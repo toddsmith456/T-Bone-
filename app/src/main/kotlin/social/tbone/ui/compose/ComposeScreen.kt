@@ -288,18 +288,9 @@ fun ComposeScreen(
         focusRequester.requestFocus()
     }
 
-    fun insertAsciiArt(art: String, wrapForAlignment: Boolean) {
-        val payload = asciiArtForInsertion(art, wrapForAlignment)
-        val (updatedText, caret) = insertAsciiArtAtSelection(
-            current = fieldValue.text,
-            selectionStart = fieldValue.selection.start,
-            selectionEnd = fieldValue.selection.end,
-            art = payload,
-        )
-        caretGuard = null
-        fieldValue = TextFieldValue(updatedText, selection = TextRange(caret), composition = null)
+    fun attachAsciiArtImage(uri: android.net.Uri) {
         showAsciiArtPicker = false
-        focusRequester.requestFocus()
+        viewModel.attachMedia(uri, "image", preservePng = true)
     }
 
     // Uploaded media references live below the writing area. Keep the typing
@@ -779,7 +770,7 @@ fun ComposeScreen(
     if (showAsciiArtPicker) {
         AsciiArtPickerDialog(
             onDismiss = { showAsciiArtPicker = false },
-            onInsert = ::insertAsciiArt,
+            onUseImage = ::attachAsciiArtImage,
         )
     }
     if (showPreview) {

@@ -206,6 +206,8 @@ class ComposeViewModel @Inject constructor(
         val preserveOriginalAudio: Boolean = false,
         val audioCategory: String = "TboneMusic",
         val recoverableAudio: Boolean = false,
+        /** Keep generated monochrome art lossless instead of JPEG recompression. */
+        val preservePng: Boolean = false,
     )
 
     /** Display hints measured at upload time, keyed by the uploaded URL. */
@@ -454,7 +456,14 @@ class ComposeViewModel @Inject constructor(
     }
 
     /** Queue one upload; multiple picker results are processed sequentially and all URLs kept. */
-    fun attachMedia(uri: Uri, kind: String, preserveOriginalAudio: Boolean = false, audioCategory: String = "TboneMusic", recoverableAudio: Boolean = false) {
+    fun attachMedia(
+        uri: Uri,
+        kind: String,
+        preserveOriginalAudio: Boolean = false,
+        audioCategory: String = "TboneMusic",
+        recoverableAudio: Boolean = false,
+        preservePng: Boolean = false,
+    ) {
         if (kind !in setOf("image", "video", "audio", "file")) return
         if (recoverableAudio) {
             failedAudioRequest = null
@@ -469,7 +478,15 @@ class ComposeViewModel @Inject constructor(
             pendingUploads += 1
             _uiState.update { it.copy(isUploading = true) }
             val queued = mediaUploadQueue.trySend(
-                MediaUploadRequest(uri, kind, selectedServer, preserveOriginalAudio && kind == "audio", if (audioCategory == "TbonePodcast") audioCategory else "TboneMusic", recoverableAudio),
+                MediaUploadRequest(
+                    uri = uri,
+                    kind = kind,
+                    preferredServer = selectedServer,
+                    preserveOriginalAudio = preserveOriginalAudio && kind == "audio",
+                    audioCategory = if (audioCategory == "TbonePodcast") audioCategory else "TboneMusic",
+                    recoverableAudio = recoverableAudio,
+                    preservePng = preservePng && kind == "image",
+                ),
             )
             if (queued.isFailure) {
                 pendingUploads = (pendingUploads - 1).coerceAtLeast(0)
@@ -502,7 +519,12 @@ class ComposeViewModel @Inject constructor(
             if (request.recoverableAudio) audioOwner = signer.pubkey
             val compress = appSettings.blossomCompress.value
             val prepared = when (request.kind) {
-                "image" -> MediaProcessor.prepareImageMedia(context, request.uri, compress = compress)
+                "image" -> MediaProcessor.prepareImageMedia(
+                    context,
+                    request.uri,
+                    compress = compress,
+                    preservePng = request.preservePng,
+                )
                 "video" -> MediaProcessor.prepareVideoMedia(context, request.uri, compress = compress)
                 "audio" -> MediaProcessor.prepareAudioMedia(
                     context,

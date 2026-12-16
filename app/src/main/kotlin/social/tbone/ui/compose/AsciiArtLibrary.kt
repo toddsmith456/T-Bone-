@@ -11,6 +11,7 @@ internal data class AsciiArtItem(
     val art: String,
     val tags: List<String> = emptyList(),
     val custom: Boolean = false,
+    val credit: String? = null,
 )
 
 /** A small, original, offline-first pack. All works here are authored for T-Bone. */
@@ -23,11 +24,12 @@ internal object AsciiArtLibrary {
     const val NOSTR = "Nostr & Lightning"
     const val BANNERS = "Banners"
     const val UNICODE = "Unicode & Kaomoji"
+    const val MONEY_TECH = "Money & Tech"
     const val MY_ART = "My Art"
     const val FAVORITES = "Favorites"
     const val RECENT = "Recent"
 
-    val categories = listOf(FEATURED, FACES, ANIMALS, NATURE, CELEBRATIONS, NOSTR, BANNERS, UNICODE, MY_ART, FAVORITES, RECENT)
+    val categories = listOf(FEATURED, FACES, ANIMALS, NATURE, CELEBRATIONS, NOSTR, BANNERS, UNICODE, MONEY_TECH, MY_ART, FAVORITES, RECENT)
 
     val builtIns: List<AsciiArtItem> = listOf(
         item("face-wink", "Little wink", FACES, ";-)", "wink", "classic"),
@@ -57,11 +59,10 @@ internal object AsciiArtLibrary {
         item("rabbit", "Bunny", ANIMALS, "(\\_/ )\n(='.'=)\n(\")_(\")", "rabbit", "cute"),
         item("dog", "Good dog", ANIMALS, " / \\__\n(    @\\___\n /         O\n/   (_____/\n/_____/   U", "dog", "puppy"),
         item("butterfly", "Butterfly", ANIMALS, " .==-. .-==.\n  \\  \\ /  /\n   \\  Y  /\n    >   <\n   /  .  \\\n  /__/ \\__\\", "butterfly", "insect"),
-        item("snail", "Slow and steady", ANIMALS, "  _@/\n /\\\n/  \\____", "snail", "slow"),
         item("whale", "Tiny whale", ANIMALS, "    __\n___( o)\n\\ <_. )\n `---'", "whale", "ocean"),
         item("penguin", "Penguin", ANIMALS, "  .--.\n ( o_o )\n /|   |\\\n  /   \\", "penguin", "bird"),
 
-        item("sunrise", "Sunrise", NATURE, "   \\  |  /\n    .-*- .\n  -- (   ) --\n    `-*-'\n  /  |  \\", "sun", "morning"),
+        item("sunrise", "Sunrise", NATURE, "        \\ | /\n     --  *  --\n        / | \\\n     .-\"\"\"\"\"\"-.\n   .'   dawn   '.\n  '-------------'", "sun", "morning"),
         item("mountains", "Mountain pass", NATURE, "       /\\        /\\\n  /\\  /  \\  /\\  /  \\\n /  \\/    \\/  \\/    \\\n/________________________\\", "mountain", "landscape"),
         item("tree", "Evergreen", NATURE, "    *\n   /\\\n  /..\\\n /....\\\n/......\\\n   ||\n   ||", "tree", "forest"),
         item("flower", "Wildflower", NATURE, "  .-.-.\n (  :  )\n  '-:-'\n   /|\\\n    |\n   / \\", "flower", "spring"),
@@ -82,7 +83,6 @@ internal object AsciiArtLibrary {
         item("bolt", "Lightning bolt", NOSTR, "     /\\\n    /  \\\n   / /\\ \\\n  / /  \\ \\\n /_/    \\_\\\n  \\      /\n   \\____/", "lightning", "zap"),
         item("relay", "Relay tower", NOSTR, "     /\\\n    /  \\\n   /____\\\n     ||\n  ___||___\n /   ||   \\\n/____||____\\", "nostr", "relay"),
         item("key", "Key pair", NOSTR, "  .----.       .----.\n / .--. \\     / .--. \\\n| |    | |<==>| |    | |\n \\ '--' /     \\ '--' /\n  '----'       '----'", "keys", "identity"),
-        item("zap", "Zap!", NOSTR, "  N\n /|\\\n/ | \\\n  |  \\n  |\n  *", "zap", "lightning"),
         item("network", "A small network", NOSTR, "  (o)----(o)\n   | \\  / |\n   |  \\/  |\n   |  /\\  |\n  (o)----(o)", "network", "peers"),
         item("be-kind", "Be kind online", NOSTR, "+------------------+\n|  stay curious.   |\n|  be kind.        |\n|  verify sources. |\n+------------------+", "kindness", "community"),
 
@@ -105,10 +105,36 @@ internal object AsciiArtLibrary {
         item("kaomoji-please", "Please", UNICODE, "(人 •͈ᴗ•͈)", "please", "thanks"),
         item("kaomoji-confused", "Confused", UNICODE, "(・・?)", "confused", "question"),
         item("kaomoji-wave", "See you", UNICODE, "ヾ(＾-＾)ノ", "bye", "wave"),
+
+        // Selected pieces from the Interledger ASCII-art gallery. Its README
+        // licenses submitted work CC BY 4.0; artist and license are printed in
+        // the generated PNG. Individual source URLs are documented in
+        // docs/ascii-art-credits.md.
+        item("gallery-ledger-relay", "Ledger Relay", MONEY_TECH,
+            "  .-.             .-.             .-.\n ( A ) ===[ $ ]= ( B ) ===[ $ ]= ( C )\n  '-'             '-'             '-'\n\n     one payment, routed hop by hop\n       across independent ledgers",
+            "payments", "network", credit = "@Eras256 · CC BY 4.0"),
+        item("gallery-piggy-bank", "Piggy Bank", MONEY_TECH,
+            "           ( $ )\n            '-'\n             |\n      .-\"\"\"\"__\"\"\"\"-.\n     /                \\n    |   o          o   |\n    |       .----.     |\n    |       |o  o|     |\n    |       '----'     |\n     \\                /\n      '-............-'\n        |_|      |_|\n      every cent counts",
+            "saving", "money", credit = "@sonu7089 · CC BY 4.0"),
+        item("gallery-hidden-fees-ghost", "The Ghost of Hidden Fees", MONEY_TECH,
+            "       .-\"\"\"-.\n      /       \\     .--------------------.\n     |  O   O  |   <  boo! hidden fees!  |\n     |    o    |    '--------------------'\n     |         |\n     |         |\n     '.^.^.^.^.'",
+            "ghost", "fees", credit = "@bibschan · CC BY 4.0"),
+        item("gallery-midnight-bat", "Midnight Money Bat", MONEY_TECH,
+            "       /\\                 /\\\n      /  \\               /  \\n     /    \\____     ____/    \\n    /          \\___/          \\n   /   /\\      ($.$)      /\\   \\n  /___/  \\_____/ $ \\_____/  \\___\\\n\n     \"Flying high on financial freedom\"",
+            "bat", "finance", credit = "@anurag2787 · CC BY 4.0"),
+        item("gallery-vault", "The Vault", MONEY_TECH,
+            "      _________________\n     /  ___________    \\n    |  /           \\    |\n    | |     .-.     |   |\n    | |    ( 0 )    |   |\n    | |     '-'     |   |\n    |  \\___________/    |\n     \\_________________/\n            VAULT",
+            "vault", "savings", credit = "@Eras256 · CC BY 4.0"),
     )
 
-    private fun item(id: String, title: String, category: String, art: String, vararg tags: String) =
-        AsciiArtItem(id, title, category, art, tags.toList())
+    private fun item(
+        id: String,
+        title: String,
+        category: String,
+        art: String,
+        vararg tags: String,
+        credit: String? = null,
+    ) = AsciiArtItem(id, title, category, art, tags.toList(), credit = credit)
 }
 
 /** Device-local favorites, recents, and user-created pieces; no account or network sync. */
@@ -180,23 +206,3 @@ internal object AsciiArtStore {
     }
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }
-
-internal fun insertAsciiArtAtSelection(
-    current: String,
-    selectionStart: Int,
-    selectionEnd: Int,
-    art: String,
-): Pair<String, Int> {
-    val start = minOf(selectionStart, selectionEnd).coerceIn(0, current.length)
-    val end = maxOf(selectionStart, selectionEnd).coerceIn(start, current.length)
-    val before = current.substring(0, start)
-    val after = current.substring(end)
-    val prefix = if (before.isNotEmpty() && !before.endsWith('\n')) "\n\n" else ""
-    val suffix = if (after.isNotEmpty() && !after.startsWith('\n')) "\n\n" else ""
-    val inserted = prefix + art + suffix
-    val result = before + inserted + after
-    return result to (before.length + prefix.length + art.length)
-}
-
-internal fun asciiArtForInsertion(art: String, wrapForAlignment: Boolean): String =
-    if (wrapForAlignment) "```text\n$art\n```" else art

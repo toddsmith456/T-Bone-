@@ -6,26 +6,19 @@ import org.junit.Test
 
 class AsciiArtLibraryTest {
     @Test
-    fun catalogIncludesUnicodeAndAtLeastFiftyOriginalEntries() {
+    fun catalogRetainsUnicodeAndLocallyAuthoredCollections() {
         assertTrue(AsciiArtLibrary.builtIns.size >= 50)
         assertTrue(AsciiArtLibrary.builtIns.any { it.category == AsciiArtLibrary.UNICODE })
+        assertTrue(AsciiArtLibrary.categories.contains(AsciiArtLibrary.MY_ART))
+        assertTrue(AsciiArtLibrary.categories.contains(AsciiArtLibrary.MONEY_TECH))
         assertEquals(AsciiArtLibrary.builtIns.size, AsciiArtLibrary.builtIns.map { it.id }.toSet().size)
     }
 
     @Test
-    fun insertsAtCursorAndKeepsArtVerbatim() {
-        val art = " /\\_/\\\n( o.o )\n > ^ <"
-        val (text, caret) = insertAsciiArtAtSelection("hello", 5, 5, art)
-        assertEquals("hello\n\n$art", text)
-        assertEquals("hello\n\n".length + art.length, caret)
-    }
-
-    @Test
-    fun replacesSelectionAndAddsOptionalWrapper() {
-        val wrapped = asciiArtForInsertion("(=^.^=)", wrapForAlignment = true)
-        assertEquals("```text\n(=^.^=)\n```", wrapped)
-        val (text, caret) = insertAsciiArtAtSelection("left right", 5, 10, wrapped)
-        assertEquals("left \n\n$wrapped", text)
-        assertEquals("left \n\n".length + wrapped.length, caret)
+    fun curatedArchiveItemsCarryVisibleAttributionMetadata() {
+        val credited = AsciiArtLibrary.builtIns.filter { it.credit != null }
+        assertEquals(5, credited.size)
+        assertTrue(credited.all { it.credit!!.contains("CC BY 4.0") })
+        assertTrue(credited.all { it.art.isNotBlank() })
     }
 }

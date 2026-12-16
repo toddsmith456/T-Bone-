@@ -139,13 +139,22 @@ object MediaProcessor {
         return PreparedMedia(sourceCopy, mime, extension)
     }
 
-    /** Re-encodes an image URI to a clean JPEG and reports it as such. */
+    /** Prepares a clean image for upload; generated art can opt into lossless PNG. */
     suspend fun prepareImageMedia(
         context: Context,
         uri: Uri,
         maxBytes: Long? = null,
         compress: Boolean = true,
+        preservePng: Boolean = false,
     ): PreparedMedia? {
+        // Generated text art is deliberately kept lossless: JPEG ringing around
+        // one-pixel strokes makes small white lettering visibly fuzzy.
+        if (preservePng) {
+            val png = copyToCache(context, uri, "png", "tbone_art", FILE_MAX_BYTES, FILE_TOO_BIG_MESSAGE)
+                ?: return null
+            val (width, height) = imageSizeOf(png)
+            return PreparedMedia(png, "image/png", "png", width, height)
+        }
         // Animated GIFs must stay GIFs: the JPEG pipeline keeps only the first
         // frame, so a picked GIF is copied byte-for-byte instead. When a byte
         // cap is set (the 800 KB avatar limit) an oversized GIF falls through

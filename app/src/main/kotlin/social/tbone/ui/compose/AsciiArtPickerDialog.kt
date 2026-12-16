@@ -4,18 +4,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.OutlinedTextField
@@ -36,12 +32,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.asImageBitmap
+import android.net.Uri
 import social.tbone.ui.theme.BonyColors
 import social.tbone.ui.theme.BonyType
 import social.tbone.ui.theme.appBorder
@@ -50,18 +47,16 @@ import dev.meadowmark.theme.Meadowmark
 @Composable
 internal fun AsciiArtPickerDialog(
     onDismiss: () -> Unit,
-    onInsert: (art: String, wrapForAlignment: Boolean) -> Unit,
+    onUseImage: (uri: Uri) -> Unit,
 ) {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
-    var copied by remember { mutableStateOf(false) }
     var customItems by remember { mutableStateOf(AsciiArtStore.userItems(context)) }
+    var imageError by remember { mutableStateOf<String?>(null) }
     var favoriteIds by remember { mutableStateOf(AsciiArtStore.favorites(context)) }
     var recentIds by remember { mutableStateOf(AsciiArtStore.recents(context)) }
     var category by remember { mutableStateOf(AsciiArtLibrary.FEATURED) }
     var query by remember { mutableStateOf("") }
     var selectedId by remember { mutableStateOf<String?>(null) }
-    var wrapForAlignment by remember { mutableStateOf(false) }
     var editItem by remember { mutableStateOf<AsciiArtItem?>(null) }
     var creatingArt by remember { mutableStateOf(false) }
 
@@ -99,7 +94,7 @@ internal fun AsciiArtPickerDialog(
             if (editItem == null && !creatingArt) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("ASCII ART", style = BonyType.button.copy(color = BonyColors.Text))
+                        Text("ASCII ART IMAGES", style = BonyType.button.copy(color = BonyColors.Text))
                         Text("Offline collection · personal art stays on this device", style = BonyType.caption.copy(color = BonyColors.TextMute))
                     }
                     Text("×", style = BonyType.body.copy(color = BonyColors.TextMute), modifier = Modifier.clickable(onClick = onDismiss).padding(6.dp))
@@ -162,11 +157,7 @@ internal fun AsciiArtPickerDialog(
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Text(item.title, style = BonyType.tag.copy(color = BonyColors.Text))
-                                Text(
-                                    item.art.lines().take(3).joinToString("\n").take(150),
-                                    style = BonyType.caption.copy(color = BonyColors.TextMute, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 14.sp),
-                                    maxLines = 3,
-                                )
+                                Text(item.category, style = BonyType.caption.copy(color = BonyColors.TextMute), maxLines = 1)
                             }
                             Text(
                                 if (item.id in favoriteIds) "★" else "☆",
@@ -183,20 +174,22 @@ internal fun AsciiArtPickerDialog(
                 }
                 Spacer(Modifier.height(10.dp))
                 selected?.let { item ->
+                    val preview = remember(item.id, item.art, item.credit) { AsciiArtImageRenderer.render(item.art, item.credit) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(item.title, style = BonyType.tag.copy(color = BonyColors.Text), modifier = Modifier.weight(1f))
                         Text("${item.art.lines().size} lines · ${item.art.lines().maxOfOrNull(String::length) ?: 0} columns", style = BonyType.caption.copy(color = BonyColors.TextMute))
                     }
-                    Box(
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 116.dp)
-                            .background(BonyColors.Surface, RoundedCornerShape(8.dp))
-                            .border(1.dp, BonyColors.Rule, RoundedCornerShape(8.dp))
-                            .horizontalScroll(rememberScrollState())
-                            .verticalScroll(rememberScrollState())
-                            .padding(10.dp),
-                    ) {
-                        Text(item.art, style = BonyType.caption.copy(color = BonyColors.Text, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 16.sp))
-                    }
+                    Spacer(Modifier.height(6.dp))
+                    Image(
+                        bitmap = preview.asImageBitmap(),
+                        contentDescription = "${item.title}, white art on black",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp)
+                            .background(androidx.compose.ui.graphics.Color.Black, RoundedCornerShape(8.dp))
+                            .border(1.dp, BonyColors.Rule, RoundedCornerShape(8.dp)),
+                    )
+                    Text("White on black · lossless PNG · preview before adding", style = BonyType.caption.copy(color = BonyColors.TextMute), modifier = Modifier.padding(top = 5.dp))
+                    imageError?.let { Text(it, style = BonyType.caption.copy(color = BonyColors.Danger)) }
                     if (item.custom) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text("Edit", style = BonyType.caption.copy(color = BonyColors.Accent), modifier = Modifier.clickable { editItem = item }.padding(vertical = 5.dp))
@@ -208,37 +201,21 @@ internal fun AsciiArtPickerDialog(
                             }.padding(vertical = 5.dp))
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = wrapForAlignment, onCheckedChange = { wrapForAlignment = it }, modifier = Modifier.size(36.dp))
-                        Text("Wrap in ```text block (optional)", style = BonyType.caption.copy(color = BonyColors.TextMute))
-                    }
-                    Text(
-                        "Raw text is the default. Some other Nostr clients may not preserve spacing or line alignment.",
-                        style = BonyType.caption.copy(color = BonyColors.TextMute),
-                    )
                     Spacer(Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            if (copied) "Copied ✓" else "Copy",
-                            style = BonyType.tag.copy(color = BonyColors.Accent),
-                            modifier = Modifier.clickable {
-                                val chosen = selected ?: return@clickable
-                                clipboard.setText(AnnotatedString(asciiArtForInsertion(chosen.art, wrapForAlignment)))
-                                AsciiArtStore.markRecent(context, chosen.id)
-                                recentIds = AsciiArtStore.recents(context)
-                                copied = true
-                            }.padding(horizontal = 10.dp, vertical = 10.dp),
-                        )
-                        Button(
-                            onClick = {
-                                val chosen = selected ?: return@Button
-                                AsciiArtStore.markRecent(context, chosen.id)
-                                recentIds = AsciiArtStore.recents(context)
-                                onInsert(chosen.art, wrapForAlignment)
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) { Text("Insert at cursor") }
-                    }
+                    Button(
+                        onClick = {
+                            val chosen = selected ?: return@Button
+                            imageError = null
+                            runCatching { AsciiArtImageRenderer.savePng(preview, context.cacheDir) }
+                                .onSuccess { file ->
+                                    AsciiArtStore.markRecent(context, chosen.id)
+                                    recentIds = AsciiArtStore.recents(context)
+                                    onUseImage(Uri.fromFile(file))
+                                }
+                                .onFailure { imageError = "Could not prepare this image. Please try again." }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Add image to post") }
                 }
             } else {
                 ArtEditor(
