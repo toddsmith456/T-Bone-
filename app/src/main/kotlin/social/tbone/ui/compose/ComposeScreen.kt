@@ -135,6 +135,7 @@ fun ComposeScreen(
     val accountSwitcherStyle by viewModel.accountSwitcherStyle.collectAsStateWithLifecycle()
     val profiles by viewModel.profiles.collectAsStateWithLifecycle()
     var showPreview by rememberSaveable { mutableStateOf(false) }
+    var showAsciiArtPicker by rememberSaveable { mutableStateOf(false) }
     var letterFolded by remember { mutableStateOf(false) }
     val meadowmarkActive = Meadowmark.active
     val reduceMotion = Meadowmark.environment.reduceMotion
@@ -284,6 +285,20 @@ fun ComposeScreen(
             selection = TextRange(caret),
             composition = null,
         )
+        focusRequester.requestFocus()
+    }
+
+    fun insertAsciiArt(art: String, wrapForAlignment: Boolean) {
+        val payload = asciiArtForInsertion(art, wrapForAlignment)
+        val (updatedText, caret) = insertAsciiArtAtSelection(
+            current = fieldValue.text,
+            selectionStart = fieldValue.selection.start,
+            selectionEnd = fieldValue.selection.end,
+            art = payload,
+        )
+        caretGuard = null
+        fieldValue = TextFieldValue(updatedText, selection = TextRange(caret), composition = null)
+        showAsciiArtPicker = false
         focusRequester.requestFocus()
     }
 
@@ -709,6 +724,15 @@ fun ComposeScreen(
                     onClick = { filePicker.launch("*/*") },
                 )
                 Spacer(Modifier.width(10.dp))
+                Text(
+                    "ASCII",
+                    style = BonyType.caption.copy(color = if (showAsciiArtPicker) BonyColors.Accent else BonyColors.TextMute),
+                    modifier = Modifier
+                        .appBorder(1.dp, if (showAsciiArtPicker) BonyColors.AccentDim else BonyColors.Rule)
+                        .clickable(enabled = !uiState.isPublishing) { showAsciiArtPicker = true }
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                )
+                Spacer(Modifier.width(10.dp))
                 // "@" drops a @ at the caret and pops the mention picker.
                 Text("@", style = BonyType.meta.copy(
                         color = if (mentionQuery != null) BonyColors.Accent else BonyColors.TextMute,
@@ -750,6 +774,12 @@ fun ComposeScreen(
         MeadowmarkAwareSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+    if (showAsciiArtPicker) {
+        AsciiArtPickerDialog(
+            onDismiss = { showAsciiArtPicker = false },
+            onInsert = ::insertAsciiArt,
         )
     }
     if (showPreview) {

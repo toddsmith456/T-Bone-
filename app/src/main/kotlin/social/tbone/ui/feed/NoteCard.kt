@@ -332,12 +332,6 @@ fun NoteCard(
     // ── Kind-1068 poll ───────────────────────────────────────────────────────
     if (event.kind == EventKind.POLL) {
         val parsedPoll = remember(event.id) { parseEventContent(event) }
-        val pollInlineMedia = remember(parsedPoll.inlineText, parsedPoll.mediaItems) {
-            parsedPoll.mediaItems.filter { it is MediaItem.Image && parsedPoll.inlineText.contains(it.mediaUrl()) }
-        }
-        val pollTrailingMedia = remember(pollInlineMedia, parsedPoll.mediaItems) {
-            parsedPoll.mediaItems.filterNot { it in pollInlineMedia }
-        }
         Column(
             modifier = modifier
                 .then(cardContainerModifier)
@@ -388,7 +382,7 @@ fun NoteCard(
             // Question text
             if (parsedPoll.text.isNotEmpty()) {
                 NoteBodyText(
-                    content = parsedPoll.inlineText,
+                    content = parsedPoll.text,
                     style = BonyType.body.copy(color = BonyColors.Text),
                     maxLines = 12,
                     expandable = !fullContent,
@@ -398,16 +392,12 @@ fun NoteCard(
                     onOpenNote = { onThreadClick?.invoke(event.id) },
                     profiles = profiles,
                     quotedEvents = quotedEvents,
-                    inlineMediaItems = pollInlineMedia,
-                    mediaAuthorPubkey = event.pubkey,
-                    mediaSourceEventId = event.id,
-                    mediaPodcast = event.parsedTags.any { it.name == "t" && it.value()?.equals("tbonepodcast", true) == true },
                 )
                 Spacer(Modifier.height(8.dp))
             }
-            if (pollTrailingMedia.isNotEmpty()) {
+            if (parsedPoll.mediaItems.isNotEmpty()) {
                 NoteMediaContent(
-                    mediaItems = pollTrailingMedia,
+                    mediaItems = parsedPoll.mediaItems,
                     modifier = Modifier.fillMaxWidth(),
                     authorPubkey = event.pubkey,
                     sourceEventId = event.id,
@@ -470,15 +460,12 @@ fun NoteCard(
     // When a quote is present, drop its raw nostr:nevent1…/note1… URI from the
     // body — the quoted note is rendered as a card below, so the URI must
     // never appear as a fake "nevent" link inside the text.
-    val bodyText = remember(event.id, quotedRefId, parsed.inlineText) {
-        if (quotedRefId != null) stripQuoteRefs(parsed.inlineText, quotedRefId) else parsed.inlineText
+    val bodyText = remember(event.id, quotedRefId, parsed.text) {
+        if (quotedRefId != null) stripQuoteRefs(parsed.text, quotedRefId) else parsed.text
     }
-    val bodyInlineMedia = remember(bodyText, parsed.mediaItems) {
-        parsed.mediaItems.filter { it is MediaItem.Image && bodyText.contains(it.mediaUrl()) }
-    }
-    val trailingMedia = remember(bodyInlineMedia, parsed.mediaItems) {
-        parsed.mediaItems.filterNot { it in bodyInlineMedia }
-    }
+    // Keep attachments outside the height-clipped text preview. This is the
+    // previous Beta layout: long prose may collapse, but pictures never do.
+    val trailingMedia = parsed.mediaItems
 
     Column(
         modifier = modifier
@@ -593,14 +580,10 @@ fun NoteCard(
                         // The explicit quote card below owns this reference;
                         // never let NoteBodyText render the same event a second time.
                         quotedEvents = inlineQuotedEvents,
-                        inlineMediaItems = bodyInlineMedia,
-                        mediaAuthorPubkey = event.pubkey,
-                        mediaSourceEventId = event.id,
-                        mediaPodcast = event.parsedTags.any { it.name == "t" && it.value()?.equals("tbonepodcast", true) == true },
                     )
                 }
 
-                // Media referenced only by imeta tags (not present inline in prose).
+                // Attachments render after the collapsible prose, never inside its clip.
                 if (trailingMedia.isNotEmpty()) {
                     Spacer(Modifier.height(if (bodyText.isNotEmpty()) 8.dp else 0.dp))
                     NoteMediaContent(
@@ -831,15 +814,10 @@ fun QuotedNoteCard(
         ?: event.parsedTags.firstOrNull { it.name == "q" }?.value()
     // The nested quote is drawn by the dedicated card below, not as a second
     // embedded note block inside the quoted body.
-    val bodyText = remember(event.id, nestedId, parsed.inlineText) {
-        if (nestedId != null) stripQuoteRefs(parsed.inlineText, nestedId) else parsed.inlineText
+    val bodyText = remember(event.id, nestedId, parsed.text) {
+        if (nestedId != null) stripQuoteRefs(parsed.text, nestedId) else parsed.text
     }
-    val bodyInlineMedia = remember(bodyText, parsed.mediaItems) {
-        parsed.mediaItems.filter { it is MediaItem.Image && bodyText.contains(it.mediaUrl()) }
-    }
-    val trailingMedia = remember(bodyInlineMedia, parsed.mediaItems) {
-        parsed.mediaItems.filterNot { it in bodyInlineMedia }
-    }
+    val trailingMedia = parsed.mediaItems
 
     val quoteShape = appCornerShape(MaterialTheme.shapes.small, RectangleShape)
     val meadowmarkQuote = meadowmarkInLandscape()
@@ -927,14 +905,10 @@ fun QuotedNoteCard(
                 quotedEvents = quotedEvents,
                 quoteNestingDepth = nestingDepth + 1,
                 quoteAncestors = quoteAncestors + event.id,
-                inlineMediaItems = bodyInlineMedia,
-                mediaAuthorPubkey = event.pubkey,
-                mediaSourceEventId = event.id,
-                mediaPodcast = event.parsedTags.any { it.name == "t" && it.value()?.equals("tbonepodcast", true) == true },
             )
         }
 
-        // Fallback for media supplied only by imeta tags and absent from body text.
+        // Keep quoted media outside the height-clipped text preview as well.
         if (trailingMedia.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             NoteMediaContent(
