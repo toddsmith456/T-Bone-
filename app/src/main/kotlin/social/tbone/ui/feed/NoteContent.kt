@@ -271,7 +271,6 @@ fun NoteMediaContent(
     authorPubkey: String? = null,
     sourceEventId: String? = null,
     podcast: Boolean = false,
-    pictureLimit: Int = 2,
 ) {
     if (mediaItems.isEmpty()) return
     val imageMode = LocalImageLoadMode.current
@@ -287,22 +286,18 @@ fun NoteMediaContent(
     var aiRevealedUrls by remember(mediaItems) { mutableStateOf(setOf<String>()) }
     var expandedPictures by remember(mediaItems) { mutableStateOf(false) }
     val pictureCount = mediaItems.count { it is MediaItem.Image }
-    val visiblePictureLimit = pictureLimit.coerceAtLeast(0)
-    var picturesSeen = 0
-    var showMoreInserted = false
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         var picturesShown = 0
         var morePicturesButtonShown = false
         mediaItems.forEach { item ->
             if (item is MediaItem.Image) {
-                picturesSeen++
-                if (!expandedPictures && picturesSeen > visiblePictureLimit) {
-                    if (!showMoreInserted) {
-                        showMoreInserted = true
-                        val hiddenPictures = (pictureCount - visiblePictureLimit).coerceAtLeast(0)
+                picturesShown++
+                if (!shouldRenderCollapsedPicture(picturesShown, expandedPictures)) {
+                    if (!morePicturesButtonShown) {
+                        morePicturesButtonShown = true
                         Text(
-                            text = if (hiddenPictures == 1) "show 1 more picture →" else "show $hiddenPictures more pictures →",
+                            text = if (pictureCount - PICTURE_PREVIEW_LIMIT == 1) "show 1 more picture →" else "show ${pictureCount - PICTURE_PREVIEW_LIMIT} more pictures →",
                             style = BonyType.tag.copy(color = BonyColors.Accent),
                             modifier = Modifier.clickable { expandedPictures = true }.padding(vertical = 4.dp),
                         )

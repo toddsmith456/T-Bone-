@@ -484,7 +484,9 @@ private class NoteSurfaceNode(
 
     override fun onObservedReadsChanged() {
         NoteSurfaceDebug.observedReadsChanged++
-        horizon?.signalMotion()
+        // The landscape publishes one motion revision per scroll update. Do not
+        // publish again from every observing note: that creates a fan-out
+        // invalidation loop across all attached surfaces.
         invalidateDraw()
         refreshMotionObservation()
     }

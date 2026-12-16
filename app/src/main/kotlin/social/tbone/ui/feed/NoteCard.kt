@@ -412,7 +412,6 @@ fun NoteCard(
                     authorPubkey = event.pubkey,
                     sourceEventId = event.id,
                     podcast = event.parsedTags.any { it.name == "t" && it.value()?.equals("tbonepodcast", true) == true },
-                    pictureLimit = (2 - pollInlineMedia.count { it is MediaItem.Image }).coerceAtLeast(0),
                 )
                 Spacer(Modifier.height(8.dp))
             }
@@ -610,7 +609,6 @@ fun NoteCard(
                         authorPubkey = event.pubkey,
                         sourceEventId = event.id,
                         podcast = event.parsedTags.any { it.name == "t" && it.value()?.equals("tbonepodcast", true) == true },
-                        pictureLimit = (2 - bodyInlineMedia.count { it is MediaItem.Image }).coerceAtLeast(0),
                     )
                 }
 
@@ -944,7 +942,6 @@ fun QuotedNoteCard(
                 authorPubkey = event.pubkey,
                 sourceEventId = event.id,
                 podcast = event.parsedTags.any { it.name == "t" && it.value()?.equals("tbonepodcast", true) == true },
-                pictureLimit = (2 - bodyInlineMedia.count { it is MediaItem.Image }).coerceAtLeast(0),
             )
         }
 

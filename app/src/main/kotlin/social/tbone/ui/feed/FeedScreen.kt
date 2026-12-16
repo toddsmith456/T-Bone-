@@ -419,8 +419,8 @@ fun FeedScreen(
         // ── Feed content ─────────────────────────────────────────────────────
         // Meadowmark places the viewport inside its landscape; other engines
         // get the same modifier back untouched. The dock floats over the
-        // landscape on Meadowmark so its frosted glass has sky/meadow/notes
-        // behind it; other engines keep the dock below the viewport.
+        // landscape on Meadowmark without a shelf behind it; other engines
+        // keep the dock below the viewport.
         Box(modifier = Modifier.weight(1f)) {
         MeadowmarkFeedViewport(modifier = Modifier.fillMaxSize(), listState = listState) { viewportModifier ->
         PullToRefreshBox(
@@ -1079,18 +1079,16 @@ private fun FeedTabStrip(
                 content = stripContent,
             )
         }
-        // Full-width bottom hairline, below the outer padding so it cannot
-        // overlap the active tab's border.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(
-                    if (dev.meadowmark.theme.Meadowmark.active)
-                        dev.meadowmark.theme.Meadowmark.colors.rule.copy(alpha = 0.48f)
-                    else BonyColors.Rule,
-                ),
-        )
+        // Classic feeds retain their full-width separator. Meadowmark's dock
+        // is intentionally free-floating, without a shelf or surrounding rule.
+        if (!meadowmark) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(BonyColors.Rule),
+            )
+        }
     }
 }
 
