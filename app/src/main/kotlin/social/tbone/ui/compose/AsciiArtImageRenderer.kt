@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.PorterDuff
 import android.graphics.Typeface
 import java.io.File
 import java.io.FileOutputStream
@@ -44,24 +45,31 @@ internal object AsciiArtImageRenderer {
         val width = (maxOf(textWidth, footerWidth) + PADDING * 2).toInt().coerceIn(160, MAX_WIDTH)
         val footerSpace = if (credit == null) 0f else creditPaint.textSize * 2f
         val height = (lineHeight * lines.size + PADDING * 2 + footerSpace).toInt().coerceIn(100, MAX_HEIGHT)
-        val mask = Bitmap.createBitmap(width, height, Bitmap.Config.ALPHA_8)
-        val maskCanvas = Canvas(mask)
+        // Draw to transparency first, then normalize each visible pixel to
+        // white. This also strips platform color from emoji/color-glyph fonts.
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
         measure.color = Color.WHITE
         measure.isSubpixelText = true
         var baseline = PADDING - metrics.ascent
         lines.forEach { line ->
-            maskCanvas.drawText(line, PADDING, baseline, measure)
+            canvas.drawText(line, PADDING, baseline, measure)
             baseline += lineHeight
         }
         credit?.let {
             val footerBaseline = min(height - PADDING / 2f, baseline + creditPaint.textSize * 0.65f)
-            maskCanvas.drawText(it, PADDING, footerBaseline, creditPaint)
+            canvas.drawText(it, PADDING, footerBaseline, creditPaint)
         }
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        canvas.drawColor(Color.BLACK)
-        canvas.drawBitmap(mask, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
-        mask.recycle()
+        val row = IntArray(width)
+        for (y in 0 until height) {
+            bitmap.getPixels(row, 0, width, 0, y, width, 1)
+            for (x in row.indices) {
+                val alpha = Color.alpha(row[x])
+                row[x] = Color.argb(alpha, 255, 255, 255)
+            }
+            bitmap.setPixels(row, 0, width, 0, y, width, 1)
+        }
+        canvas.drawColor(Color.BLACK, PorterDuff.Mode.DST_OVER)
         return bitmap
     }
 
