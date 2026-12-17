@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   media-frame:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[feed regression]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[feed regression]') || contains(github.event.head_commit.message, '[media benchmark]')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -32,7 +32,13 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash -o pipefail -c './gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=social.tbone.ui.feed.StableMediaFrameTest,social.tbone.ui.feed.FeedScrollTest,social.tbone.media.ImageFormatBenchmarkTest --stacktrace --no-configuration-cache 2>&1 | tee /tmp/feed-test.log'
+          script: |
+            if [[ "${{ contains(github.event.head_commit.message, '[media benchmark]') }}" == "true" ]]; then
+              TEST_CLASSES=social.tbone.media.ImageFormatBenchmarkTest
+            else
+              TEST_CLASSES=social.tbone.ui.feed.StableMediaFrameTest,social.tbone.ui.feed.FeedScrollTest,social.tbone.media.ImageFormatBenchmarkTest
+            fi
+            bash -o pipefail -c "./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=$TEST_CLASSES --stacktrace --no-configuration-cache 2>&1 | tee /tmp/feed-test.log"
         env:
           GRADLE_OPTS: -Xmx3g -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx1536m"
       - name: Export media-format benchmark JSON from emulator
@@ -54,6 +60,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/feed-diag"
           cp /tmp/feed-test.log "$RUNNER_TEMP/feed-diag/test.log" || true
+          cp app/build/media-format-benchmark/media-format-benchmark.json "$RUNNER_TEMP/feed-diag/" || true
           find app/build/outputs/androidTest-results -name '*.xml' -exec cp {} "$RUNNER_TEMP/feed-diag/" \; || true
           cd "$RUNNER_TEMP/feed-diag"
           echo '${{ github.sha }}' > sha.txt

@@ -33,7 +33,7 @@ For reliable timing, use a physical device, disable battery saver, close backgro
 
 ## CI smoke benchmark
 
-The beta branch's opt-in **Feed geometry regression** workflow runs this test on its API 29 emulator alongside the existing feed geometry tests when triggered manually or with `[feed regression]` in the pushed commit message. Its `feed-geometry-reports` artifact includes the JSON report when available. The run is for reproducibility and sanity, not a phone-performance claim.
+The beta branch's **Feed geometry regression** workflow runs this test on its API 29 emulator alongside the existing feed geometry tests when triggered manually or with `[feed regression]` in the pushed commit message. For a faster benchmark-only run, push a commit with `[media benchmark]`; this selects just the encoder test. The `feed-geometry-reports` artifact and `ci-feed-log` branch include the JSON when available. The run is for reproducibility and sanity, not a phone-performance claim.
 
 ## Decision gate
 
