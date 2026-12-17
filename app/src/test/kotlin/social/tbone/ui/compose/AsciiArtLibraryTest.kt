@@ -28,19 +28,6 @@ class AsciiArtLibraryTest {
         curated.forEach { assertNotNull(it.imageResource) }
     }
 
-    @Test
-    fun classicCollectionIsDistinctOriginalPrintableAsciiAndUsesImageFlow() {
-        val classic = AsciiArtLibrary.builtIns.filter { it.category == AsciiArtLibrary.CLASSIC_ASCII }
-        assertEquals(13, classic.size)
-        assertTrue(AsciiArtLibrary.categories.contains(AsciiArtLibrary.CLASSIC_ASCII))
-        assertTrue(classic.all { it.imageResource == null })
-        assertTrue(classic.all { it.credit == "Original artwork · T-Bone" })
-        assertTrue(classic.all { art ->
-            art.art.isNotBlank() &&
-                art.art.all { it.code in 0x20..0x7e || it == '\n' } &&
-                art.art.lines().size <= 40 &&
-                art.art.lines().all { it.length <= 80 }
-        })
-    }
+
 
 }

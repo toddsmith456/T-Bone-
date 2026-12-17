@@ -23,13 +23,12 @@ internal object AsciiArtLibrary {
     const val CITIES = "Cities"
     const val COSMOS = "Cosmos"
     const val THINGS = "Things"
-    const val CLASSIC_ASCII = "Classic ASCII"
     const val UNICODE = "Unicode & Kaomoji"
     const val MY_ART = "My Art"
     const val FAVORITES = "Favorites"
     const val RECENT = "Recent"
 
-    val categories = listOf(FEATURED, ANIMALS, LANDSCAPES, CITIES, COSMOS, THINGS, CLASSIC_ASCII, UNICODE, MY_ART, FAVORITES, RECENT)
+    val categories = listOf(FEATURED, ANIMALS, LANDSCAPES, CITIES, COSMOS, THINGS, UNICODE, MY_ART, FAVORITES, RECENT)
 
     val builtIns: List<AsciiArtItem> = listOf(
         imageItem("magic-butterfly", "Butterfly", ANIMALS, social.tbone.R.drawable.ascii_butterfly, "nature", "garden"),
@@ -47,124 +46,6 @@ internal object AsciiArtLibrary {
         imageItem("magic-meteor-shower", "Meteor Shower Lake", COSMOS, social.tbone.R.drawable.ascii_meteor_shower, "meteor", "stars"),
         imageItem("magic-clockwork", "Clockwork Gears", THINGS, social.tbone.R.drawable.ascii_clockwork_gears, "gears", "mechanical"),
         imageItem("magic-ferris-wheel", "Ferris Wheel", THINGS, social.tbone.R.drawable.ascii_ferris_wheel, "fair", "night"),
-
-        // Original 7-bit keyboard art, authored for this app. Kept separate from
-        // the full-colour gallery and rasterized through the same image-only flow.
-        item("classic-cat", "Window cat", CLASSIC_ASCII, """
-            |\_/|
-            | @ @   Meow!
-            |   \
-            |  _|
-            |_/\
-        """.trimIndent(), "cat", "window", credit = "Original artwork · T-Bone"),
-        item("classic-owl", "Night owl", CLASSIC_ASCII, """
-             ,_,
-            (O,O)
-            (   )
-             "-"
-        """.trimIndent(), "owl", "night", credit = "Original artwork · T-Bone"),
-        item("classic-fish", "Little fish", CLASSIC_ASCII, """
-                   /`\
-              ____/   `\\___
-             /    o       o  `>
-             \________________/
-        """.trimIndent(), "fish", "ocean", credit = "Original artwork · T-Bone"),
-        item("classic-turtle", "Slow and steady", CLASSIC_ASCII, """
-                 __
-            .-""|  |
-           /___|__|___
-           \  o    o /
-            `-.____.-'
-              /    \\__
-             /_________\\
-        """.trimIndent(), "turtle", "slow", credit = "Original artwork · T-Bone"),
-        item("classic-butterfly", "Butterfly", CLASSIC_ASCII, """
-            .==-.                   .-==.
-             \()8`-._  `.   .'  _.-'8()/
-             (88"   ::.  \./  .::   "88)
-              \_.'`-:::::(#):::::-'`._/
-                `._... .q(_)p. ..._.'
-        """.trimIndent(), "butterfly", "garden", credit = "Original artwork · T-Bone"),
-        item("classic-tree", "Pine tree", CLASSIC_ASCII, """
-                  /\
-                 /**\
-                /****\
-               /******\
-              /********\
-                  ||
-                  ||
-        """.trimIndent(), "tree", "forest", credit = "Original artwork · T-Bone"),
-        item("classic-mountain", "Mountain sunrise", CLASSIC_ASCII, """
-                      \  |  /
-                    `.  .-.  .'
-                 ---- (   ) ----
-                    .' `-' `.
-                      / | \\n                   /\     /\
-                  /  \   /  \
-                 /____\_/____\
-        """.trimIndent(), "mountain", "sunrise", credit = "Original artwork · T-Bone"),
-        item("classic-moon", "Crescent moon", CLASSIC_ASCII, """
-                    _..._
-                 .:::::::.'
-                :::::::'
-                :::::::
-                `:::::::.
-                  `:::::::.
-                    `-::-'
-        """.trimIndent(), "moon", "night", credit = "Original artwork · T-Bone"),
-        item("classic-rocket", "Rocket launch", CLASSIC_ASCII, """
-                   /\
-                  /  \
-                 |    |
-                 |NASA|
-                 |    |
-                /|    |\
-               /_|____|_\
-                  / /\ \
-                 /_/  \_\
-                  /_/\_\
-                 /_/  \_\
-                   ^^ ^^
-        """.trimIndent(), "rocket", "space", credit = "Original artwork · T-Bone"),
-        item("classic-house", "Little house", CLASSIC_ASCII, """
-                  /\
-                 /  \
-                /____\
-                | [] |
-                |    |
-                | __ |
-                ||  ||
-                |____|
-        """.trimIndent(), "house", "home", credit = "Original artwork · T-Bone"),
-        item("classic-sailboat", "Sailboat", CLASSIC_ASCII, """
-                    |\
-                    | \
-                    |  \
-                   /|   \
-                  / |    \
-                 /__|_____\
-                   /_______\
-                    \
-                     `-._
-        """.trimIndent(), "sailboat", "sea", credit = "Original artwork · T-Bone"),
-        item("classic-coffee", "Coffee break", CLASSIC_ASCII, """
-                 ( (
-                  ) )
-               ._______.
-               |       |]
-               \       /
-                `-----'
-              COFFEE TIME
-        """.trimIndent(), "coffee", "break", credit = "Original artwork · T-Bone"),
-        item("classic-heart", "Heart in a box", CLASSIC_ASCII, """
-             .--------.
-             |  .-.   |
-             | (   )  |
-             |  `-'   |
-             |   /\  |
-             |  /__\ |
-             `--------'
-        """.trimIndent(), "heart", "gift", credit = "Original artwork · T-Bone"),
 
         // Unicode/kaomoji are intentionally retained; personal saved art is device-local.
         item("face-grin", "Bright grin", UNICODE, "(•‿•)", "smile", "happy"),

@@ -12,6 +12,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.view.WindowCompat
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -97,8 +100,57 @@ fun MeadowmarkHost(state: MeadowmarkThemeState, content: @Composable () -> Unit)
                 greenText = if (c.isNight) GreenTextNight else GreenTextDay,
             )
         }
-        CompositionLocalProvider(LocalMeadowmarkTextures provides textureSet) {
-            content()
+        // Meadowmark owns its palette, but many established screens use
+        // Material3 defaults. Provide a matching scheme here instead of letting
+        // those components inherit Material's light/black defaults on a night
+        // Meadowmark surface (notably profile search results and fields).
+        val materialScheme = if (c.isNight) {
+            darkColorScheme(
+                primary = c.accent,
+                onPrimary = c.onAccent,
+                primaryContainer = c.accentContainer,
+                onPrimaryContainer = c.text,
+                secondary = c.ivy,
+                onSecondary = c.onAccent,
+                tertiary = c.brass,
+                onTertiary = c.bark,
+                background = c.page,
+                onBackground = c.text,
+                surface = c.surface,
+                onSurface = c.text,
+                surfaceVariant = c.surfaceAlt,
+                onSurfaceVariant = c.textDim,
+                outline = c.ruleStrong,
+                outlineVariant = c.rule,
+                error = c.danger,
+                onError = c.page,
+            )
+        } else {
+            lightColorScheme(
+                primary = c.accent,
+                onPrimary = c.onAccent,
+                primaryContainer = c.accentContainer,
+                onPrimaryContainer = c.text,
+                secondary = c.ivy,
+                onSecondary = c.onAccent,
+                tertiary = c.brass,
+                onTertiary = c.bark,
+                background = c.page,
+                onBackground = c.text,
+                surface = c.surface,
+                onSurface = c.text,
+                surfaceVariant = c.surfaceAlt,
+                onSurfaceVariant = c.textDim,
+                outline = c.ruleStrong,
+                outlineVariant = c.rule,
+                error = c.danger,
+                onError = c.page,
+            )
+        }
+        MaterialTheme(colorScheme = materialScheme) {
+            CompositionLocalProvider(LocalMeadowmarkTextures provides textureSet) {
+                content()
+            }
         }
     }
 }

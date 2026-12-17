@@ -369,6 +369,18 @@ fun ComposeScreen(
     val isReply = uiState.replyTargetRequired || uiState.replyToEvent != null
     val canPublish = fieldValue.text.isNotBlank() && !uiState.isPublishing &&
         !uiState.replyResolutionPending && (!uiState.replyTargetRequired || uiState.replyToEvent != null)
+    val sendButtonBackground = when {
+        Meadowmark.active && canPublish -> Meadowmark.colors.brass
+        Meadowmark.active -> Meadowmark.colors.birchShade
+        canPublish -> BonyColors.Accent
+        else -> BonyColors.SurfaceAlt
+    }
+    val sendButtonTextColor = when {
+        Meadowmark.active && canPublish -> Meadowmark.colors.bark
+        Meadowmark.active -> Meadowmark.colors.textDim
+        canPublish -> BonyColors.Bg
+        else -> BonyColors.TextDim
+    }
     val isQuote = uiState.quoteToEvent != null || uiState.quoteFolderEvents.isNotEmpty()
     val title = when {
         isReply -> "compose.reply"
@@ -431,8 +443,12 @@ fun ComposeScreen(
                 } else {
                     Box(
                         modifier = Modifier
-                             .appBorder(1.dp, if (Meadowmark.active) Meadowmark.colors.brass.copy(alpha = if (canPublish) 0.92f else 0.42f) else if (canPublish) BonyColors.Accent else BonyColors.Rule)
-                            .background(if (Meadowmark.active) { if (canPublish) Meadowmark.colors.brass else Meadowmark.colors.birchShade } else if (canPublish) BonyColors.Accent else BonyColors.Bg)
+                            .appBorder(1.dp, if (canPublish) {
+                                if (Meadowmark.active) Meadowmark.colors.brass.copy(alpha = 0.92f) else BonyColors.Accent
+                            } else {
+                                if (Meadowmark.active) Meadowmark.colors.bark.copy(alpha = 0.58f) else BonyColors.RuleStrong
+                            })
+                            .background(sendButtonBackground)
                             .then(if (canPublish) Modifier.clickable {
                                 // Mentions (@Name) become nostr:npub1… URIs so the
                                 // published note renders a nice, clickable @Name —
@@ -459,7 +475,7 @@ fun ComposeScreen(
                                 else -> "SEND ↗"
                             },
                             style = BonyType.button.copy(
-                                color = if (Meadowmark.active && canPublish) Meadowmark.colors.bark else if (canPublish) BonyColors.Bg else BonyColors.TextMute,
+                                color = sendButtonTextColor,
                             ),
                         )
                     }

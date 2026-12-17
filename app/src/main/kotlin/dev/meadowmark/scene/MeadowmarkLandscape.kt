@@ -7,10 +7,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ import dev.meadowmark.theme.LocalMeadowmarkState
 import dev.meadowmark.theme.Meadowmark
 import dev.meadowmark.theme.MeadowmarkAmbient
 import dev.meadowmark.theme.MeadowmarkSceneLevel
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * The living landscape behind a feed: sky on the top half, meadow on the
@@ -54,12 +56,17 @@ public fun MeadowmarkLandscape(
 
     val painter = remember { LandscapePainter() }
     val horizon = remember { MeadowmarkHorizon() }
-    // Read list motion in composition so scroll-state changes recompose this
-    // lightweight host; publish a single epoch after commit to invalidate rows.
+    // Keep the latest callbacks without reading list scroll state in this
+    // composition. Reading motionSource() here made every scroll frame re-enter
+    // the whole scene host; snapshotFlow publishes only the new motion epoch.
+    val currentMotionSource = rememberUpdatedState(motionSource)
     horizon.motionSource = motionSource
     horizon.itemPositionSource = itemPositionSource
-    val motionPosition = motionSource()
-    SideEffect { horizon.publishMotion(motionPosition) }
+    LaunchedEffect(horizon) {
+        snapshotFlow { currentMotionSource.value() }
+            .distinctUntilChanged()
+            .collect(horizon::publishMotion)
+    }
     val clock = remember { SceneClock() }
 
     val animate = env.ambient != MeadowmarkAmbient.OFF && !env.reduceMotion && level != MeadowmarkSceneLevel.STILL
@@ -141,8 +148,8 @@ private class SceneClock {
  * Watches the frame interval while the scene animates. The "typical" interval
  * follows the display's actual rate (so a phone dropping from 120 Hz to 60 Hz
  * is not mistaken for jank); a frame counts as janky when it takes more than
- * 1.9× that. Two consecutive 5-second windows with more than a quarter of
- * frames janky step the scene down one level. Pauses (backgrounding, a frozen
+ * 1.9× that. One 5-second window with more than a quarter of frames janky
+ * steps the scene down one level. Pauses (backgrounding, a frozen
  * main thread for other reasons) are ignored rather than counted.
  */
 internal class SceneGovernor {
@@ -178,7 +185,7 @@ internal class SceneGovernor {
         frames = 0
         janky = 0
         badWindows = if (bad) badWindows + 1 else 0
-        if (badWindows >= 2 && now >= cooldownUntil) {
+        if (badWindows >= 1 && now >= cooldownUntil) {
             badWindows = 0
             cooldownUntil = now + COOLDOWN_NS
             return true

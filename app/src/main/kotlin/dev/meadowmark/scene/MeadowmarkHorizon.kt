@@ -5,7 +5,6 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
@@ -22,8 +21,8 @@ public class MeadowmarkHorizon {
     public var yInRoot: Float by mutableFloatStateOf(Float.NaN)
         internal set
 
-    /** Scroll revision observed by surface draw nodes to bypass parent-layer replay. */
-    internal var motionEpoch: Int by mutableIntStateOf(0)
+    /** Diagnostic/test revision; surfaces observe the underlying motion source directly. */
+    internal var motionEpoch: Int = 0
         private set
     private var publishedMotion: Pair<Int, Int>? = null
 
@@ -54,9 +53,9 @@ public class MeadowmarkHorizon {
     public fun itemOffsetFor(key: String): Int? = itemPositionSource(key)
 
     /**
-     * Called by note surfaces while they draw. The motion source observes scroll
-     * snapshots; the keyed item offset accounts for list-layer translations that
-     * are not reflected by a surface's cached root coordinates.
+     * Called by note surfaces while they observe motion. The motion source reads
+     * scroll snapshots; the keyed item offset accounts for list-layer translations
+     * that are not reflected by a surface's cached root coordinates.
      */
     public fun observeMotion() {
         motionSource()

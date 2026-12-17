@@ -448,6 +448,11 @@ internal object NoteSurfaceDebug {
  * - Global-position callbacks remain as a backstop for movement the motion
  *   source does not cover (e.g. a surface outside a list).
  */
+/** Static cloud/stone contours need redraw only at phase boundaries; morphs are scroll-dependent. */
+internal fun shouldInvalidateSurfaceForMotion(previousPhase: Int, nextPhase: Int): Boolean =
+    previousPhase < 0 || previousPhase != nextPhase ||
+        previousPhase == NoteSurfacePainter.PHASE_MORPH || nextPhase == NoteSurfacePainter.PHASE_MORPH
+
 private class NoteSurfaceNode(
     var key: String,
     var seed: Long,
@@ -463,7 +468,6 @@ private class NoteSurfaceNode(
     private var height = 0f
     private var lastMotionIndex = -1
     private var lastMotionScrollOffset = Int.MIN_VALUE
-    private var lastObservedMotionEpoch = -1
     private var lastPhase = -1
     private var settleStartNanos = 0L
 
@@ -477,17 +481,29 @@ private class NoteSurfaceNode(
         lastItemOffset = Float.NaN
         lastMotionIndex = -1
         lastMotionScrollOffset = Int.MIN_VALUE
-        lastObservedMotionEpoch = -1
         lastPhase = -1
         settleStartNanos = 0L
     }
 
     override fun onObservedReadsChanged() {
         NoteSurfaceDebug.observedReadsChanged++
-        // The landscape publishes one motion revision per scroll update. Do not
-        // publish again from every observing note: that creates a fan-out
-        // invalidation loop across all attached surfaces.
-        invalidateDraw()
+        // Cloud and stone contours are static while wholly above/below the
+        // seam. Re-record only when crossing phases or while morphing; this
+        // avoids rebuilding texture paths for every attached note on every
+        // scroll pixel.
+        val h = horizon
+        if (h == null || lastPhase < 0) {
+            invalidateDraw()
+        } else {
+            syncRootPosition(coordinates)
+            val hz = h.yInRoot
+            val nextPhase = if (hz.isNaN() || rootY.isNaN()) {
+                NoteSurfacePainter.PHASE_CLOUD
+            } else {
+                painter.phase(height, hz - rootY, material.seamHalf)
+            }
+            if (shouldInvalidateSurfaceForMotion(lastPhase, nextPhase)) invalidateDraw()
+        }
         refreshMotionObservation()
     }
 
@@ -586,8 +602,7 @@ private class NoteSurfaceNode(
     override fun ContentDrawScope.draw() {
         val h = horizon
         val hzRoot = h?.yInRoot ?: Float.NaN // draw-phase snapshot read: a horizon move re-draws
-        val motionEpoch = h?.motionEpoch ?: 0 // explicit scroll invalidation survives parent-layer replay
-        if (motionEpoch != lastObservedMotionEpoch) lastObservedMotionEpoch = motionEpoch
+        val motionEpoch = h?.motionEpoch ?: 0 // diagnostic/test hook; motion is observed directly above
         val motionAtDraw = h?.motionPosition() ?: (0 to 0)
         val anchorMotionBeforeDraw = lastMotionIndex to lastMotionScrollOffset
         syncRootPosition(coordinates)
