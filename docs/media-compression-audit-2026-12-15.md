@@ -112,6 +112,10 @@ Instrument requested versus actual output bitrate, dimensions, duration, elapsed
 - Signal Android issue with maintainer notes on current media transcoding and a user-reported file-size example: https://github.com/signalapp/Signal-Android/issues/14898
 - Telegram Android primary-source repository: https://github.com/DrKLO/Telegram
 
+## Benchmark follow-up
+
+A native Android instrumentation harness was added at `app/src/androidTest/kotlin/social/tbone/media/ImageFormatBenchmarkTest.kt`. It sweeps JPEG and lossy WebP quality hints over synthetic photo-like/screenshot-like fixtures and bundled color-art assets, recording size, encode/decode timing, and sampled PSNR per Android device. Method, limitations, and run instructions are documented in [`docs/media-format-benchmark.md`](media-format-benchmark.md). The CI emulator run is a repeatable smoke baseline only; it does not substitute for physical phones or a consented camera-photo corpus, and no default format change should be based on synthetic fixtures alone.
+
 ## Source files audited
 
 - `app/src/main/kotlin/social/tbone/media/MediaProcessor.kt`
