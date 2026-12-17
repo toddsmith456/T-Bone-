@@ -13,10 +13,10 @@ class SceneGovernorTest {
 
         var steppedAt = 0L
         while (now - startedAt < 12_000_000_000L && steppedAt == 0L) {
-            // Three display-paced frames, then one 50 ms frame: >25% jank
+            // Two display-paced frames, then one 50 ms frame: roughly 33% jank
             // while staying below the pause threshold and keeping a realistic
             // frame count for the 5-second window.
-            repeat(3) {
+            repeat(2) {
                 now += 16_666_667L
                 if (governor.onFrame(now)) steppedAt = now
             }
