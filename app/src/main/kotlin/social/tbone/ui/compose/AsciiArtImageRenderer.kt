@@ -1,6 +1,8 @@
 package social.tbone.ui.compose
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -17,6 +19,10 @@ internal object AsciiArtImageRenderer {
     private const val PADDING = 48f
     private const val MAX_TEXT_SIZE = 52f
     private const val MIN_TEXT_SIZE = 18f
+
+    fun render(context: Context, item: AsciiArtItem): Bitmap = item.imageResource?.let { resource ->
+        BitmapFactory.decodeResource(context.resources, resource) ?: error("Could not load curated art image")
+    } ?: render(item.art, item.credit)
 
     fun render(art: String, credit: String? = null): Bitmap {
         val lines = art.replace("\r\n", "\n").replace('\r', '\n').split('\n')

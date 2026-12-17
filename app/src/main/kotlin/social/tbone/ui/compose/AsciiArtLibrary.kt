@@ -12,36 +12,42 @@ internal data class AsciiArtItem(
     val tags: List<String> = emptyList(),
     val custom: Boolean = false,
     val credit: String? = null,
+    val imageResource: Int? = null,
 )
 
-/** A small, original, offline-first pack. All works here are authored for T-Bone. */
+/** Curated offline collection. Full-colour source works are packaged as PNG image art. */
 internal object AsciiArtLibrary {
     const val FEATURED = "Featured"
-    const val FACES = "Faces"
     const val ANIMALS = "Animals"
-    const val NATURE = "Nature"
-    const val CELEBRATIONS = "Celebrations"
-    const val NOSTR = "Nostr & Lightning"
-    const val BANNERS = "Banners"
+    const val LANDSCAPES = "Landscapes"
+    const val CITIES = "Cities"
+    const val COSMOS = "Cosmos"
+    const val THINGS = "Things"
     const val UNICODE = "Unicode & Kaomoji"
-    const val MONEY_TECH = "Money & Tech"
     const val MY_ART = "My Art"
     const val FAVORITES = "Favorites"
     const val RECENT = "Recent"
 
-    val categories = listOf(FEATURED, FACES, ANIMALS, NATURE, CELEBRATIONS, NOSTR, BANNERS, UNICODE, MONEY_TECH, MY_ART, FAVORITES, RECENT)
+    val categories = listOf(FEATURED, ANIMALS, LANDSCAPES, CITIES, COSMOS, THINGS, UNICODE, MY_ART, FAVORITES, RECENT)
 
     val builtIns: List<AsciiArtItem> = listOf(
-        item("face-wink", "Little wink", FACES, ";-)", "wink", "classic"),
-        item("ascii-smile", "Easy smile", FACES, ":-)", "smile", "happy"),
-        item("ascii-grin", "Big grin", FACES, ":D", "grin", "happy"),
-        item("ascii-sad", "A little sad", FACES, ":-(", "sad", "mood"),
-        item("ascii-surprise", "Surprised", FACES, ":-O", "surprise", "wow"),
-        item("ascii-tongue", "Silly face", FACES, ":-P", "silly", "playful"),
-        item("ascii-cool", "Cool", FACES, "8-)", "cool", "shades"),
-        item("ascii-cry", "Tears", FACES, ":'-(", "cry", "sad"),
-        item("ascii-confused", "Unsure", FACES, ":-\\", "confused", "question"),
-        item("ascii-neutral", "Neutral", FACES, ":-|", "neutral", "mood"),
+        imageItem("magic-butterfly", "Butterfly", ANIMALS, social.tbone.R.drawable.ascii_butterfly, "nature", "garden"),
+        imageItem("magic-penguins", "Penguin Belly Slide", ANIMALS, social.tbone.R.drawable.ascii_penguin_waddle_slide, "penguin", "winter"),
+        imageItem("magic-snow-fox", "Fox Trotting in Snow", ANIMALS, social.tbone.R.drawable.ascii_snow_fox_trot, "fox", "winter"),
+        imageItem("magic-sleeping-cat", "Sleeping Cat", ANIMALS, social.tbone.R.drawable.ascii_sleeping_cat, "cat", "cozy"),
+        imageItem("magic-hummingbird", "Hummingbird at Hibiscus", ANIMALS, social.tbone.R.drawable.ascii_hummingbird_hibiscus, "bird", "flower"),
+        imageItem("magic-arctic-icebergs", "Arctic Icebergs", LANDSCAPES, social.tbone.R.drawable.ascii_arctic_icebergs, "ice", "polar"),
+        imageItem("magic-mountain-sunrise", "Mountain Sunrise", LANDSCAPES, social.tbone.R.drawable.ascii_mountain_sunrise, "mountain", "sunrise"),
+        imageItem("magic-torii-gate", "Torii Gate Tunnel", CITIES, social.tbone.R.drawable.ascii_torii_gate_tunnel, "japan", "shrine"),
+        imageItem("magic-venice", "Venice Gondola Canal", CITIES, social.tbone.R.drawable.ascii_venice_gondola_canal, "venice", "canal"),
+        imageItem("magic-kyoto", "Pagoda Lantern Lane", CITIES, social.tbone.R.drawable.ascii_kyoto_pagoda_dusk, "kyoto", "pagoda"),
+        imageItem("magic-spiral-galaxy", "Spiral Galaxy", COSMOS, social.tbone.R.drawable.ascii_spiral_galaxy, "space", "stars"),
+        imageItem("magic-eclipse", "Solar Eclipse", COSMOS, social.tbone.R.drawable.ascii_eclipse, "moon", "night"),
+        imageItem("magic-meteor-shower", "Meteor Shower Lake", COSMOS, social.tbone.R.drawable.ascii_meteor_shower, "meteor", "stars"),
+        imageItem("magic-clockwork", "Clockwork Gears", THINGS, social.tbone.R.drawable.ascii_clockwork_gears, "gears", "mechanical"),
+        imageItem("magic-ferris-wheel", "Ferris Wheel", THINGS, social.tbone.R.drawable.ascii_ferris_wheel, "fair", "night"),
+
+        // Unicode/kaomoji are intentionally retained; personal saved art is device-local.
         item("face-grin", "Bright grin", UNICODE, "(•‿•)", "smile", "happy"),
         item("face-shrug", "Shrug", UNICODE, "¯\\_(ツ)_/¯", "shrug", "mood"),
         item("face-tableflip", "Table flip", UNICODE, "(╯°□°)╯︵ ┻━┻", "table", "dramatic"),
@@ -51,46 +57,6 @@ internal object AsciiArtLibrary {
         item("face-coffee", "Need coffee", UNICODE, "( -_-)旦~", "coffee", "tired"),
         item("face-thinking", "Thinking", UNICODE, "(¬_¬) ?", "thinking", "question"),
         item("face-wave", "Hello there", UNICODE, "ヽ(・∀・)ﾉ", "hello", "wave"),
-
-        item("cat-sit", "Sitting cat", ANIMALS, " /\\_/\\\n( o.o )\n > ^ <", "cat", "pet"),
-        item("cat-box", "Cat in a box", ANIMALS, "+---------+\n| /\\_/\\ |\n|( o.o )|\n| > ^ < |\n+---------+", "cat", "box"),
-        item("owl", "Night owl", ANIMALS, " ,_,\n(O,O)\n(   )\n-\"-\"-", "owl", "bird"),
-        item("fish", "Little fish", ANIMALS, "><(((('>", "fish", "sea"),
-        item("rabbit", "Bunny", ANIMALS, "(\\_/ )\n(='.'=)\n(\")_(\")", "rabbit", "cute"),
-        item("dog", "Good dog", ANIMALS, " / \\__\n(    @\\___\n /         O\n/   (_____/\n/_____/   U", "dog", "puppy"),
-        item("butterfly", "Butterfly", ANIMALS, " .==-. .-==.\n  \\  \\ /  /\n   \\  Y  /\n    >   <\n   /  .  \\\n  /__/ \\__\\", "butterfly", "insect"),
-        item("whale", "Tiny whale", ANIMALS, "    __\n___( o)\n\\ <_. )\n `---'", "whale", "ocean"),
-        item("penguin", "Penguin", ANIMALS, "  .--.\n ( o_o )\n /|   |\\\n  /   \\", "penguin", "bird"),
-
-        item("sunrise", "Sunrise", NATURE, "        \\ | /\n     --  *  --\n        / | \\\n     .-\"\"\"\"\"\"-.\n   .'   dawn   '.\n  '-------------'", "sun", "morning"),
-        item("mountains", "Mountain pass", NATURE, "       /\\        /\\\n  /\\  /  \\  /\\  /  \\\n /  \\/    \\/  \\/    \\\n/________________________\\", "mountain", "landscape"),
-        item("tree", "Evergreen", NATURE, "    *\n   /\\\n  /..\\\n /....\\\n/......\\\n   ||\n   ||", "tree", "forest"),
-        item("flower", "Wildflower", NATURE, "  .-.-.\n (  :  )\n  '-:-'\n   /|\\\n    |\n   / \\", "flower", "spring"),
-        item("cloud", "Passing cloud", NATURE, "   .--.\n .(    ).\n(___.__)__)\n    |\n  rain?", "cloud", "weather"),
-        item("moon", "Moon and stars", NATURE, "       .     *\n   *        .\n      .-'''-.\n    .'  .    '.\n   /  .       \\\n   |         . |\n   \\         /\n    '.     .'\n      '-.-'", "moon", "night"),
-        item("wave", "Ocean wave", NATURE, "      _\n  ___/ \\___\n /         \\\n/  ~  ~  ~  \\\n~~~~~~~~~~~~~", "ocean", "water"),
-        item("campfire", "Campfire", NATURE, "    (  )\n   (    )\n  (      )\n    ||||\n   /||||\\\n  /______\\", "fire", "camping"),
-
-        item("confetti", "Confetti", CELEBRATIONS, "\\  |  /   .  *\n . \\|/  *   /\n--- * ---  .\n  / | \\  *\n*   .   \\ |", "party", "celebrate"),
-        item("gift", "A small gift", CELEBRATIONS, "  .--------.\n  |   |    |\n==|===+====|==\n  |   |    |\n  '--------'", "gift", "present"),
-        item("cake", "Birthday cake", CELEBRATIONS, "     i i i\n   .-~-~-~-.\n  /         \\\n |  HAPPY!   |\n |___________|\n |___________|", "birthday", "cake"),
-        item("balloons", "Balloons", CELEBRATIONS, "  .--.     .--.\n /    \\   /    \\\n|      | |      |\n \\    /   \\    /\n  `--'     `--'\n    |         |", "party", "balloons"),
-        item("toast", "Cheers", CELEBRATIONS, "  __     __\n /  \\   /  \\\n|    | |    |\n|____| |____|\n  \\     /\n   `---'", "cheers", "toast"),
-        item("heart", "Warm wishes", CELEBRATIONS, "  **   **\n **** ****\n  *******\n   *****\n    ***\n     *", "heart", "love"),
-        item("fireworks", "Fireworks", CELEBRATIONS, "     \\ | /\n   --  *  --\n     / | \\\n .     |     .\n  \\   |   /\n   `-._.-'", "fireworks", "celebrate"),
-        item("ribbon", "Ribbon", CELEBRATIONS, ".-=========-.\n \\  Hooray! /\n  '-=======-'", "hooray", "banner"),
-
-        item("bolt", "Lightning bolt", NOSTR, "     /\\\n    /  \\\n   / /\\ \\\n  / /  \\ \\\n /_/    \\_\\\n  \\      /\n   \\____/", "lightning", "zap"),
-        item("relay", "Relay tower", NOSTR, "     /\\\n    /  \\\n   /____\\\n     ||\n  ___||___\n /   ||   \\\n/____||____\\", "nostr", "relay"),
-        item("key", "Key pair", NOSTR, "  .----.       .----.\n / .--. \\     / .--. \\\n| |    | |<==>| |    | |\n \\ '--' /     \\ '--' /\n  '----'       '----'", "keys", "identity"),
-        item("network", "A small network", NOSTR, "  (o)----(o)\n   | \\  / |\n   |  \\/  |\n   |  /\\  |\n  (o)----(o)", "network", "peers"),
-        item("be-kind", "Be kind online", NOSTR, "+------------------+\n|  stay curious.   |\n|  be kind.        |\n|  verify sources. |\n+------------------+", "kindness", "community"),
-
-        item("banner-hello", "Hello banner", BANNERS, " _   _      _ _       _\n| | | | ___| | | ___ | |\n| |_| |/ _ \\ | |/ _ \\| |\n|  _  |  __/ | | (_) | |\n|_| |_|\\___|_|_|\\___/|_|", "hello", "text"),
-        item("banner-wow", "Wow", BANNERS, "__        ___   _!\n\\ \\      / / | | |\n \\ \\ /\\ / /| | | |\n  \\ V  V / | |_| |\n   \\_/\\_/   \\___/", "wow", "text"),
-        item("divider-stars", "Star divider", BANNERS, "* * * * * * * * * * * * * * * * * *", "divider", "stars"),
-        item("divider-wave", "Wave divider", BANNERS, "~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~", "divider", "simple"),
-
         item("kaomoji-joy", "Joy", UNICODE, "ヽ(＾Д＾)ﾉ", "happy", "joy"),
         item("kaomoji-love", "Love", UNICODE, "(♡°▽°♡)", "love", "heart"),
         item("kaomoji-sad", "A little sad", UNICODE, "(╥﹏╥)", "sad", "feelings"),
@@ -105,27 +71,10 @@ internal object AsciiArtLibrary {
         item("kaomoji-please", "Please", UNICODE, "(人 •͈ᴗ•͈)", "please", "thanks"),
         item("kaomoji-confused", "Confused", UNICODE, "(・・?)", "confused", "question"),
         item("kaomoji-wave", "See you", UNICODE, "ヾ(＾-＾)ノ", "bye", "wave"),
-
-        // Selected pieces from the Interledger ASCII-art gallery. Its README
-        // licenses submitted work CC BY 4.0; artist and license are printed in
-        // the generated PNG. Individual source URLs are documented in
-        // docs/ascii-art-credits.md.
-        item("gallery-ledger-relay", "Ledger Relay", MONEY_TECH,
-            "  .-.             .-.             .-.\n ( A ) ===[ $ ]= ( B ) ===[ $ ]= ( C )\n  '-'             '-'             '-'\n\n     one payment, routed hop by hop\n       across independent ledgers",
-            "payments", "network", credit = "@Eras256 · CC BY 4.0"),
-        item("gallery-piggy-bank", "Piggy Bank", MONEY_TECH,
-            "           ( $ )\n            '-'\n             |\n      .-\"\"\"\"__\"\"\"\"-.\n     /                \\n    |   o          o   |\n    |       .----.     |\n    |       |o  o|     |\n    |       '----'     |\n     \\                /\n      '-............-'\n        |_|      |_|\n      every cent counts",
-            "saving", "money", credit = "@sonu7089 · CC BY 4.0"),
-        item("gallery-hidden-fees-ghost", "The Ghost of Hidden Fees", MONEY_TECH,
-            "       .-\"\"\"-.\n      /       \\     .--------------------.\n     |  O   O  |   <  boo! hidden fees!  |\n     |    o    |    '--------------------'\n     |         |\n     |         |\n     '.^.^.^.^.'",
-            "ghost", "fees", credit = "@bibschan · CC BY 4.0"),
-        item("gallery-midnight-bat", "Midnight Money Bat", MONEY_TECH,
-            "       /\\                 /\\\n      /  \\               /  \\n     /    \\____     ____/    \\n    /          \\___/          \\n   /   /\\      ($.$)      /\\   \\n  /___/  \\_____/ $ \\_____/  \\___\\\n\n     \"Flying high on financial freedom\"",
-            "bat", "finance", credit = "@anurag2787 · CC BY 4.0"),
-        item("gallery-vault", "The Vault", MONEY_TECH,
-            "      _________________\n     /  ___________    \\n    |  /           \\    |\n    | |     .-.     |   |\n    | |    ( 0 )    |   |\n    | |     '-'     |   |\n    |  \\___________/    |\n     \\_________________/\n            VAULT",
-            "vault", "savings", credit = "@Eras256 · CC BY 4.0"),
     )
+
+    private fun imageItem(id: String, title: String, category: String, resource: Int, vararg tags: String) =
+        AsciiArtItem(id, title, category, "", tags.toList(), credit = "ASCII Magic · MIT License", imageResource = resource)
 
     private fun item(
         id: String,

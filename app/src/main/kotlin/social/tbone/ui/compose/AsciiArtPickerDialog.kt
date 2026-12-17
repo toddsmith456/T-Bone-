@@ -178,21 +178,21 @@ internal fun AsciiArtPickerDialog(
                 }
                 Spacer(Modifier.height(10.dp))
                 selected?.let { item ->
-                    val previewResult by produceState<Result<Bitmap>?>(null, item.id, item.art, item.credit) {
+                    val previewResult by produceState<Result<Bitmap>?>(null, item.id, item.art, item.credit, item.imageResource) {
                         value = withContext(Dispatchers.Default) {
-                            runCatching { AsciiArtImageRenderer.render(item.art, item.credit) }
+                            runCatching { AsciiArtImageRenderer.render(context, item) }
                         }
                     }
                     val preview = previewResult?.getOrNull()
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(item.title, style = BonyType.tag.copy(color = BonyColors.Text), modifier = Modifier.weight(1f))
-                        Text("${item.art.lines().size} lines · ${item.art.lines().maxOfOrNull(String::length) ?: 0} columns", style = BonyType.caption.copy(color = BonyColors.TextMute))
+                        Text(if (item.imageResource != null) "Full-colour ASCII image" else "${item.art.lines().size} lines · ${item.art.lines().maxOfOrNull(String::length) ?: 0} columns", style = BonyType.caption.copy(color = BonyColors.TextMute))
                     }
                     Spacer(Modifier.height(6.dp))
                     if (preview != null) {
                         Image(
                             bitmap = preview.asImageBitmap(),
-                            contentDescription = "${item.title}, white art on black",
+                            contentDescription = if (item.imageResource != null) "${item.title}, full-colour ASCII art" else "${item.title}, white art on black",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp)
                                 .background(androidx.compose.ui.graphics.Color.Black, RoundedCornerShape(8.dp))
@@ -205,7 +205,8 @@ internal fun AsciiArtPickerDialog(
                             modifier = Modifier.padding(vertical = 10.dp),
                         )
                     }
-                    Text("White on black · lossless PNG · preview before adding", style = BonyType.caption.copy(color = BonyColors.TextMute), modifier = Modifier.padding(top = 5.dp))
+                    Text(if (item.imageResource != null) "Full colour · lossless PNG · preview before adding" else "White on black · lossless PNG · preview before adding", style = BonyType.caption.copy(color = BonyColors.TextMute), modifier = Modifier.padding(top = 5.dp))
+                    item.credit?.let { Text(it, style = BonyType.caption.copy(color = BonyColors.TextMute), modifier = Modifier.padding(top = 2.dp)) }
                     imageError?.let { Text(it, style = BonyType.caption.copy(color = BonyColors.Danger)) }
                     if (item.custom) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -291,4 +292,4 @@ private fun ArtEditor(
     }
 }
 
-private val FEATURED_IDS = setOf("face-grin", "cat-sit", "sunrise", "confetti", "bolt", "kaomoji-joy", "face-shrug", "flower", "gift", "face-hug")
+private val FEATURED_IDS = setOf("magic-sleeping-cat", "magic-torii-gate", "magic-spiral-galaxy", "magic-clockwork", "magic-hummingbird", "magic-venice", "magic-penguins", "magic-snow-fox", "kaomoji-joy", "face-shrug", "face-hug", "kaomoji-love")
