@@ -99,6 +99,8 @@ Instrument requested versus actual output bitrate, dimensions, duration, elapsed
 
 **Recommended decision:** start with Option A and a benchmark gate for Option B. Do not switch every upload to a new format until real Blossom-server and receiver compatibility has been tested.
 
+**Delivery note:** the requested beta is a signed APK Actions artifact for private testing only; it is not a public GitHub release.
+
 ## References
 
 - Android `Bitmap.CompressFormat` API: https://developer.android.com/reference/android/graphics/Bitmap.CompressFormat
