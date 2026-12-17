@@ -31,7 +31,7 @@ class AsciiArtLibraryTest {
     @Test
     fun classicCollectionIsDistinctOriginalPrintableAsciiAndUsesImageFlow() {
         val classic = AsciiArtLibrary.builtIns.filter { it.category == AsciiArtLibrary.CLASSIC_ASCII }
-        assertEquals(13, classic.size
+        assertEquals(13, classic.size)
         assertTrue(AsciiArtLibrary.categories.contains(AsciiArtLibrary.CLASSIC_ASCII))
         assertTrue(classic.all { it.imageResource == null })
         assertTrue(classic.all { it.credit == "Original artwork · T-Bone" })
