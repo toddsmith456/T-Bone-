@@ -21,7 +21,7 @@ jobs:
     if: github.ref == 'refs/heads/beta' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build beta]') || contains(github.event.head_commit.message, '[build artifacts]'))
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Privacy gate
         id: privacy
         continue-on-error: true
@@ -29,11 +29,11 @@ jobs:
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/ci-log"
           ./scripts/privacy-check.sh 2>&1 | tee "$RUNNER_TEMP/ci-log/privacy.log"
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v4
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           packages: ''
       - name: Require and decode stable signing key
@@ -148,10 +148,14 @@ jobs:
             echo '::error::Nearby-device permission present in APK'
             exit 1
           fi
+          if "$AAPT" dump permissions "$APK" | grep -E 'android.permission.(READ_PHONE_STATE|READ_EXTERNAL_STORAGE)'; then
+            echo '::error::Unexpected phone-state or broad external-storage permission present in APK'
+            exit 1
+          fi
           mkdir -p beta-artifact
           cp "$APK" "beta-artifact/T-Bone-beta-${GITHUB_SHA:0:12}.apk"
           (cd beta-artifact && sha256sum *.apk > SHA256SUMS.txt)
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: T-Bone-beta-${{ github.run_number }}
           path: beta-artifact/
@@ -167,7 +171,7 @@ jobs:
           echo "tag=beta-${VERSION}-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
       - name: Publish public beta
         if: contains(github.event.head_commit.message, '[build beta]') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ steps.release.outputs.tag }}
           target_commitish: ${{ github.sha }}

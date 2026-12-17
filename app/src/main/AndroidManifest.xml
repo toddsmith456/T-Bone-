@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.UWB_RANGING" tools:node="remove" />
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Drop permissions injected by transitive libraries; media is selected via SAF. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
     <!-- Media3 background playback runs as a user-visible media foreground service. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
