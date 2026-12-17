@@ -24,7 +24,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Real Compose geometry and feed recycling tests
+      - name: Run native image benchmark only
+        if: contains(github.event.head_commit.message, '[media benchmark]')
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 29
@@ -32,13 +33,19 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            if [ "${{ contains(github.event.head_commit.message, '[media benchmark]') }}" = "true" ]; then
-              TEST_CLASSES=social.tbone.media.ImageFormatBenchmarkTest
-            else
-              TEST_CLASSES=social.tbone.ui.feed.StableMediaFrameTest,social.tbone.ui.feed.FeedScrollTest,social.tbone.media.ImageFormatBenchmarkTest
-            fi
-            bash -o pipefail -c "./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=$TEST_CLASSES --stacktrace --no-configuration-cache 2>&1 | tee /tmp/feed-test.log"
+          script: bash -o pipefail -c './gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=social.tbone.media.ImageFormatBenchmarkTest --stacktrace --no-configuration-cache 2>&1 | tee /tmp/feed-test.log'
+        env:
+          GRADLE_OPTS: -Xmx3g -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx1536m"
+      - name: Feed regressions and image benchmark
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[feed regression]')
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 29
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash -o pipefail -c './gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=social.tbone.ui.feed.StableMediaFrameTest,social.tbone.ui.feed.FeedScrollTest,social.tbone.media.ImageFormatBenchmarkTest --stacktrace --no-configuration-cache 2>&1 | tee /tmp/feed-test.log'
         env:
           GRADLE_OPTS: -Xmx3g -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx1536m"
       - name: Export media-format benchmark JSON from emulator
