@@ -33,7 +33,8 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash -o pipefail -c 'mkdir -p app/build/media-format-benchmark && ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=social.tbone.media.ImageFormatBenchmarkTest --stacktrace --no-configuration-cache 2>&1 | tee /tmp/feed-test.log && adb exec-out run-as social.tbone.fork.debug cat files/media-format-benchmark.json > app/build/media-format-benchmark/media-format-benchmark.json'
+          script: >-
+            bash -o pipefail -c "mkdir -p app/build/media-format-benchmark && ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=social.tbone.media.ImageFormatBenchmarkTest --stacktrace --no-configuration-cache 2>&1 | tee /tmp/feed-test.log && adb logcat -d -s TboneMediaBench:I | grep -o 'MEDIA_FORMAT_BENCHMARK_JSON=.*' | tail -n 1 | cut -d= -f2- > app/build/media-format-benchmark/media-format-benchmark.json && test -s app/build/media-format-benchmark/media-format-benchmark.json"
         env:
           GRADLE_OPTS: -Xmx3g -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx1536m"
       - name: Feed regressions and image benchmark
@@ -45,7 +46,8 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash -o pipefail -c 'mkdir -p app/build/media-format-benchmark && ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=social.tbone.ui.feed.StableMediaFrameTest,social.tbone.ui.feed.FeedScrollTest,social.tbone.media.ImageFormatBenchmarkTest --stacktrace --no-configuration-cache 2>&1 | tee /tmp/feed-test.log && adb exec-out run-as social.tbone.fork.debug cat files/media-format-benchmark.json > app/build/media-format-benchmark/media-format-benchmark.json'
+          script: >-
+            bash -o pipefail -c "mkdir -p app/build/media-format-benchmark && ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=social.tbone.ui.feed.StableMediaFrameTest,social.tbone.ui.feed.FeedScrollTest,social.tbone.media.ImageFormatBenchmarkTest --stacktrace --no-configuration-cache 2>&1 | tee /tmp/feed-test.log && adb logcat -d -s TboneMediaBench:I | grep -o 'MEDIA_FORMAT_BENCHMARK_JSON=.*' | tail -n 1 | cut -d= -f2- > app/build/media-format-benchmark/media-format-benchmark.json && test -s app/build/media-format-benchmark/media-format-benchmark.json"
         env:
           GRADLE_OPTS: -Xmx3g -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx1536m"
       - name: Test reports
