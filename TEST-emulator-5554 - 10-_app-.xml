@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="social.tbone.media.ImageFormatBenchmarkTest" tests="1" failures="0" errors="0" skipped="0" time="8.72" timestamp="2026-12-17T07:38:44" hostname="localhost">
+  <properties>
+    <property name="device" value="emulator-5554 - 10" />
+    <property name="flavor" value="" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="compareJpegAndWebpRateDistortionCurves" classname="social.tbone.media.ImageFormatBenchmarkTest" time="8.082" />
+</testsuite>
