@@ -102,7 +102,7 @@ jobs:
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/feed-diag"
-          cp /tmp/feed-test*.log "$RUNNER_TEMP/feed-diag/" || true
+          cp /tmp/*-test*.log "$RUNNER_TEMP/feed-diag/" || true
           cp app/build/media-format-benchmark/*.json "$RUNNER_TEMP/feed-diag/" || true
           find app/build/outputs/androidTest-results -name '*.xml' -exec cp {} "$RUNNER_TEMP/feed-diag/" \; || true
           cd "$RUNNER_TEMP/feed-diag"

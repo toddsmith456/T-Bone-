@@ -11,6 +11,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
@@ -35,7 +36,8 @@ class VideoTranscodeBenchmarkTest {
         val points = JSONArray()
         for (fixture in fixtures) {
             val input = File(context.cacheDir, "video-benchmark-${UUID.randomUUID()}.mp4")
-            context.assets.open("media-benchmark/${fixture.asset}").use { source ->
+            InstrumentationRegistry.getInstrumentation().context.assets
+                .open("media-benchmark/${fixture.asset}").use { source ->
                 input.outputStream().use { destination -> source.copyTo(destination) }
             }
             try {
