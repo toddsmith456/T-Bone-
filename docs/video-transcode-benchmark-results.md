@@ -1,6 +1,8 @@
 # Video upload compression benchmark — emulator results
 
-## Candidate-profile run
+**Latest follow-up:** [workflow #45 metadata and real-content results](video-real-media-followup-results.md), passed on API 29 and 34. The report below preserves the earlier synthetic candidate-profile measurements from workflow #43.
+
+## Earlier synthetic candidate-profile run (#43)
 
 **Run:** [GitHub Actions workflow #43](https://github.com/toddsmith456/T-Bone-/actions/runs/50742675331), commit `a2e8994d4274b8e77bd962d35953b086675e4cce`
 **Result:** Passed on Android API 29 and 34 x86_64 emulators. The test measured the current production path plus six benchmark-only candidate transcodes per API, three frames per quality comparison, and a small-source metadata/bypass/remux experiment.
@@ -56,7 +58,7 @@ A synthetic GPS location was injected into the small UI-style MP4, then three pa
 
 ### Limits and decision gate
 
-All media remains synthetic; there is no camera footage, real screen recording, low-light detail, handheld motion, multi-container/codec set, repeated timing distribution, network/server test, or physical-device measurement. The benchmark has one repetition per candidate, and output bitrate varies from the requested encoder target. Quality scores are three sampled frames and remain diagnostic only.
+For workflow #43, all inputs were deterministic synthetic patterns; it had no camera footage, low-light detail, handheld motion, multi-container/codec set, repeated timing distribution, network/server test, or physical-device measurement. Workflow #45 added one public camera clip and one animated trailer, but those do not amount to broad real-world coverage. Each candidate still has one emulator repetition, requested bitrate can differ from output bitrate, and three-frame PSNR remains diagnostic only. See the [workflow #45 follow-up](video-real-media-followup-results.md) for the expanded results and remaining limits.
 
 Keep the current production compression behavior unchanged pending review. Before choosing a lower-resolution/bitrate profile or adding a source-size-aware bypass, expand the fixture set, repeat on physical devices, compare perceptual quality and visual results, and validate Blossom upload and recipient playback compatibility. Separately, the GPS finding needs an explicit metadata-policy decision and broader tag-removal tests before any path is called “sanitized.”
 
