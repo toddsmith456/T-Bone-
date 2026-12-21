@@ -68,11 +68,20 @@ class ImageFormatBenchmarkTest {
                 .put("points", points)
             val output = File(context.filesDir, REPORT_FILENAME)
             output.writeText(report.toString(2))
-            Log.i(TAG, "MEDIA_FORMAT_BENCHMARK_JSON=${report}")
+            emitReportChunks(report.toString())
             Log.i(TAG, "Full benchmark report written to ${output.absolutePath}")
             assertTrue("benchmark should produce results", points.length() == cases.size * formats.size * QUALITY_STEPS.size)
         } finally {
             cases.forEach { if (!it.bitmap.isRecycled) it.bitmap.recycle() }
+        }
+    }
+
+    /** Keep each Logcat entry below Android's per-line size limit; the CI extractor reassembles and validates these chunks. */
+    private fun emitReportChunks(json: String) {
+        val chunkSize = 1_800
+        val chunks = json.chunked(chunkSize)
+        chunks.forEachIndexed { index, chunk ->
+            Log.i(TAG, "MEDIA_FORMAT_BENCHMARK_JSON_PART=${index + 1}/${chunks.size}:$chunk")
         }
     }
 
