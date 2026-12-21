@@ -14,7 +14,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -44,7 +46,9 @@ class VideoTranscodeBenchmarkTest {
                 val sourceInfo = probe(input)
                 val start = SystemClock.elapsedRealtimeNanos()
                 val prepared = checkNotNull(
-                    MediaProcessor.prepareVideoMedia(context, Uri.fromFile(input), compress = true),
+                    withContext(Dispatchers.Main) {
+                        MediaProcessor.prepareVideoMedia(context, Uri.fromFile(input), compress = true)
+                    },
                 ) { "Video preparation returned no result for ${fixture.name}" }
                 val preparationMs = (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
                 try {
