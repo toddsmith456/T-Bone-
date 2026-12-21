@@ -188,11 +188,10 @@ object MediaProcessor {
      * Prepares a video for upload. Media3 Transformer runs whenever
      * compression is enabled — tall sources are downscaled to the upload
      * profile, bitrate is capped, everything is standardized to H.264/MP4,
-     * and a successful transcode is always the upload (it is also the
-     * metadata-stripped artifact). Only if the source codec/container is
-     * not supported are the original bytes uploaded with their detected
-     * MIME type and extension, rather than rejecting a file the user's
-     * Blossom server may accept.
+     * and a successful transcode is normally used as the upload. Metadata
+     * handling is not assumed to be clean: the benchmark confirms that
+     * Media3 preserves a synthetic GPS location tag. Unsupported source
+     * codecs/containers fall back to the original MIME type and extension.
      */
     suspend fun prepareVideoMedia(
         context: Context,
@@ -222,9 +221,11 @@ object MediaProcessor {
                 Timber.w(error, "video transcode unavailable; uploading original file")
                 null
             }
-            // A successful transcode IS the compressed, metadata-stripped
-            // upload: the re-encode is written fresh by the muxer, so source
-            // metadata (location, device, timestamps) never reaches it.
+            // A successful transcode is the prepared H.264/MP4 upload, but
+            // do not assume it strips source metadata: the instrumented test
+            // found that the Transformer preserves a synthetic GPS location
+            // tag on both tested API levels. The small-source remux candidate
+            // omitted that tag, but needs broader compatibility testing.
             // Older versions always used this result; the later
             // "only if smaller" rule silently discarded most re-encodes and
             // uploaded the untouched original instead, which is why videos

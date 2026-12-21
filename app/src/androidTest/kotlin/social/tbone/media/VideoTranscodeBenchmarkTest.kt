@@ -256,7 +256,7 @@ class VideoTranscodeBenchmarkTest {
                 .put("transcode_bytes", transcodeOutput.length())
                 .put("transcode_prepare_ms", transcodeMs)
                 .put("transcode_location_present", !locationMetadata(transcodeOutput).isNullOrBlank())
-                .put("metadata_note", "Location is synthetic test metadata. Bypass intentionally retains it; remux candidate is asked to omit it; production transcode should strip it. This does not test every metadata key or container.")
+                .put("metadata_note", "Location is synthetic test metadata. Bypass retains it; the sample-copy remux omits it; this run found the current production transcode preserves it on the tested APIs. This does not test every metadata key or container.")
         } finally {
             taggedSource.delete()
             bypassCopy.delete()
