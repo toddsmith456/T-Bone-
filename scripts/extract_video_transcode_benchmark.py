@@ -60,8 +60,10 @@ def main() -> None:
 
     required = {
         "fixture", "source_bytes", "source_duration_ms", "source_width", "source_height",
-        "source_video_mime", "output_bytes", "output_duration_ms", "output_width", "output_height",
-        "output_video_mime", "prepared_mime", "prepared_extension", "used_transcode",
+        "source_display_width", "source_display_height", "source_total_avg_bitrate_bps", "source_video_mime",
+        "output_bytes", "output_duration_ms", "output_width", "output_height",
+        "output_display_width", "output_display_height", "output_rotation_degrees", "output_total_avg_bitrate_bps",
+        "output_video_mime", "prepared_display_width", "prepared_display_height", "prepared_mime", "prepared_extension", "used_transcode",
         "output_to_source_size_ratio", "size_change_percent", "prepare_wall_ms", "sampled_psnr_db",
     }
     for position, point in enumerate(points, 1):
@@ -70,10 +72,10 @@ def main() -> None:
             fail(f"point {position} missing fields: {sorted(missing_fields)}")
         if not isinstance(point["used_transcode"], bool):
             fail(f"point {position} has invalid used_transcode")
-        for key in ("source_bytes", "output_bytes", "source_width", "source_height", "output_width", "output_height"):
+        for key in ("source_bytes", "output_bytes", "source_width", "source_height", "source_display_width", "source_display_height", "output_width", "output_height", "output_display_width", "output_display_height"):
             if not isinstance(point[key], int) or point[key] <= 0:
                 fail(f"point {position} has invalid {key}: {point[key]!r}")
-        for key in ("output_to_source_size_ratio", "size_change_percent", "prepare_wall_ms", "sampled_psnr_db"):
+        for key in ("source_total_avg_bitrate_bps", "output_total_avg_bitrate_bps", "output_to_source_size_ratio", "size_change_percent", "prepare_wall_ms", "sampled_psnr_db"):
             value = point[key]
             if not isinstance(value, (int, float)) or not math.isfinite(value):
                 fail(f"point {position} has invalid {key}: {value!r}")

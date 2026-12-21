@@ -2,6 +2,7 @@ package social.tbone.media
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
@@ -54,7 +55,7 @@ class VideoTranscodeBenchmarkTest {
                 try {
                     val outputInfo = probe(prepared.file)
                     val encodedByTranscoder = prepared.file.name.startsWith("tbone_video_comp_")
-                    val psnr = sampledPsnrAtTime(input, prepared.file, outputInfo.width, outputInfo.height)
+                    val psnr = sampledPsnrAtTime(input, prepared.file, sourceInfo, outputInfo)
                     val ratio = prepared.file.length().toDouble() / input.length().coerceAtLeast(1L)
                     points.put(
                         JSONObject()
@@ -64,7 +65,10 @@ class VideoTranscodeBenchmarkTest {
                             .put("source_duration_ms", sourceInfo.durationMs)
                             .put("source_width", sourceInfo.width)
                             .put("source_height", sourceInfo.height)
+                            .put("source_display_width", sourceInfo.displayWidth)
+                            .put("source_display_height", sourceInfo.displayHeight)
                             .put("source_rotation_degrees", sourceInfo.rotationDegrees)
+                            .put("source_total_avg_bitrate_bps", averageBitrate(input.length(), sourceInfo.durationMs))
                             .put("source_video_mime", sourceInfo.videoMime)
                             .put("source_video_bitrate", sourceInfo.videoBitrate)
                             .put("source_audio_mime", sourceInfo.audioMime ?: "none")
@@ -73,10 +77,16 @@ class VideoTranscodeBenchmarkTest {
                             .put("output_duration_ms", outputInfo.durationMs)
                             .put("output_width", outputInfo.width)
                             .put("output_height", outputInfo.height)
+                            .put("output_display_width", outputInfo.displayWidth)
+                            .put("output_display_height", outputInfo.displayHeight)
+                            .put("output_rotation_degrees", outputInfo.rotationDegrees)
+                            .put("output_total_avg_bitrate_bps", averageBitrate(prepared.file.length(), outputInfo.durationMs))
                             .put("output_video_mime", outputInfo.videoMime)
                             .put("output_video_bitrate", outputInfo.videoBitrate)
                             .put("output_audio_mime", outputInfo.audioMime ?: "none")
                             .put("output_audio_bitrate", outputInfo.audioBitrate)
+                            .put("prepared_display_width", prepared.width ?: 0)
+                            .put("prepared_display_height", prepared.height ?: 0)
                             .put("prepared_mime", prepared.mime)
                             .put("prepared_extension", prepared.extension)
                             .put("used_transcode", encodedByTranscoder)
@@ -101,7 +111,7 @@ class VideoTranscodeBenchmarkTest {
             .put("device", Build.DEVICE)
             .put("android_api", Build.VERSION.SDK_INT)
             .put("transcode_repetitions", 1)
-            .put("quality_metric_note", "Single-frame sampled RGB PSNR against the source decode; for dimension changes the source frame is resized to output dimensions first. This is a diagnostic signal, not a perceptual-quality score.")
+            .put("quality_metric_note", "Single-frame sampled RGB PSNR at the nearest frame to 1.5s against the source decode; rotation metadata is normalized where needed, then the source frame is resized to output display dimensions. This is a diagnostic signal, not a perceptual-quality score.")
             .put("fixtures_note", "Deterministic synthetic clips generated for testing; no user media or network upload.")
             .put("points", points)
 
@@ -121,6 +131,8 @@ class VideoTranscodeBenchmarkTest {
         val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
         val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
         retriever.release()
+        val displayWidth = if (rotation == 90 || rotation == 270) height else width
+        val displayHeight = if (rotation == 90 || rotation == 270) width else height
 
         val extractor = MediaExtractor()
         extractor.setDataSource(file.absolutePath)
@@ -140,31 +152,48 @@ class VideoTranscodeBenchmarkTest {
             }
         }
         extractor.release()
-        return VideoInfo(width, height, rotation, duration, videoMime, videoBitrate, audioMime, audioBitrate)
+        return VideoInfo(width, height, displayWidth, displayHeight, rotation, duration, videoMime, videoBitrate, audioMime, audioBitrate)
     }
 
-    private fun sampledPsnrAtTime(source: File, output: File, outputWidth: Int, outputHeight: Int): Double {
-        if (outputWidth <= 0 || outputHeight <= 0) return -1.0
+    private fun averageBitrate(fileBytes: Long, durationMs: Long): Long =
+        if (durationMs <= 0L) 0L else (fileBytes * 8_000L) / durationMs
+
+    private fun sampledPsnrAtTime(source: File, output: File, sourceInfo: VideoInfo, outputInfo: VideoInfo): Double {
         val sourceRetriever = MediaMetadataRetriever()
         val outputRetriever = MediaMetadataRetriever()
         return try {
             sourceRetriever.setDataSource(source.absolutePath)
             outputRetriever.setDataSource(output.absolutePath)
             val timeUs = 1_500_000L
-            val sourceFrame = sourceRetriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            val sourceFrame = sourceRetriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST)
                 ?: return -1.0
-            val outputFrame = outputRetriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            val outputFrame = outputRetriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST)
                 ?: run { sourceFrame.recycle(); return -1.0 }
             try {
-                val normalizedSource = if (sourceFrame.width == outputFrame.width && sourceFrame.height == outputFrame.height) {
-                    sourceFrame
-                } else {
-                    Bitmap.createScaledBitmap(sourceFrame, outputFrame.width, outputFrame.height, true)
-                }
+                val sourceDisplayFrame = orientFrame(sourceFrame, sourceInfo)
+                val outputDisplayFrame = orientFrame(outputFrame, outputInfo)
                 try {
-                    sampledPsnr(normalizedSource, outputFrame)
+                    val normalizedSource = if (
+                        sourceDisplayFrame.width == outputDisplayFrame.width &&
+                        sourceDisplayFrame.height == outputDisplayFrame.height
+                    ) {
+                        sourceDisplayFrame
+                    } else {
+                        Bitmap.createScaledBitmap(
+                            sourceDisplayFrame,
+                            outputDisplayFrame.width,
+                            outputDisplayFrame.height,
+                            true,
+                        )
+                    }
+                    try {
+                        sampledPsnr(normalizedSource, outputDisplayFrame)
+                    } finally {
+                        if (normalizedSource !== sourceDisplayFrame) normalizedSource.recycle()
+                    }
                 } finally {
-                    if (normalizedSource !== sourceFrame) normalizedSource.recycle()
+                    if (sourceDisplayFrame !== sourceFrame) sourceDisplayFrame.recycle()
+                    if (outputDisplayFrame !== outputFrame) outputDisplayFrame.recycle()
                 }
             } finally {
                 sourceFrame.recycle()
@@ -174,6 +203,17 @@ class VideoTranscodeBenchmarkTest {
             sourceRetriever.release()
             outputRetriever.release()
         }
+    }
+
+    /** Rotate only if decoded pixels have not already been normalized by the platform retriever. */
+    private fun orientFrame(frame: Bitmap, info: VideoInfo): Bitmap {
+        if (info.rotationDegrees != 90 && info.rotationDegrees != 270) return frame
+        val targetAspect = info.displayWidth.toDouble() / info.displayHeight.coerceAtLeast(1)
+        val currentAspect = frame.width.toDouble() / frame.height.coerceAtLeast(1)
+        val rotatedAspect = frame.height.toDouble() / frame.width.coerceAtLeast(1)
+        if (kotlin.math.abs(currentAspect - targetAspect) <= kotlin.math.abs(rotatedAspect - targetAspect)) return frame
+        val matrix = Matrix().apply { postRotate(info.rotationDegrees.toFloat()) }
+        return Bitmap.createBitmap(frame, 0, 0, frame.width, frame.height, matrix, true)
     }
 
     private fun sampledPsnr(source: Bitmap, decoded: Bitmap): Double {
@@ -209,6 +249,8 @@ class VideoTranscodeBenchmarkTest {
     private data class VideoInfo(
         val width: Int,
         val height: Int,
+        val displayWidth: Int,
+        val displayHeight: Int,
         val rotationDegrees: Int,
         val durationMs: Long,
         val videoMime: String,
