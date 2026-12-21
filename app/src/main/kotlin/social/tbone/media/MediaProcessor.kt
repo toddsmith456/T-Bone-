@@ -569,13 +569,35 @@ object MediaProcessor {
         }
     }.getOrDefault(0)
 
-    private suspend fun transcodeVideo(context: Context, uri: Uri, sourceHeight: Int): File? {
+    /** Benchmark-only entry point for controlled candidate profiles; production policy is unchanged. */
+    internal suspend fun transcodeVideoForBenchmark(
+        context: Context,
+        uri: Uri,
+        sourceDisplayHeight: Int,
+        maximumDisplayHeight: Int,
+        targetBitrateBps: Int,
+    ): File? = transcodeVideo(
+        context = context,
+        uri = uri,
+        sourceHeight = sourceDisplayHeight,
+        maximumDisplayHeight = maximumDisplayHeight,
+        targetBitrateOverride = targetBitrateBps,
+    )
+
+    private suspend fun transcodeVideo(
+        context: Context,
+        uri: Uri,
+        sourceHeight: Int,
+        maximumDisplayHeight: Int = VIDEO_TARGET_HEIGHT,
+        targetBitrateOverride: Int? = null,
+    ): File? {
         val out = File(context.cacheDir, "tbone_video_comp_${java.util.UUID.randomUUID()}.mp4")
         // Downscale only — never upscale. Sources at or below the upload
         // profile are re-encoded at their original resolution with a capped
         // bitrate; the caller always keeps a successful result.
-        val edited = if (VideoUploadPolicy.shouldDownscale(sourceHeight)) {
-            val presentation = Presentation.createForHeight(VIDEO_TARGET_HEIGHT)
+        val shouldDownscale = sourceHeight > maximumDisplayHeight
+        val edited = if (shouldDownscale) {
+            val presentation = Presentation.createForHeight(maximumDisplayHeight)
             val effects = Effects(emptyList(), listOf(presentation))
             EditedMediaItem.Builder(MediaItem.fromUri(uri))
                 .setEffects(effects)
@@ -592,14 +614,14 @@ object MediaProcessor {
         // Cap the video bitrate for the output height. Without this the
         // encoder defaults to a camera-like bitrate and the "compressed"
         // file comes out the same size as the source (or larger).
-        val outputHeight = if (VideoUploadPolicy.shouldDownscale(sourceHeight)) {
-            VIDEO_TARGET_HEIGHT
+        val outputHeight = if (shouldDownscale) {
+            maximumDisplayHeight
         } else if (sourceHeight > 0) {
             sourceHeight
         } else {
-            VIDEO_TARGET_HEIGHT
+            maximumDisplayHeight
         }
-        val targetVideoBitrate = when {
+        val targetVideoBitrate = targetBitrateOverride ?: when {
             outputHeight >= 1200 -> 5_000_000
             outputHeight >= 700 -> 3_000_000
             outputHeight >= 400 -> 1_500_000

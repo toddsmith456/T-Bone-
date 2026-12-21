@@ -9,8 +9,9 @@ import sys
 from pathlib import Path
 
 PART_RE = re.compile(r"MEDIA_FORMAT_VIDEO_BENCHMARK_PART=(\d+)/(\d+):(.*)$")
-EXPECTED_SCHEMA = "tbone-video-transcode-benchmark-v1"
+EXPECTED_SCHEMA = "tbone-video-transcode-benchmark-v2"
 EXPECTED_FIXTURES = 3
+EXPECTED_CANDIDATES = 6
 
 
 def fail(message: str) -> "NoReturn":
@@ -79,6 +80,42 @@ def main() -> None:
             value = point[key]
             if not isinstance(value, (int, float)) or not math.isfinite(value):
                 fail(f"point {position} has invalid {key}: {value!r}")
+
+    candidates = report.get("candidate_points", [])
+    if len(candidates) != EXPECTED_CANDIDATES:
+        fail(f"expected {EXPECTED_CANDIDATES} candidate profile results, got {len(candidates)}")
+    candidate_required = {
+        "fixture", "profile", "target_bitrate_bps", "maximum_display_height", "source_bytes",
+        "output_bytes", "output_display_width", "output_display_height", "prepare_wall_ms",
+        "sampled_psnr_db", "sampled_psnr_min_db", "sampled_psnr_samples_db", "size_change_percent",
+    }
+    for position, point in enumerate(candidates, 1):
+        missing_fields = candidate_required - point.keys()
+        if missing_fields:
+            fail(f"candidate {position} missing fields: {sorted(missing_fields)}")
+        if len(point["sampled_psnr_samples_db"]) < 2:
+            fail(f"candidate {position} has fewer than two quality samples")
+        for key in ("source_bytes", "output_bytes", "output_display_width", "output_display_height", "target_bitrate_bps", "maximum_display_height"):
+            if not isinstance(point[key], int) or point[key] <= 0:
+                fail(f"candidate {position} has invalid {key}: {point[key]!r}")
+        for key in ("prepare_wall_ms", "sampled_psnr_db", "sampled_psnr_min_db", "size_change_percent"):
+            value = point[key]
+            if not isinstance(value, (int, float)) or not math.isfinite(value):
+                fail(f"candidate {position} has invalid {key}: {value!r}")
+
+    metadata = report.get("small_source_metadata_experiments", [])
+    if len(metadata) != 1:
+        fail(f"expected one small-source metadata experiment, got {len(metadata)}")
+    metadata_required = {
+        "source_location_present", "bypass_location_present", "remux_location_present",
+        "transcode_location_present", "source_bytes", "bypass_bytes", "remux_bytes", "transcode_bytes",
+        "bypass_prepare_ms_including_local_copy", "remux_prepare_ms", "transcode_prepare_ms",
+    }
+    missing_fields = metadata_required - metadata[0].keys()
+    if missing_fields:
+        fail(f"small-source metadata experiment missing fields: {sorted(missing_fields)}")
+    if metadata[0]["source_location_present"] is not True:
+        fail("small-source metadata experiment did not inject a readable source location tag")
 
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
