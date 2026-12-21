@@ -38,15 +38,34 @@ class VideoTranscodeBenchmarkTest {
             Fixture("ui-720p-no-audio", "ui-720p.mp4", "720p flat UI-style screen recording, no audio"),
             Fixture("motion-1080p-audio", "motion-1080p-audio.mp4", "1080p moving test pattern with a synthetic AAC tone"),
             Fixture("portrait-1080x1920-no-audio", "portrait-1080x1920.mp4", "portrait 1080x1920 moving test pattern, no audio"),
+            Fixture("sintel-1080p-audio-real-content", "sintel-trailer-1080p.mp4", "52-second CC BY 3.0 Sintel trailer; 1080p H.264 with AAC audio"),
+            Fixture("labrador-portrait-camera-vp9", "labradorescence-portrait.webm", "public CC BY-SA 4.0 1080x1920 Nexus 5X camera footage, VP9, no audio"),
         )
         val currentPoints = JSONArray()
         val candidatePoints = JSONArray()
         val metadataExperiments = JSONArray()
 
         for (fixture in fixtures) {
-            val input = copyAsset(context, fixture.asset)
+            val copiedAsset = copyAsset(context, fixture.asset)
+            val input = if (fixture.trimDurationMs != null) {
+                val trimmed = File(context.cacheDir, "video-benchmark-trimmed-${UUID.randomUUID()}.mp4")
+                remuxMp4(
+                    source = copiedAsset,
+                    destination = trimmed,
+                    location = null,
+                    maximumDurationUs = fixture.trimDurationMs * 1_000L,
+                )
+                copiedAsset.delete()
+                trimmed
+            } else copiedAsset
             try {
                 val sourceInfo = probe(input)
+                if (fixture.name == "sintel-1080p-audio-real-content") {
+                    val markers = testMetadataMarkerPresence(input)
+                    for (key in listOf("capture_date", "camera_make", "camera_model")) {
+                        assertTrue("Sintel fixture is missing the injected $key tag", markers.getBoolean(key))
+                    }
+                }
                 val prepared = measureCurrentProfile(context, input)
                 try {
                     val outputInfo = probe(prepared.file)
@@ -105,6 +124,9 @@ class VideoTranscodeBenchmarkTest {
                 if (fixture.name == "ui-720p-no-audio") {
                     metadataExperiments.put(runSmallSourceMetadataExperiment(context, input))
                 }
+                if (fixture.name == "sintel-1080p-audio-real-content") {
+                    metadataExperiments.put(runMarkerRemuxExperiment(input))
+                }
             } finally {
                 input.delete()
             }
@@ -119,7 +141,7 @@ class VideoTranscodeBenchmarkTest {
             .put("android_api", Build.VERSION.SDK_INT)
             .put("transcode_repetitions", 1)
             .put("quality_metric_note", "Three sampled RGB PSNR frames near 0.5s, midpoint, and 0.5s before end; nearest source frame; rotation normalized and source resized to output display dimensions. Mean/min are diagnostics, not perceptual-quality scores.")
-            .put("fixtures_note", "Deterministic synthetic clips generated for testing; no user media or network upload. Candidate profiles are benchmark-only; production upload policy is unchanged.")
+            .put("fixtures_note", "Three deterministic synthetic clips plus two openly licensed real-content fixtures (52-second Sintel trailer and portrait Nexus 5X footage); no user media or network upload. The Sintel source has deterministic test date/make/model tags. Candidate profiles are benchmark-only; production upload policy is unchanged. See the fixture README for attribution and licenses.")
             .put("points", currentPoints)
             .put("candidate_points", candidatePoints)
             .put("small_source_metadata_experiments", metadataExperiments)
@@ -128,9 +150,9 @@ class VideoTranscodeBenchmarkTest {
         reportFile.writeText(report.toString(2))
         emitReportChunks(report.toString())
         Log.i(TAG, "Full video benchmark report written to ${reportFile.absolutePath}")
-        assertEquals("all synthetic video fixtures should be measured", fixtures.size, currentPoints.length())
-        assertEquals("candidate profile matrix should be measured", expectedCandidateCount(sourceHeights = listOf(720, 1080, 1920)), candidatePoints.length())
-        assertEquals("small-source metadata experiment should run once", 1, metadataExperiments.length())
+        assertEquals("all synthetic and real-content video fixtures should be measured", fixtures.size, currentPoints.length())
+        assertEquals("candidate profile matrix should be measured", expectedCandidateCount(sourceHeights = listOf(720, 1080, 1920, 1080, 1920)), candidatePoints.length())
+        assertEquals("metadata experiments should cover GPS and date/make/model tags", 2, metadataExperiments.length())
         assertTrue("benchmark should produce a nonempty report", currentPoints.length() > 0)
     }
 
@@ -186,6 +208,8 @@ class VideoTranscodeBenchmarkTest {
             .put("source_video_bitrate", sourceInfo.videoBitrate)
             .put("source_audio_mime", sourceInfo.audioMime ?: "none")
             .put("source_audio_bitrate", sourceInfo.audioBitrate)
+            .put("source_location_tag_present", !locationMetadata(input).isNullOrBlank())
+            .put("source_test_metadata_markers", testMetadataMarkerPresence(input))
             .put("output_bytes", output.length())
             .put("output_duration_ms", outputInfo.durationMs)
             .put("output_width", outputInfo.width)
@@ -198,6 +222,8 @@ class VideoTranscodeBenchmarkTest {
             .put("output_video_bitrate", outputInfo.videoBitrate)
             .put("output_audio_mime", outputInfo.audioMime ?: "none")
             .put("output_audio_bitrate", outputInfo.audioBitrate)
+            .put("output_location_tag_present", !locationMetadata(output).isNullOrBlank())
+            .put("output_test_metadata_markers", testMetadataMarkerPresence(output))
             .put("prepared_display_width", outputInfo.displayWidth)
             .put("prepared_display_height", outputInfo.displayHeight)
             .put("prepared_mime", "video/mp4")
@@ -240,6 +266,7 @@ class VideoTranscodeBenchmarkTest {
 
             return JSONObject()
                 .put("fixture", "ui-720p-no-audio")
+                .put("experiment", "small-source-gps-bypass-remux-transcode")
                 .put("source_location_present", true)
                 .put("source_location_value", sourceLocation)
                 .put("source_bytes", taggedSource.length())
@@ -265,8 +292,42 @@ class VideoTranscodeBenchmarkTest {
         }
     }
 
+    /** Check whether a sample-copy remux retains the injected date/make/model markers. */
+    private fun runMarkerRemuxExperiment(source: File): JSONObject {
+        val copied = File(source.parentFile, "video-benchmark-marker-copy-${UUID.randomUUID()}.mp4")
+        val remuxed = File(source.parentFile, "video-benchmark-marker-remux-${UUID.randomUUID()}.mp4")
+        try {
+            val copyStarted = SystemClock.elapsedRealtimeNanos()
+            source.copyTo(copied, overwrite = true)
+            val copyMs = (SystemClock.elapsedRealtimeNanos() - copyStarted) / 1_000_000.0
+            val remuxStarted = SystemClock.elapsedRealtimeNanos()
+            remuxMp4(source, remuxed, location = null)
+            val remuxMs = (SystemClock.elapsedRealtimeNanos() - remuxStarted) / 1_000_000.0
+            return JSONObject()
+                .put("fixture", "sintel-1080p-audio-real-content")
+                .put("experiment", "date-make-model-marker-copy-vs-remux")
+                .put("source_marker_presence", testMetadataMarkerPresence(source))
+                .put("copy_marker_presence", testMetadataMarkerPresence(copied))
+                .put("remux_marker_presence", testMetadataMarkerPresence(remuxed))
+                .put("source_bytes", source.length())
+                .put("copy_bytes", copied.length())
+                .put("remux_bytes", remuxed.length())
+                .put("copy_ms", copyMs)
+                .put("remux_ms", remuxMs)
+                .put("remux_location_present", !locationMetadata(remuxed).isNullOrBlank())
+        } finally {
+            copied.delete()
+            remuxed.delete()
+        }
+    }
+
     /** Repackages compressed samples without decoding/re-encoding; writes only explicitly requested tags. */
-    private fun remuxMp4(source: File, destination: File, location: Pair<Float, Float>?) {
+    private fun remuxMp4(
+        source: File,
+        destination: File,
+        location: Pair<Float, Float>?,
+        maximumDurationUs: Long? = null,
+    ) {
         val extractor = MediaExtractor()
         val muxer = MediaMuxer(destination.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         var started = false
@@ -287,13 +348,15 @@ class VideoTranscodeBenchmarkTest {
             while (true) {
                 val sourceTrack = extractor.sampleTrackIndex
                 if (sourceTrack < 0) break
+                val sampleTimeUs = extractor.sampleTime
+                if (maximumDurationUs != null && sampleTimeUs > maximumDurationUs) break
                 val sampleSize = extractor.sampleSize
                 check(sampleSize in 0..MAX_SAMPLE_BYTES.toLong()) { "Unexpected sample size $sampleSize in ${source.name}" }
                 sampleBuffer.clear()
                 sampleBuffer.limit(sampleSize.toInt())
                 val read = extractor.readSampleData(sampleBuffer, 0)
                 check(read >= 0) { "Could not read sample from ${source.name}" }
-                info.set(0, read, extractor.sampleTime, extractor.sampleFlags)
+                info.set(0, read, sampleTimeUs, extractor.sampleFlags)
                 muxer.writeSampleData(checkNotNull(trackMap[sourceTrack]), sampleBuffer, info)
                 extractor.advance()
             }
@@ -301,6 +364,44 @@ class VideoTranscodeBenchmarkTest {
             if (started) runCatching { muxer.stop() }
             runCatching { muxer.release() }
             runCatching { extractor.release() }
+        }
+    }
+
+    private fun testMetadataMarkerPresence(file: File): JSONObject {
+        val markers = linkedMapOf(
+            "capture_date" to "TBONE_TEST_CAPTURE_DATE_2021-11-23T10:11:12Z",
+            "camera_make" to "TBONE_TEST_CAMERA_MAKE",
+            "camera_model" to "TBONE_TEST_CAMERA_MODEL",
+        )
+        return JSONObject().apply {
+            markers.forEach { (name, marker) -> put(name, containsAscii(file, marker)) }
+        }
+    }
+
+    /** Streaming byte search avoids retaining large source clips in memory. */
+    private fun containsAscii(file: File, value: String): Boolean {
+        val needle = value.toByteArray(Charsets.US_ASCII)
+        val carry = ByteArray((needle.size - 1).coerceAtLeast(0))
+        var carrySize = 0
+        val chunk = ByteArray(16 * 1024)
+        file.inputStream().buffered().use { input ->
+            while (true) {
+                val read = input.read(chunk)
+                if (read < 0) return false
+                val scan = ByteArray(carrySize + read)
+                System.arraycopy(carry, 0, scan, 0, carrySize)
+                System.arraycopy(chunk, 0, scan, carrySize, read)
+                for (start in 0..(scan.size - needle.size).coerceAtLeast(-1)) {
+                    if (start + needle.size > scan.size) break
+                    var matches = true
+                    for (index in needle.indices) {
+                        if (scan[start + index] != needle[index]) { matches = false; break }
+                    }
+                    if (matches) return true
+                }
+                carrySize = minOf(carry.size, scan.size)
+                if (carrySize > 0) System.arraycopy(scan, scan.size - carrySize, carry, 0, carrySize)
+            }
         }
     }
 
@@ -315,7 +416,8 @@ class VideoTranscodeBenchmarkTest {
     }
 
     private fun copyAsset(context: Context, asset: String): File {
-        val input = File(context.cacheDir, "video-benchmark-${UUID.randomUUID()}.mp4")
+        val extension = asset.substringAfterLast('.', "mp4")
+        val input = File(context.cacheDir, "video-benchmark-${UUID.randomUUID()}.$extension")
         InstrumentationRegistry.getInstrumentation().context.assets
             .open("media-benchmark/$asset").use { source ->
                 input.outputStream().use { destination -> source.copyTo(destination) }
@@ -469,7 +571,7 @@ class VideoTranscodeBenchmarkTest {
         }
     }
 
-    private data class Fixture(val name: String, val asset: String, val note: String)
+    private data class Fixture(val name: String, val asset: String, val note: String, val trimDurationMs: Long? = null)
     private data class CandidateProfile(val name: String, val maximumDisplayHeight: Int, val targetBitrateBps: Int)
     private data class TimedFile(val file: File, val prepareMs: Double)
     private data class QualityResult(val timesMs: List<Long>, val valuesDb: List<Double>, val meanDb: Double, val minDb: Double)
@@ -488,7 +590,7 @@ class VideoTranscodeBenchmarkTest {
 
     private companion object {
         const val TAG = "TboneVideoBench"
-        const val SCHEMA = "tbone-video-transcode-benchmark-v2"
+        const val SCHEMA = "tbone-video-transcode-benchmark-v3"
         const val REPORT_FILENAME = "video-transcode-benchmark.json"
         const val CHUNK_SIZE = 1_800
         const val PIXEL_STRIDE = 16

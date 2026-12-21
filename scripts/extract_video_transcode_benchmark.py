@@ -9,9 +9,9 @@ import sys
 from pathlib import Path
 
 PART_RE = re.compile(r"MEDIA_FORMAT_VIDEO_BENCHMARK_PART=(\d+)/(\d+):(.*)$")
-EXPECTED_SCHEMA = "tbone-video-transcode-benchmark-v2"
-EXPECTED_FIXTURES = 3
-EXPECTED_CANDIDATES = 6
+EXPECTED_SCHEMA = "tbone-video-transcode-benchmark-v3"
+EXPECTED_FIXTURES = 5
+EXPECTED_CANDIDATES = 11
 
 
 def fail(message: str) -> "NoReturn":
@@ -104,18 +104,33 @@ def main() -> None:
                 fail(f"candidate {position} has invalid {key}: {value!r}")
 
     metadata = report.get("small_source_metadata_experiments", [])
-    if len(metadata) != 1:
-        fail(f"expected one small-source metadata experiment, got {len(metadata)}")
-    metadata_required = {
+    if len(metadata) != 2:
+        fail(f"expected GPS and date/make/model metadata experiments, got {len(metadata)}")
+    experiments = {point.get("experiment"): point for point in metadata}
+    gps = experiments.get("small-source-gps-bypass-remux-transcode")
+    if gps is None:
+        fail("small-source GPS experiment is missing")
+    gps_required = {
         "source_location_present", "bypass_location_present", "remux_location_present",
         "transcode_location_present", "source_bytes", "bypass_bytes", "remux_bytes", "transcode_bytes",
         "bypass_prepare_ms_including_local_copy", "remux_prepare_ms", "transcode_prepare_ms",
     }
-    missing_fields = metadata_required - metadata[0].keys()
+    missing_fields = gps_required - gps.keys()
     if missing_fields:
-        fail(f"small-source metadata experiment missing fields: {sorted(missing_fields)}")
-    if metadata[0]["source_location_present"] is not True:
+        fail(f"small-source GPS experiment missing fields: {sorted(missing_fields)}")
+    if gps["source_location_present"] is not True:
         fail("small-source metadata experiment did not inject a readable source location tag")
+
+    marker = experiments.get("date-make-model-marker-copy-vs-remux")
+    if marker is None:
+        fail("date/make/model marker experiment is missing")
+    marker_required = {"source_marker_presence", "copy_marker_presence", "remux_marker_presence", "source_bytes", "remux_bytes", "copy_ms", "remux_ms"}
+    missing_fields = marker_required - marker.keys()
+    if missing_fields:
+        fail(f"date/make/model marker experiment missing fields: {sorted(missing_fields)}")
+    expected_markers = {"capture_date", "camera_make", "camera_model"}
+    if set(marker["source_marker_presence"]) != expected_markers or not all(marker["source_marker_presence"].values()):
+        fail("Sintel source fixture is missing one or more injected date/make/model tags")
 
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
