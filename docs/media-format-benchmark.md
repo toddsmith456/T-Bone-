@@ -9,7 +9,7 @@
 - the bundled full-color Venice illustration,
 - the bundled detailed clockwork illustration.
 
-For every fixture / format / quality it records encoded bytes, median encode and decode time over three repetitions, and sampled RGB PSNR against the input. The source images are synthetic or shipped app art; no user media is read or sent over the network. The test writes `files/media-format-benchmark.json` in the app sandbox and emits a `TboneMediaBench` log entry.
+For every fixture / format / quality it records encoded bytes, median encode and decode time over three repetitions, and sampled RGB PSNR against the input. The source images are synthetic or shipped app art; no user media is read or sent over the network. The test writes `files/media-format-benchmark.json` in the app sandbox and emits the JSON through size-bounded `TboneMediaBench` Logcat chunks. The CI extractor reassembles the chunks and rejects missing/corrupt reports rather than silently accepting partial JSON.
 
 PSNR is included as a reproducible signal, **not** as a perceptual-quality verdict. The benchmark uses a sampled pixel grid for speed and does not yet measure SSIM, Butteraugli, peak memory, battery, output upload time, transparent-image behavior, or repeated-generation loss. A single Android emulator's codec is only a smoke-test baseline—not a substitute for physical device coverage or a consented camera-photo corpus.
 
@@ -26,14 +26,14 @@ Connect an Android device or emulator, enable USB debugging, then run from the r
 Pull the JSON report from the debug app sandbox:
 
 ```bash
-adb shell run-as social.tbone.fork cat files/media-format-benchmark.json > media-format-benchmark.json
+adb shell run-as social.tbone.fork.debug cat files/media-format-benchmark.json > media-format-benchmark.json
 ```
 
 For reliable timing, use a physical device, disable battery saver, close background-heavy apps, run on a stable thermal state, and repeat after the device cools. Keep API level, manufacturer/model, device mode, and run date with each result. Compare JPEG and WebP at similar PSNR, and inspect screenshots at 100% zoom; do **not** compare equal quality numbers as if they meant equal quality across codecs.
 
 ## CI smoke benchmark
 
-The beta branch's **Feed geometry regression** workflow runs this test on its API 29 emulator alongside the existing feed geometry tests when triggered manually or with `[feed regression]` in the pushed commit message. For a faster benchmark-only run, push a commit with `[media benchmark]`; this selects just the encoder test. The `feed-geometry-reports` artifact and `ci-feed-log` branch include the JSON when available. The run is for reproducibility and sanity, not a phone-performance claim.
+The beta branch's **Feed geometry regression** workflow runs the benchmark-only test on Android API 29 and API 34 x86_64 emulators when a pushed commit message contains `[media benchmark]`. A `[feed regression]` run executes the existing feed tests plus the benchmark on API 29. The workflow clears Logcat before each test, reassembles the bounded JSON chunks, and validates schema, API, metrics, and all 40 expected points before uploading them. Workflow #35 passed and produced the complete reports at [`media-format-benchmark-results.md`](media-format-benchmark-results.md), with raw JSON in [`benchmarks/`](benchmarks/). These are emulator smoke measurements, not phone-performance claims.
 
 ## Decision gate
 

@@ -114,7 +114,7 @@ Instrument requested versus actual output bitrate, dimensions, duration, elapsed
 
 ## Benchmark follow-up
 
-A native Android instrumentation harness was added at `app/src/androidTest/kotlin/social/tbone/media/ImageFormatBenchmarkTest.kt`. It sweeps JPEG and lossy WebP quality hints over synthetic photo-like/screenshot-like fixtures and bundled color-art assets, recording size, encode/decode timing, and sampled PSNR per Android device. Method, limitations, and run instructions are documented in [`docs/media-format-benchmark.md`](media-format-benchmark.md). The CI emulator run is a repeatable smoke baseline only; it does not substitute for physical phones or a consented camera-photo corpus, and no default format change should be based on synthetic fixtures alone.
+A native Android instrumentation harness was added at `app/src/androidTest/kotlin/social/tbone/media/ImageFormatBenchmarkTest.kt`. Workflow #35 ran the harness on API 29 and API 34 x86_64 emulators, producing 80 complete JPEG/WebP measurements. Full results and an optimization plan are in [`docs/media-format-benchmark-results.md`](media-format-benchmark-results.md); raw reports are in [`docs/benchmarks/`](benchmarks/). The emulator data shows large WebP byte savings on the synthetic screenshot and bundled landscape artwork, but little/no stable savings on noisy photo-like content and much slower WebP encoding in this emulator environment. This is a smoke baseline, not physical-phone evidence; no default format change is recommended until representative phone, visual-quality, and Blossom/client compatibility testing is complete.
 
 ## Source files audited
 
