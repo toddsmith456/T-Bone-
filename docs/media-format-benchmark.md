@@ -33,7 +33,7 @@ For reliable timing, use a physical device, disable battery saver, close backgro
 
 ## CI smoke benchmark
 
-The beta branch's **Feed geometry regression** workflow runs the benchmark-only test on Android API 29 and API 34 x86_64 emulators when a pushed commit message contains `[media benchmark]`. A `[feed regression]` run executes the existing feed tests plus the benchmark on API 29. The workflow clears Logcat before each test, reassembles the bounded JSON chunks, and validates schema, API, metrics, and all 40 expected points before uploading them. Workflow #35 passed and produced the complete reports at [`media-format-benchmark-results.md`](media-format-benchmark-results.md), with raw JSON in [`benchmarks/`](benchmarks/). These are emulator smoke measurements, not phone-performance claims.
+The beta branch's **Feed geometry regression** workflow runs the image benchmark on Android API 29 and API 34 x86_64 emulators, followed by the video upload benchmark on both APIs, when a pushed commit message contains `[media benchmark]`. A `[feed regression]` run executes the existing feed tests plus the image benchmark on API 29. The workflow clears Logcat before each test, reassembles bounded JSON chunks, and validates the report before uploading. Workflow #35 passed and produced the complete image reports at [`media-format-benchmark-results.md`](media-format-benchmark-results.md), with raw JSON in [`benchmarks/`](benchmarks/). These are emulator smoke measurements, not phone-performance claims.
 
 ## Decision gate
 

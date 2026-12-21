@@ -50,6 +50,32 @@ jobs:
             bash -o pipefail -c "mkdir -p app/build/media-format-benchmark && adb logcat -c && ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=social.tbone.media.ImageFormatBenchmarkTest --stacktrace --no-configuration-cache 2>&1 | tee /tmp/feed-test-api34.log && adb logcat -d -s TboneMediaBench:I | python3 scripts/extract_media_format_benchmark.py app/build/media-format-benchmark/api-34.json 34"
         env:
           GRADLE_OPTS: -Xmx3g -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx1536m"
+      - name: Benchmark video upload path on Android API 29
+        if: contains(github.event.head_commit.message, '[media benchmark]')
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 29
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: >-
+            bash -o pipefail -c "mkdir -p app/build/media-format-benchmark && adb logcat -c && ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=social.tbone.media.VideoTranscodeBenchmarkTest --stacktrace --no-configuration-cache 2>&1 | tee /tmp/video-test-api29.log && adb logcat -d -s TboneVideoBench:I | python3 scripts/extract_video_transcode_benchmark.py app/build/media-format-benchmark/video-api-29.json 29"
+        env:
+          GRADLE_OPTS: -Xmx3g -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx1536m"
+      - name: Benchmark video upload path on Android API 34
+        if: contains(github.event.head_commit.message, '[media benchmark]')
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: >-
+            bash -o pipefail -c "mkdir -p app/build/media-format-benchmark && adb logcat -c && ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=social.tbone.media.VideoTranscodeBenchmarkTest --stacktrace --no-configuration-cache 2>&1 | tee /tmp/video-test-api34.log && adb logcat -d -s TboneVideoBench:I | python3 scripts/extract_video_transcode_benchmark.py app/build/media-format-benchmark/video-api-34.json 34"
+        env:
+          GRADLE_OPTS: -Xmx3g -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx1536m"
       - name: Feed regressions and image benchmark
         if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[feed regression]')
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
