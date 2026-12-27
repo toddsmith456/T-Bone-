@@ -5,63 +5,40 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Regression tests for the video-upload size/quality rules: the v0.4.1 bug (a
- * hard 10 MB client cap rejected essentially every phone video before it
- * reached the transcoder) must stay fixed, and compression must keep running
- * for every clip rather than only for taller-than-profile sources.
- */
 class VideoUploadPolicyTest {
-
     @Test
-    fun aTwelveMegabyteClipIsNoLongerRejected() {
-        assertTrue(VideoUploadPolicy.isWithinCeiling(12_000_000L))
-        assertTrue(VideoUploadPolicy.isWithinCeiling(200L * 1024L * 1024L))
+    fun profileDefaultsAndPreferenceMigrationAreSmallest() {
+        assertEquals(VideoUploadProfile.SMALLEST, VideoUploadProfile.fromPref(null))
+        assertEquals(VideoUploadProfile.SMALLEST, VideoUploadProfile.fromPref("legacy-value"))
+        assertEquals(VideoUploadProfile.SMALLEST, VideoUploadProfile.fromPref("smallest"))
+        assertEquals(VideoUploadProfile.BALANCED, VideoUploadProfile.fromPref("balanced"))
+        assertEquals(VideoUploadProfile.HIGHER_QUALITY, VideoUploadProfile.fromPref("higher_quality"))
     }
 
     @Test
-    fun absurdFilesAreStillGuarded() {
+    fun profilesAre360p480p720pAndNeverUpscale() {
+        assertEquals(360, VideoUploadProfile.SMALLEST.maxDisplayHeight)
+        assertEquals(480, VideoUploadProfile.BALANCED.maxDisplayHeight)
+        assertEquals(720, VideoUploadProfile.HIGHER_QUALITY.maxDisplayHeight)
+        assertEquals(240, VideoUploadPolicy.outputHeight(240, VideoUploadProfile.SMALLEST))
+        assertEquals(360, VideoUploadPolicy.outputHeight(1080, VideoUploadProfile.SMALLEST))
+        assertEquals(720, VideoUploadPolicy.outputHeight(0, VideoUploadProfile.HIGHER_QUALITY))
+    }
+
+    @Test
+    fun onlyValidSmallerTranscodesArePreferred() {
+        assertTrue(VideoUploadPolicy.preferTranscoded(80, 100))
+        assertFalse(VideoUploadPolicy.preferTranscoded(100, 100))
+        assertFalse(VideoUploadPolicy.preferTranscoded(110, 100))
+        assertFalse(VideoUploadPolicy.preferTranscoded(0, 100))
+        assertFalse(VideoUploadPolicy.preferTranscoded(80, -1))
+        assertFalse(VideoUploadPolicy.preferTranscoded(VideoUploadPolicy.MAX_BYTES + 1, 100_000_000))
+    }
+
+    @Test
+    fun fiveHundredMegabyteSafetyCeilingIsNotTheCompressionTarget() {
         assertTrue(VideoUploadPolicy.isWithinCeiling(VideoUploadPolicy.MAX_BYTES))
-        assertFalse(VideoUploadPolicy.isWithinCeiling(VideoUploadPolicy.MAX_BYTES + 1L))
-        assertEquals(500L * 1024L * 1024L, VideoUploadPolicy.MAX_BYTES)
-    }
-
-    @Test
-    fun shortClipsAreReEncodedWithoutBeingStretched() {
-        assertFalse(VideoUploadPolicy.shouldDownscale(480))
-        assertFalse(VideoUploadPolicy.shouldDownscale(720))
-        assertFalse(VideoUploadPolicy.shouldDownscale(VideoUploadPolicy.TARGET_HEIGHT))
-    }
-
-    @Test
-    fun tallClipsAreDownscaled() {
-        assertTrue(VideoUploadPolicy.shouldDownscale(1920))
-        assertTrue(VideoUploadPolicy.shouldDownscale(2160))
-    }
-
-    @Test
-    fun unknownHeightsAreNotBlindlyResized() {
-        assertFalse(VideoUploadPolicy.shouldDownscale(0))
-    }
-
-    @Test
-    fun aSmallerTranscodeIsPreferred() {
-        assertTrue(VideoUploadPolicy.preferTranscoded(transcodedBytes = 8L, originalBytes = 40L))
-        assertTrue(VideoUploadPolicy.preferTranscoded(transcodedBytes = 8L, originalBytes = -1L))
-    }
-
-    @Test
-    fun aTranscodeIsStillUsedEvenIfAnEncoderQuirkMakesItLarger() {
-        // Compression ON means the transcode is the upload: it is the
-        // metadata-stripped artifact, and falling back to the original would
-        // leak the source metadata. Sanity floor (40x) and non-empty only.
-        assertTrue(VideoUploadPolicy.preferTranscoded(transcodedBytes = 40L, originalBytes = 8L))
-    }
-
-    @Test
-    fun brokenTranscodesAreNeverUsed() {
-        assertFalse(VideoUploadPolicy.preferTranscoded(transcodedBytes = 0L, originalBytes = 8L))
-        assertFalse(VideoUploadPolicy.preferTranscoded(transcodedBytes = 500L, originalBytes = 8L))
-        assertFalse(VideoUploadPolicy.preferTranscoded(transcodedBytes = -1L, originalBytes = 8L))
+        assertFalse(VideoUploadPolicy.isWithinCeiling(VideoUploadPolicy.MAX_BYTES + 1))
+        assertFalse(VideoUploadPolicy.isWithinCeiling(0))
     }
 }

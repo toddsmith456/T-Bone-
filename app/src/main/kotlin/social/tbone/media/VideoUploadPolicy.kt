@@ -1,43 +1,45 @@
 package social.tbone.media
 
 /**
- * The size/quality decisions taken before a video is uploaded.
- *
- * This lives on its own, free of Android types, so upload behaviour is covered
- * by unit tests instead of only by trying it on a phone.
- *
- * Rules:
- *  - [MAX_BYTES] is a safety ceiling for absurd files, not a product limit.
- *    Blossom servers enforce their own limit and report it as a 413.
- *  - When compression is enabled every clip is transcoded, so uploads are
- *    standardized H.264/MP4. A successful transcode is normally used even if
- *    it is larger than the source. Do not rely on it to strip metadata: the
- *    current benchmark confirms that a synthetic GPS location tag survives.
- *  - [shouldDownscale] limits the transcode scaling to downscaling: a clip at
- *    or below [TARGET_HEIGHT] is re-encoded at its original resolution rather
- *    than being stretched taller.
+ * Upload profile selected in Blossom settings. Heights are display-space limits: portrait clips
+ * are measured after their rotation metadata has been applied. Bitrates are requests to Media3;
+ * encoders may choose a different rate, so the finished file is always measured.
+ */
+enum class VideoUploadProfile(
+    val prefValue: String,
+    val maxDisplayHeight: Int,
+    val targetVideoBitrateBps: Int,
+    val label: String,
+) {
+    SMALLEST("smallest", 360, 700_000, "Smallest · 360p"),
+    BALANCED("balanced", 480, 1_200_000, "Balanced · 480p"),
+    HIGHER_QUALITY("higher_quality", 720, 2_000_000, "Higher quality · 720p");
+
+    companion object {
+        fun fromPref(value: String?): VideoUploadProfile =
+            entries.firstOrNull { it.prefValue == value } ?: SMALLEST
+    }
+}
+
+/**
+ * Pure size and quality decisions shared by media preparation and unit tests.
+ * [MAX_BYTES] is a safety ceiling, not a target or a server-specific size promise.
  */
 internal object VideoUploadPolicy {
-
     /** Safety ceiling for a picked video: 500 MB. */
     const val MAX_BYTES: Long = 500L * 1024L * 1024L
 
-    /** Downscale target for tall sources (1080p/4K phone video). */
-    const val TARGET_HEIGHT: Int = 1280
+    /** True when downscaling is needed for the selected cap; unknown height is handled separately. */
+    fun shouldDownscale(displayHeight: Int, profile: VideoUploadProfile): Boolean =
+        displayHeight > profile.maxDisplayHeight
 
-    /** True when the source is taller than the upload profile and should be downscaled (unknown height = keep size). */
-    fun shouldDownscale(displayHeight: Int): Boolean = displayHeight > TARGET_HEIGHT
+    /** Never upscale; a known source already within the chosen profile needs no resolution change. */
+    fun outputHeight(sourceDisplayHeight: Int, profile: VideoUploadProfile): Int =
+        if (sourceDisplayHeight > 0) minOf(sourceDisplayHeight, profile.maxDisplayHeight) else profile.maxDisplayHeight
 
-    /** True when a finished transcode should be uploaded instead of the original bytes.
-     *  When compression is on, keep a valid transcode even when an encoder
-     *  makes it larger than the source. Metadata handling is not a reason to
-     *  prefer it: current tests show a synthetic GPS tag survives transcoding.
-     *  Reject only sanity failures: an empty result or output more than 40x
-     *  the source size, which indicates a broken encode. */
+    /** A transcode is suitable only when valid, inside the safety ceiling, and genuinely smaller. */
     fun preferTranscoded(transcodedBytes: Long, originalBytes: Long): Boolean =
-        transcodedBytes > 0L &&
-            (originalBytes <= 0L || transcodedBytes <= originalBytes * 40L)
+        transcodedBytes > 0L && originalBytes > 0L && transcodedBytes < originalBytes && transcodedBytes <= MAX_BYTES
 
-    /** True when a picked file is small enough to upload at all. */
-    fun isWithinCeiling(bytes: Long): Boolean = bytes <= MAX_BYTES
+    fun isWithinCeiling(bytes: Long): Boolean = bytes in 1..MAX_BYTES
 }

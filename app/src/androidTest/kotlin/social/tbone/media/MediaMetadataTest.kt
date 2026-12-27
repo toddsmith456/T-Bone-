@@ -43,24 +43,30 @@ class MediaMetadataTest {
         } finally { source.delete(); output?.delete() }
     }
 
-    @Test fun uncompressedAudioAndVideoKeepOriginalBytesIncludingMetadata() = runBlocking {
+    @Test fun preserveOriginalAudioIsAnExplicitByteForByteOverrideAndMalformedVideoFailsClosed() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val audio = File.createTempFile("metadata-audio", ".mp3", context.cacheDir)
         val video = File.createTempFile("metadata-video", ".mp4", context.cacheDir)
         val metadata = "ID3 or container location metadata: private".toByteArray()
         audio.writeBytes(metadata); video.writeBytes(metadata)
-        var videoCopy: File? = null
         var audioCopy: File? = null
         try {
-            val audioOutput = checkNotNull(MediaProcessor.prepareAudioMedia(context, Uri.fromFile(audio), compress = false))
+            val audioOutput = checkNotNull(MediaProcessor.prepareAudioMedia(
+                context, Uri.fromFile(audio), compress = false, preserveOriginal = true,
+            ))
             audioCopy = audioOutput.file
             assertNotEquals(audio.canonicalPath, audioOutput.file.canonicalPath)
-            val videoOutput = checkNotNull(MediaProcessor.prepareVideoMedia(context, Uri.fromFile(video), compress = false))
-            videoCopy = videoOutput.file
             assertArrayEquals(metadata, audioOutput.file.readBytes())
-            assertArrayEquals(metadata, videoOutput.file.readBytes())
-            assertTrue(audioOutput.file.delete()) // upload's normal staging cleanup
-            assertArrayEquals(metadata, audio.readBytes()) // original must survive
-        } finally { audio.delete(); video.delete(); audioCopy?.delete(); videoCopy?.delete() }
+            assertTrue(audioOutput.file.delete())
+            assertArrayEquals(metadata, audio.readBytes())
+
+            var videoRejected = false
+            try {
+                MediaProcessor.prepareVideoMedia(context, Uri.fromFile(video), compress = false)
+            } catch (_: IllegalArgumentException) {
+                videoRejected = true
+            }
+            assertTrue("malformed MP4 must not fall back to original bytes", videoRejected)
+        } finally { audio.delete(); video.delete(); audioCopy?.delete() }
     }
 }

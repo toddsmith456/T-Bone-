@@ -8,6 +8,7 @@ import social.tbone.ui.settings.search.SettingsAnchor
 import social.tbone.ui.settings.search.searchRowHighlight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,6 +65,8 @@ fun BlossomSettingsScreen(
     val defaultServer by viewModel.blossomDefaultServer.collectAsStateWithLifecycle()
     val compress by viewModel.blossomCompress.collectAsStateWithLifecycle()
     val audioCompress by viewModel.blossomAudioCompress.collectAsStateWithLifecycle()
+    val imageFormat by viewModel.blossomImageFormat.collectAsStateWithLifecycle()
+    val videoProfile by viewModel.blossomVideoProfile.collectAsStateWithLifecycle()
     val syncState by viewModel.blossomSyncState.collectAsStateWithLifecycle()
     val beaverMode by viewModel.blossomBeaverMode.collectAsStateWithLifecycle()
     var customInput by remember { mutableStateOf("") }
@@ -262,7 +265,7 @@ fun BlossomSettingsScreen(
                     Text("compress uploads", style = BonyType.meta.copy(color = BonyColors.Text))
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = "images are re-encoded without EXIF, GIFs stay animated, and videos are transcoded to H.264/MP4. Re-encoding strips embedded metadata such as location from videos and audio. If a format cannot be processed the original file is sent instead, including its metadata.",
+                        text = "Supported JPEG, PNG, WebP, and GIF images are cleaned before upload; animation is retained only when its container and orientation can be safely scrubbed (maximum 2048 px per side). Static images are re-encoded and capped at 2048 px, even when compression is off, orientation is baked into pixels, but downscaling, encoding quality, or color rendering may shift appearance. Video/audio cleanup is format-specific and does not guarantee every proprietary field is removed. Unsupported or malformed images are refused; this does not remove identifying content visible in the pixels.",
                         style = BonyType.metaDim.copy(color = BonyColors.TextMute),
                     )
                 }
@@ -284,8 +287,42 @@ fun BlossomSettingsScreen(
             }
         }
 
-            // Audio compression is deliberately separate and opt-in. With it
-            // off, the source file is uploaded unchanged (including MP3 files).
+            SettingsAnchor("blossom_image_format") {
+                Column(modifier = searchRowHighlight(Modifier.fillMaxWidth(), "blossom_image_format")) {
+                    Text("image upload format", style = BonyType.meta.copy(color = BonyColors.Text))
+                    Spacer(Modifier.height(3.dp))
+                    Text("JPEG remains the default for compatibility. WebP is an optional lossy encoding; output size and visual quality depend on the image.", style = BonyType.metaDim.copy(color = BonyColors.TextMute))
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("jpeg" to "JPEG", "webp" to "WebP").forEach { (value, label) ->
+                            Text(label, modifier = Modifier.clickable { viewModel.setBlossomImageFormat(value) }
+                                .background(if (imageFormat == value) BonyColors.AccentBg else BonyColors.Bg)
+                                .appBorder(1.dp, if (imageFormat == value) BonyColors.Accent else BonyColors.RuleStrong)
+                                .padding(horizontal = 10.dp, vertical = 5.dp), style = BonyType.meta.copy(color = BonyColors.Text))
+                        }
+                    }
+                }
+            }
+
+            SettingsAnchor("blossom_video_profile") {
+                Column(modifier = searchRowHighlight(Modifier.fillMaxWidth(), "blossom_video_profile")) {
+                    Text("video upload profile", style = BonyType.meta.copy(color = BonyColors.Text))
+                    Spacer(Modifier.height(3.dp))
+                    Text("Smallest is selected by default: videos are prepared up to 360p, Balanced up to 480p, or Higher quality up to 720p. Clips already below the chosen cap are not enlarged. Re-encoding can reduce detail; actual size and quality vary by device. The setting is a target, not a guarantee.", style = BonyType.metaDim.copy(color = BonyColors.TextMute))
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("smallest" to "Smallest · 360p", "balanced" to "Balanced · 480p", "higher_quality" to "Higher quality · 720p").forEach { (value, label) ->
+                            Text(label, modifier = Modifier.clickable { viewModel.setBlossomVideoProfile(value) }
+                                .background(if (videoProfile == value) BonyColors.AccentBg else BonyColors.Bg)
+                                .appBorder(1.dp, if (videoProfile == value) BonyColors.Accent else BonyColors.RuleStrong)
+                                .padding(horizontal = 10.dp, vertical = 5.dp), style = BonyType.meta.copy(color = BonyColors.Text))
+                        }
+                    }
+                }
+            }
+
+            // Audio compression is separate and opt-in; normal audio uploads
+            // still attempt known-tag cleanup unless preserve-original is chosen.
         SettingsAnchor("blossom_compress_audio") {
             Row(
                 modifier = searchRowHighlight(Modifier.fillMaxWidth(), "blossom_compress_audio"),
@@ -295,7 +332,7 @@ fun BlossomSettingsScreen(
                     Text("compress audio uploads", style = BonyType.meta.copy(color = BonyColors.Text))
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = "re-encodes audio to compact AAC/M4A and strips its tags · audio is also re-encoded while compress uploads is on · with both off the original MP3 or other format is kept",
+                        text = "known standard tags are removed for supported MP3, FLAC, WAV, and MP4-family audio containers; other formats are refused unless you explicitly choose preserve-original. This is not a guarantee against every vendor-specific field. Preserve-original copies source bytes and tags unchanged.",
                         style = BonyType.metaDim.copy(color = BonyColors.TextMute),
                     )
                 }

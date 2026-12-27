@@ -524,16 +524,19 @@ class ComposeViewModel @Inject constructor(
                     request.uri,
                     compress = compress,
                     preservePng = request.preservePng,
+                    outputFormat = appSettings.blossomImageFormat.value,
                 )
-                "video" -> MediaProcessor.prepareVideoMedia(context, request.uri, compress = compress)
+                "video" -> MediaProcessor.prepareVideoMedia(
+                    context, request.uri, compress = compress,
+                    profile = social.tbone.media.VideoUploadProfile.fromPref(appSettings.blossomVideoProfile.value),
+                )
                 "audio" -> MediaProcessor.prepareAudioMedia(
                     context,
                     request.uri,
-                    // Original-audio is an explicit override: copy source bytes
-                    // exactly, preserving ID3/container metadata regardless of
-                    // either compression preference.
-                    compress = !request.preserveOriginalAudio &&
-                        (compress || appSettings.blossomAudioCompress.value),
+                    // Explicit original-audio override copies source bytes exactly,
+                    // including container tags; otherwise sanitation is mandatory.
+                    compress = appSettings.blossomAudioCompress.value,
+                    preserveOriginal = request.preserveOriginalAudio,
                 )
                 "file" -> MediaProcessor.prepareFileMedia(context, request.uri)
                 else -> null

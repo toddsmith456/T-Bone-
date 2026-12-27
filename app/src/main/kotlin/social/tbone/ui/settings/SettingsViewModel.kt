@@ -190,6 +190,8 @@ class SettingsViewModel @Inject constructor(
     val blossomBeaverMode: StateFlow<Boolean> = appSettings.blossomBeaverMode
     val blossomCompress: StateFlow<Boolean> = appSettings.blossomCompress
     val blossomAudioCompress: StateFlow<Boolean> = appSettings.blossomAudioCompress
+    val blossomImageFormat: StateFlow<String> = appSettings.blossomImageFormat
+    val blossomVideoProfile: StateFlow<String> = appSettings.blossomVideoProfile
 
     private val _blossomSyncState = MutableStateFlow(PublishedListSyncState())
     val blossomSyncState: StateFlow<PublishedListSyncState> = _blossomSyncState.asStateFlow()
@@ -306,6 +308,14 @@ class SettingsViewModel @Inject constructor(
 
     fun setBlossomCompress(enabled: Boolean) {
         viewModelScope.launch { appSettings.setBlossomCompress(enabled) }
+    }
+
+    fun setBlossomImageFormat(format: String) {
+        viewModelScope.launch { appSettings.setBlossomImageFormat(format) }
+    }
+
+    fun setBlossomVideoProfile(profile: String) {
+        viewModelScope.launch { appSettings.setBlossomVideoProfile(profile) }
     }
 
     fun setBlossomAudioCompress(enabled: Boolean) {

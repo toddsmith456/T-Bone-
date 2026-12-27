@@ -153,6 +153,8 @@ class AppSettings @Inject constructor(
         private val BLOSSOM_DEFAULT_SERVER = stringPreferencesKey("blossom_default_server")
         private val BLOSSOM_COMPRESS = booleanPreferencesKey("blossom_compress")
         private val BLOSSOM_AUDIO_COMPRESS = booleanPreferencesKey("blossom_audio_compress")
+        private val BLOSSOM_IMAGE_FORMAT = stringPreferencesKey("blossom_image_format")
+        private val BLOSSOM_VIDEO_PROFILE = stringPreferencesKey("blossom_video_profile")
 
         /**
          * "Beaver Mode": ignore the locally-configured server list and re-read
@@ -420,6 +422,14 @@ class AppSettings @Inject constructor(
     /** Whether image/video uploads are compressed before sending. */
     private val _blossomCompress = MutableStateFlow(true)
     val blossomCompress = _blossomCompress.asStateFlow()
+
+    /** Upload image encoding: JPEG is the compatibility-first default; WebP is opt-in. */
+    private val _blossomImageFormat = MutableStateFlow("jpeg")
+    val blossomImageFormat = _blossomImageFormat.asStateFlow()
+
+    /** Video quality/size target profile; unset or legacy preferences resolve to Smallest. */
+    private val _blossomVideoProfile = MutableStateFlow("smallest")
+    val blossomVideoProfile = _blossomVideoProfile.asStateFlow()
 
     /** Audio transcoding is opt-in; original audio is uploaded by default. */
     private val _blossomAudioCompress = MutableStateFlow(false)
@@ -713,6 +723,8 @@ class AppSettings @Inject constructor(
                         ?.takeIf { it in storedServers }
                 _blossomCompress.value = prefs[BLOSSOM_COMPRESS] ?: true
                 _blossomAudioCompress.value = prefs[BLOSSOM_AUDIO_COMPRESS] ?: false
+                _blossomImageFormat.value = prefs[BLOSSOM_IMAGE_FORMAT]?.takeIf { it == "webp" } ?: "jpeg"
+                _blossomVideoProfile.value = prefs[BLOSSOM_VIDEO_PROFILE]?.takeIf { it in setOf("smallest", "balanced", "higher_quality") } ?: "smallest"
                 _blossomBeaverMode.value = prefs[BLOSSOM_BEAVER_MODE] ?: false
                 _lightningZapsEnabled.value = prefs[LIGHTNING_ZAPS_ENABLED] ?: true
                 _moneroXapsEnabled.value = prefs[MONERO_XAPS_ENABLED] ?: false
@@ -1057,6 +1069,18 @@ class AppSettings @Inject constructor(
     suspend fun setBlossomCompress(enabled: Boolean) {
         _blossomCompress.value = enabled
         dataStore.edit { it[BLOSSOM_COMPRESS] = enabled }
+    }
+
+    suspend fun setBlossomImageFormat(format: String) {
+        val safe = if (format == "webp") "webp" else "jpeg"
+        _blossomImageFormat.value = safe
+        dataStore.edit { it[BLOSSOM_IMAGE_FORMAT] = safe }
+    }
+
+    suspend fun setBlossomVideoProfile(profile: String) {
+        val safe = profile.takeIf { it in setOf("smallest", "balanced", "higher_quality") } ?: "smallest"
+        _blossomVideoProfile.value = safe
+        dataStore.edit { it[BLOSSOM_VIDEO_PROFILE] = safe }
     }
 
     suspend fun setBlossomAudioCompress(enabled: Boolean) {

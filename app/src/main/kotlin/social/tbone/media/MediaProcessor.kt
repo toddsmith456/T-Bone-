@@ -3,6 +3,7 @@ package social.tbone.media
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ColorSpace
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.media.MediaMetadataRetriever
@@ -49,24 +50,24 @@ data class PreparedMedia(
     /** Pixel dimensions of the prepared file when known (images/videos). */
     val width: Int? = null,
     val height: Int? = null,
+    /** True when the selected format's cleanup pass completed; not a promise against proprietary fields or steganography. */
+    val metadataSanitized: Boolean = false,
 ) {
     val sizeBytes: Long get() = file.length()
 }
 
 /**
  * Prepares media before upload:
- *  - IMAGES: decoded and re-encoded as JPEG (which removes source EXIF),
- *    orientation applied, optionally compressed — with a quality loop that
- *    keeps the file under an optional byte cap (used for the 800 KB
- *    avatar/banner limit). Animated GIFs are the exception: their bytes are
- *    copied unchanged so the animation survives the upload.
- *  - VIDEOS: transcoded with Media3 Transformer whenever compression is
- *    enabled — tall sources are downscaled to the upload profile, everything
- *    is standardized to H.264/MP4. Unsupported sources fall back to a raw
- *    copy with their original MIME type and extension.
- *  - AUDIO: copied unchanged by default; opt-in AAC/M4A re-encoding is always
- *    used when it succeeds (it is the metadata-stripped artifact), otherwise
- *    the original bytes, MIME type and extension win.
+ *  - IMAGES: static images are decoded upright, encoded within optional size
+ *    limits, and stripped of non-visual container metadata; alpha is retained.
+ *    Supported GIF/APNG/WebP animations keep their frames while metadata
+ *    extensions/chunks are removed. Unsupported or malformed images fail closed.
+ *  - VIDEOS: transcoded to the selected H.264/MP4 profile when beneficial;
+ *    supported MP4 metadata is scrubbed before upload. Unsupported containers
+ *    are rejected rather than sent with unverified embedded metadata.
+ *  - AUDIO: supported MP3/FLAC/WAV/MP4-family container tags are removed
+ *    losslessly; unsupported or malformed formats fail closed. Optional AAC/M4A
+ *    re-encoding remains available.
  *  - FILES: any other file is copied unchanged and uploaded with its detected
  *    MIME type and extension (application/octet-stream when unknown).
  *
@@ -79,6 +80,8 @@ object MediaProcessor {
     const val AVATAR_MAX_BYTES = 800L * 1024L
 
     private const val MAX_IMAGE_DIMENSION = 2048
+    private const val MAX_IMAGE_SOURCE_BYTES = 64L * 1024L * 1024L
+    private const val MAX_IMAGE_SOURCE_PIXELS = 100_000_000L
 
     /** MIME + extension of the re-encoded image pipeline (always JPEG). */
     private const val IMAGE_MIME = "image/jpeg"
@@ -99,8 +102,6 @@ object MediaProcessor {
      */
     const val VIDEO_MAX_BYTES = VideoUploadPolicy.MAX_BYTES
 
-    /** Videos taller than this are downscaled before upload; shorter ones are re-encoded at their original size. */
-    private const val VIDEO_TARGET_HEIGHT = VideoUploadPolicy.TARGET_HEIGHT
 
     private val VIDEO_TOO_BIG_MESSAGE: String
         get() = "video is larger than ${VIDEO_MAX_BYTES / (1024L * 1024L)} MB"
@@ -131,57 +132,108 @@ object MediaProcessor {
         val mime = declaredMime
             ?: MimeTypes.mimeForExtension(nameExtension)
             ?: "application/octet-stream"
+        // Some pickers route a selected image through the generic-file branch.
+        // Never let that be a metadata-sanitization bypass.
+        if (mime.startsWith("image/", ignoreCase = true) || MimeTypes.mimeForExtension(nameExtension)?.startsWith("image/") == true) {
+            return prepareImageMedia(context, uri)
+        }
         val extension = nameExtension.ifBlank {
             MimeTypes.extensionFor(mime).ifBlank { "bin" }
         }
         val sourceCopy = copyToCache(context, uri, extension, "tbone_file", FILE_MAX_BYTES, FILE_TOO_BIG_MESSAGE)
             ?: return null
+        val imageSignature = try {
+            withContext(Dispatchers.IO) {
+                sourceCopy.inputStream().use { input ->
+                    val header = ByteArray(12)
+                    var count = 0
+                    while (count < header.size) {
+                        val read = input.read(header, count, header.size - count)
+                        if (read <= 0) break
+                        count += read
+                    }
+                    if (count == 0) null else ImageMetadataStripper.detect(header.copyOf(count))
+                }
+            }
+        } catch (failure: Throwable) {
+            sourceCopy.delete()
+            throw failure
+        }
+        if (imageSignature != null) {
+            sourceCopy.delete()
+            return prepareImageMedia(context, uri)
+        }
         return PreparedMedia(sourceCopy, mime, extension)
     }
 
-    /** Prepares a clean image for upload; generated art can opt into lossless PNG. */
+    /**
+     * Prepares an image through one metadata-cleaning boundary. Static images are decoded upright,
+     * encoded afresh, then stripped of ancillary container chunks. Animated formats use a
+     * format-aware chunk scrubber; malformed or unsupported animations fail closed.
+     */
     suspend fun prepareImageMedia(
         context: Context,
         uri: Uri,
         maxBytes: Long? = null,
         compress: Boolean = true,
         preservePng: Boolean = false,
+        outputFormat: String = "jpeg",
     ): PreparedMedia? {
-        // Generated text art is deliberately kept lossless: JPEG ringing around
-        // one-pixel strokes makes small white lettering visibly fuzzy.
-        if (preservePng) {
-            val png = copyToCache(context, uri, "png", "tbone_art", FILE_MAX_BYTES, FILE_TOO_BIG_MESSAGE)
-                ?: return null
-            val (width, height) = imageSizeOf(png)
-            return PreparedMedia(png, "image/png", "png", width, height)
-        }
-        // Animated GIFs must stay GIFs: the JPEG pipeline keeps only the first
-        // frame, so a picked GIF is copied byte-for-byte instead. When a byte
-        // cap is set (the 800 KB avatar limit) an oversized GIF falls through
-        // to the static JPEG path, which can actually meet the cap.
-        if (isAnimatedGif(context, uri)) {
-            val sourceSize = sourceSizeOf(context, uri)
-            if (maxBytes == null || (sourceSize in 1..maxBytes)) {
-                copyToCache(context, uri, "gif", "tbone_gif", FILE_MAX_BYTES, FILE_TOO_BIG_MESSAGE)
-                    ?.let { gif ->
-                        val (w, h) = imageSizeOf(gif)
-                        return PreparedMedia(gif, "image/gif", "gif", w, h)
-                    }
+        val sourceExtension = withContext(Dispatchers.IO) { MimeTypes.extensionFromFileName(sourceNameOf(context, uri)) }
+        val source = copyToCache(
+            context, uri, sourceExtension, "tbone_image_source", MAX_IMAGE_SOURCE_BYTES,
+            "image is larger than ${MAX_IMAGE_SOURCE_BYTES / (1024L * 1024L)} MB",
+        ) ?: return null
+        try {
+            val sourceBytes = withContext(Dispatchers.IO) { source.readBytes() }
+            val format = ImageMetadataStripper.detect(sourceBytes)
+                ?: throw IllegalArgumentException("This image format cannot be safely cleaned before upload")
+            if (ImageMetadataStripper.isAnimated(sourceBytes, format)) {
+                val animationOrientation = readExifOrientation(context, Uri.fromFile(source))
+                    ?: throw IllegalArgumentException("Animation orientation could not be verified; it was not uploaded")
+                if (animationOrientation != ExifInterface.ORIENTATION_NORMAL) {
+                    throw IllegalArgumentException("Animated images with EXIF orientation are not supported safely; the image was not uploaded")
+                }
+                val cleaned = ImageMetadataStripper.strip(sourceBytes, format)
+                    ?: throw IllegalArgumentException("This animation could not be safely cleaned; it was not uploaded")
+                val (animationWidth, animationHeight) = withContext(Dispatchers.IO) { imageSizeOf(source) }
+                if (animationWidth == null || animationHeight == null || animationWidth > MAX_IMAGE_DIMENSION ||
+                    animationHeight > MAX_IMAGE_DIMENSION || animationWidth.toLong() * animationHeight > MAX_IMAGE_SOURCE_PIXELS
+                ) throw IllegalArgumentException("Animation dimensions cannot be safely processed; maximum side is $MAX_IMAGE_DIMENSION px")
+                if (maxBytes != null && cleaned.size > maxBytes) {
+                    throw IllegalArgumentException("Animated image is larger than the ${maxBytes / 1024} KB limit after metadata removal")
+                }
+                val extension = when (format) {
+                    ImageMetadataStripper.Format.GIF -> "gif"
+                    ImageMetadataStripper.Format.WEBP -> "webp"
+                    ImageMetadataStripper.Format.PNG -> "png"
+                    ImageMetadataStripper.Format.JPEG -> "jpg"
+                }
+                val mime = MimeTypes.mimeForExtension(extension) ?: "application/octet-stream"
+                val output = File.createTempFile("tbone_image_clean_", ".$extension", context.cacheDir)
+                try {
+                    withContext(Dispatchers.IO) { output.writeBytes(cleaned) }
+                    val (w, h) = withContext(Dispatchers.IO) { imageSizeOf(output) }
+                    return PreparedMedia(output, mime, extension, w, h, metadataSanitized = true)
+                } catch (failure: Throwable) {
+                    output.delete()
+                    throw failure
+                }
             }
+            val output = prepareImageFile(
+                context = context,
+                uri = Uri.fromFile(source),
+                maxBytes = maxBytes,
+                compress = compress,
+                outputFormat = if (preservePng) "png" else outputFormat,
+            ) ?: throw IllegalArgumentException("Image could not be decoded and safely cleaned")
+            val ext = output.extension.substringAfterLast('.', "jpg")
+            val mime = when (ext) { "png" -> "image/png"; "webp" -> "image/webp"; else -> "image/jpeg" }
+            val (w, h) = withContext(Dispatchers.IO) { imageSizeOf(output) }
+            return PreparedMedia(output, mime, ext, w, h, metadataSanitized = true)
+        } finally {
+            source.delete()
         }
-        return prepareImageFile(context, uri, maxBytes, compress)
-            ?.let { file ->
-                val (w, h) = imageSizeOf(file)
-                PreparedMedia(file, IMAGE_MIME, IMAGE_EXT, w, h)
-            }
-    }
-
-    /** True when [uri] looks like an animated GIF by MIME type or extension. */
-    private fun isAnimatedGif(context: Context, uri: Uri): Boolean {
-        val mime = sourceMimeOf(context, uri)
-        if (mime.equals("image/gif", ignoreCase = true)) return true
-        // Document providers sometimes report a generic MIME; trust the name.
-        return MimeTypes.extensionFromFileName(sourceNameOf(context, uri)) == "gif"
     }
 
     /**
@@ -190,13 +242,15 @@ object MediaProcessor {
      * profile, bitrate is capped, everything is standardized to H.264/MP4,
      * and a successful transcode is normally used as the upload. Metadata
      * handling is not assumed to be clean: the benchmark confirms that
-     * Media3 preserves a synthetic GPS location tag. Unsupported source
-     * codecs/containers fall back to the original MIME type and extension.
+     * Media3 can preserve synthetic GPS tags, so both transcodes and source
+     * fallbacks pass through the supported MP4 atom scrubber. Unsupported
+     * containers fail closed rather than being sent without that check.
      */
     suspend fun prepareVideoMedia(
         context: Context,
         uri: Uri,
         compress: Boolean = true,
+        profile: VideoUploadProfile = VideoUploadProfile.SMALLEST,
     ): PreparedMedia? {
         val (sourceMime, sourceExtension, sourceSize) = withContext(Dispatchers.IO) {
             val (mime, extension) = videoSourceType(context, uri)
@@ -209,41 +263,45 @@ object MediaProcessor {
         val sourceCopy = copyVideoToCache(context, uri, sourceExtension) ?: return null
         try {
             if (!compress) {
+                val sanitized = withContext(Dispatchers.IO) { IsoBmffMetadataSanitizer.sanitize(sourceCopy) }
+                if (!sanitized) throw IllegalArgumentException("Video metadata could not be safely removed; it was not uploaded")
                 val (w, h) = withContext(Dispatchers.IO) { videoSizeOf(context, Uri.fromFile(sourceCopy)) }
-                return PreparedMedia(sourceCopy, sourceMime, sourceExtension, w, h)
+                return PreparedMedia(sourceCopy, sourceMime, sourceExtension, w, h, metadataSanitized = true)
             }
             val sourceHeight = withContext(Dispatchers.IO) { videoHeightOf(context, Uri.fromFile(sourceCopy)) }
             val transcoded = try {
-                transcodeVideo(context, Uri.fromFile(sourceCopy), sourceHeight)
+                transcodeVideo(
+                    context, Uri.fromFile(sourceCopy), sourceHeight,
+                    maximumDisplayHeight = profile.maxDisplayHeight,
+                    targetBitrateOverride = profile.targetVideoBitrateBps,
+                )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 Timber.w(error, "video transcode unavailable; uploading original file")
                 null
             }
-            // A successful transcode is the prepared H.264/MP4 upload, but
-            // do not assume it strips source metadata: the instrumented test
-            // found that the Transformer preserves a synthetic GPS location
-            // tag on both tested API levels. The small-source remux candidate
-            // omitted that tag, but needs broader compatibility testing.
-            // Older versions always used this result; the later
-            // "only if smaller" rule silently discarded most re-encodes and
-            // uploaded the untouched original instead, which is why videos
-            // stopped being compressed. Use the transcode whenever it
-            // succeeded and is within the safety ceiling.
-            if (transcoded != null && transcoded.exists() && transcoded.length() > 0L &&
+            // Keep a transcode only when it passes the container sanitizer and
+            // is genuinely smaller. Otherwise sanitize the original container;
+            // never silently fall back to unverified source bytes.
+            val transcodeSanitized = transcoded?.let {
+                withContext(Dispatchers.IO) { it.exists() && it.length() > 0L && IsoBmffMetadataSanitizer.sanitize(it) }
+            } == true
+            if (transcodeSanitized && transcoded != null &&
                 VideoUploadPolicy.preferTranscoded(transcoded.length(), sourceCopy.length()) &&
                 VideoUploadPolicy.isWithinCeiling(transcoded.length())) {
-                // Probe the file actually uploaded (it may be downscaled).
                 val (w, h) = withContext(Dispatchers.IO) { videoSizeOf(context, Uri.fromFile(transcoded)) }
                 sourceCopy.delete()
-                return PreparedMedia(transcoded, VIDEO_MIME, VIDEO_EXT, w, h)
+                return PreparedMedia(transcoded, VIDEO_MIME, VIDEO_EXT, w, h, metadataSanitized = true)
             }
             transcoded?.delete()
+            if (!withContext(Dispatchers.IO) { IsoBmffMetadataSanitizer.sanitize(sourceCopy) }) {
+                throw IllegalArgumentException("Video metadata could not be safely removed; it was not uploaded")
+            }
             val (dispW, dispH) = withContext(Dispatchers.IO) {
                 videoSizeOf(context, Uri.fromFile(sourceCopy))
             }
-            return PreparedMedia(sourceCopy, sourceMime, sourceExtension, dispW, dispH)
+            return PreparedMedia(sourceCopy, sourceMime, sourceExtension, dispW, dispH, metadataSanitized = true)
         } catch (failure: Throwable) {
             sourceCopy.delete()
             throw failure
@@ -251,14 +309,16 @@ object MediaProcessor {
     }
 
     /**
-     * Prepares audio for upload. Compression is opt-in: when disabled, source
-     * bytes (including MP3) are copied unchanged. When enabled, Media3 creates
-     * a compact AAC/M4A rendition; unsupported inputs fall back to the original.
+     * Prepares audio for upload. Known tags are removed losslessly from MP3,
+     * FLAC, WAV, and MP4-family containers. Compression is opt-in; when enabled,
+     * Media3 creates an AAC/M4A rendition. Unsupported input is rejected unless
+     * the caller explicitly selects preserveOriginal.
      */
     suspend fun prepareAudioMedia(
         context: Context,
         uri: Uri,
         compress: Boolean = false,
+        preserveOriginal: Boolean = false,
     ): PreparedMedia? {
         val (declaredMime, nameExtension, sourceSize) = withContext(Dispatchers.IO) {
             Triple(
@@ -279,6 +339,7 @@ object MediaProcessor {
         val sourceCopy = copyToCache(context, uri, sourceExtension, "tbone_audio", AUDIO_MAX_BYTES, AUDIO_TOO_BIG_MESSAGE)
             ?: return null
         try {
+            if (preserveOriginal) return PreparedMedia(sourceCopy, sourceMime, sourceExtension)
             if (compress) {
                 val transcoded = try {
                     transcodeAudio(context, Uri.fromFile(sourceCopy))
@@ -293,12 +354,20 @@ object MediaProcessor {
                 // compression is on; the old smaller-only rule discarded it
                 // and sent the original (with its tags) instead.
                 if (transcoded != null && transcoded.exists() && transcoded.length() > 0L) {
-                    sourceCopy.delete()
-                    return PreparedMedia(transcoded, AUDIO_COMPRESSED_MIME, AUDIO_COMPRESSED_EXT)
+                    val sanitized = withContext(Dispatchers.IO) { AudioMetadataSanitizer.sanitize(transcoded) }
+                    transcoded.delete()
+                    if (sanitized != null) {
+                        sourceCopy.delete()
+                        return PreparedMedia(sanitized, AUDIO_COMPRESSED_MIME, AUDIO_COMPRESSED_EXT, metadataSanitized = true)
+                    }
+                } else {
+                    transcoded?.delete()
                 }
-                transcoded?.delete()
             }
-            return PreparedMedia(sourceCopy, sourceMime, sourceExtension)
+            val sanitizedSource = withContext(Dispatchers.IO) { AudioMetadataSanitizer.sanitize(sourceCopy) }
+                ?: throw IllegalArgumentException("Audio metadata could not be safely removed; it was not uploaded")
+            sourceCopy.delete()
+            return PreparedMedia(sanitizedSource, sourceMime, sourceExtension, metadataSanitized = true)
         } catch (failure: Throwable) {
             sourceCopy.delete()
             throw failure
@@ -388,72 +457,87 @@ object MediaProcessor {
         uri: Uri,
         maxBytes: Long?,
         compress: Boolean,
+        outputFormat: String = "jpeg",
     ): File? = withContext(Dispatchers.IO) {
-        runCatching {
-            val orientation = readExifOrientation(context, uri)
+        var output: File? = null
+        var keepOutput = false
+        var bitmap: Bitmap? = null
+        try {
+            val orientation = readExifOrientation(context, uri) ?: return@withContext null
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(uri)?.use {
-                BitmapFactory.decodeStream(it, null, bounds)
-                Unit
-            } ?: return@runCatching null
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                ?: return@withContext null
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0 ||
+                bounds.outWidth.toLong() * bounds.outHeight.toLong() > MAX_IMAGE_SOURCE_PIXELS
+            ) return@withContext null
 
             var sample = 1
-            while (bounds.outWidth / sample > MAX_IMAGE_DIMENSION ||
-                bounds.outHeight / sample > MAX_IMAGE_DIMENSION
-            ) sample *= 2
-
-            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-            var bmp = context.contentResolver.openInputStream(uri)?.use {
-                BitmapFactory.decodeStream(it, null, opts)
-            } ?: return@runCatching null
-            var out: File? = null
-            try {
-                bmp = applyOrientation(bmp, orientation)
-                val result = File.createTempFile("tbone_media_", ".jpg", context.cacheDir)
-                out = result
-                var quality = if (compress) 88 else 100
-
-                // Compress loop: lower quality until under the cap (or min quality).
-                while (true) {
-                    FileOutputStream(result).use { fos ->
-                        check(bmp.compress(Bitmap.CompressFormat.JPEG, quality, fos))
-                    }
-                    val size = result.length()
-                    if (maxBytes == null || size <= maxBytes || quality <= 55) break
-                    quality -= 8
-                }
-                if (result.length() > (maxBytes ?: Long.MAX_VALUE)) {
-                    // Still too big at min quality — downscale and retry.
-                    var maxDim = 1600
-                    while (maxDim >= 400) {
-                        val scale = (maxDim.toFloat() / maxOf(bmp.width, bmp.height)).coerceAtMost(1f)
-                        val scaled = Bitmap.createScaledBitmap(
-                            bmp, (bmp.width * scale).toInt().coerceAtLeast(1),
-                            (bmp.height * scale).toInt().coerceAtLeast(1), true,
-                        )
-                        try {
-                            FileOutputStream(result).use { fos ->
-                                check(scaled.compress(Bitmap.CompressFormat.JPEG, 70, fos))
-                            }
-                        } finally {
-                            if (scaled !== bmp) scaled.recycle()
-                        }
-                        if (result.length() <= (maxBytes ?: Long.MAX_VALUE)) break
-                        maxDim -= 300
-                    }
-                }
-                check(result.length() > 0 && (maxBytes == null || result.length() <= maxBytes)) {
-                    "Could not fit image within the requested size"
-                }
-                result
-            } catch (failure: Throwable) {
-                out?.delete()
-                throw failure
-            } finally {
-                if (!bmp.isRecycled) bmp.recycle()
+            while (bounds.outWidth / sample > MAX_IMAGE_DIMENSION || bounds.outHeight / sample > MAX_IMAGE_DIMENSION) sample *= 2
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
             }
-        }.getOrNull()
+            bitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                ?: return@withContext null
+            bitmap = applyOrientation(bitmap!!, orientation)
+
+            // JPEG is the compatibility default for opaque photos. Never flatten transparency.
+            val chosen = when {
+                outputFormat == "png" -> ImageMetadataStripper.Format.PNG
+                bitmap!!.hasAlpha() && outputFormat != "webp" -> ImageMetadataStripper.Format.PNG
+                outputFormat == "webp" -> ImageMetadataStripper.Format.WEBP
+                else -> ImageMetadataStripper.Format.JPEG
+            }
+            val (suffix, encoder) = when (chosen) {
+                ImageMetadataStripper.Format.PNG -> "png" to Bitmap.CompressFormat.PNG
+                ImageMetadataStripper.Format.WEBP -> "webp" to Bitmap.CompressFormat.WEBP
+                else -> "jpg" to Bitmap.CompressFormat.JPEG
+            }
+            val file = File.createTempFile("tbone_media_clean_", ".$suffix", context.cacheDir)
+            output = file
+            var quality = if (compress) 88 else 100
+            var maxDimension = maxOf(bitmap!!.width, bitmap!!.height)
+            while (true) {
+                FileOutputStream(file).use { stream -> check(bitmap!!.compress(encoder, quality, stream)) }
+                if (maxBytes == null || file.length() <= maxBytes) break
+                if (encoder != Bitmap.CompressFormat.PNG && quality > 48) {
+                    quality = (quality - 8).coerceAtLeast(48)
+                    continue
+                }
+                if (maxDimension <= 256) break
+                maxDimension = (maxDimension * 3 / 4).coerceAtLeast(256)
+                val scale = (maxDimension.toFloat() / maxOf(bitmap!!.width, bitmap!!.height)).coerceAtMost(1f)
+                val scaled = Bitmap.createScaledBitmap(
+                    bitmap!!,
+                    (bitmap!!.width * scale).toInt().coerceAtLeast(1),
+                    (bitmap!!.height * scale).toInt().coerceAtLeast(1),
+                    true,
+                )
+                if (scaled !== bitmap) {
+                    bitmap!!.recycle()
+                    bitmap = scaled
+                }
+            }
+            if (file.length() <= 0L) return@withContext null
+
+            // The encoder starts from pixels, then the container pass removes every ancillary
+            // metadata/profile chunk and trailing payload while retaining essential image data.
+            val encoded = file.readBytes()
+            val cleaned = ImageMetadataStripper.strip(encoded, chosen) ?: return@withContext null
+            if (maxBytes != null && cleaned.size.toLong() > maxBytes) return@withContext null
+            FileOutputStream(file, false).use { it.write(cleaned) }
+            if (!file.exists() || file.length() <= 0L || (maxBytes != null && file.length() > maxBytes)) return@withContext null
+            keepOutput = true
+            file
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            Timber.w(failure, "image normalization or metadata stripping failed closed")
+            null
+        } finally {
+            if (!keepOutput) output?.delete()
+            bitmap?.let { if (!it.isRecycled) it.recycle() }
+        }
     }
 
     @OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -589,8 +673,9 @@ object MediaProcessor {
         context: Context,
         uri: Uri,
         sourceHeight: Int,
-        maximumDisplayHeight: Int = VIDEO_TARGET_HEIGHT,
+        maximumDisplayHeight: Int = VideoUploadProfile.SMALLEST.maxDisplayHeight,
         targetBitrateOverride: Int? = null,
+        compactVideo: Boolean = false,
     ): File? {
         val out = File(context.cacheDir, "tbone_video_comp_${java.util.UUID.randomUUID()}.mp4")
         // Downscale only — never upscale. Sources at or below the upload
@@ -622,12 +707,7 @@ object MediaProcessor {
         } else {
             maximumDisplayHeight
         }
-        val targetVideoBitrate = targetBitrateOverride ?: when {
-            outputHeight >= 1200 -> 5_000_000
-            outputHeight >= 700 -> 3_000_000
-            outputHeight >= 400 -> 1_500_000
-            else -> 800_000
-        }
+        val targetVideoBitrate = targetBitrateOverride ?: VideoUploadProfile.SMALLEST.targetVideoBitrateBps
         val defaultEncoderFactory = DefaultEncoderFactory.Builder(context).build()
         val encoderFactory = object : Codec.EncoderFactory {
             override fun createForAudioEncoding(inputFormat: Format): Codec =
@@ -674,13 +754,15 @@ object MediaProcessor {
         }
     }
 
-    private fun readExifOrientation(context: Context, uri: Uri): Int = runCatching {
-        context.contentResolver.openInputStream(uri)?.use { stream ->
-            ExifInterface(stream).getAttributeInt(
-                ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL,
-            )
-        } ?: ExifInterface.ORIENTATION_NORMAL
-    }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+    private fun readExifOrientation(context: Context, uri: Uri): Int? {
+        return runCatching {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                ExifInterface(stream).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL,
+                )
+            }
+        }.getOrNull()
+    }
 
     private fun applyOrientation(bmp: Bitmap, orientation: Int): Bitmap {
         val matrix = Matrix()

@@ -15,6 +15,18 @@ All notable changes to this fork are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.6.6]
+
+### Changed
+- Add one Blossom video profile selector: Smallest 360p (default), Balanced 480p, and Higher quality 720p. Sources are never upscaled; a transcode is selected only when its cleaned output is smaller and within the safety ceiling.
+- Route compose images, profile images, and generic-file uploads identified as images through JPEG/PNG/WebP/GIF cleanup. Static images are oriented before metadata removal, alpha is retained where supported, and output dimensions are bounded; supported animations keep their frames and timing while known metadata blocks are dropped.
+- Refuse unsupported, malformed, oversized, or orientation-ambiguous images instead of silently sending source bytes. Scope the privacy claim to known container metadata; visible identifiers and steganography are not removed.
+- Add format-specific MP4 and common audio-tag cleanup; unsupported containers fail closed unless the explicit preserve-original-audio override is selected.
+
+### Validation status
+- The Android-free policy and container tests pass when compiled/run directly with Kotlin 2.0 and JUnit: 12 tests.
+- Full Gradle beta compile/unit tests were attempted but the runner OOM-killed the Gradle daemon; no signed APK has been produced or verified.
+
 ## [0.6.5]
 
 ### Fixed

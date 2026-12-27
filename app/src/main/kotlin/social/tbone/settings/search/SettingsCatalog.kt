@@ -64,6 +64,10 @@ object SettingsCatalog {
     val entries: List<SettingsEntry> = listOf(
         e("settings.christmas_themes", SettingsGroup.SETTINGS, "set_theme_engine", "christmas_themes",
             "Christmas themes", "Five Level 3 styles, lights, snow and steak sparkle", "christmas,holiday,themes,evergreen,candlelit,retro,silent,night,nordic,snow,lights"),
+        e("blossom.image_format", SettingsGroup.BLOSSOM, "uploads", "blossom_image_format",
+            "image upload format", "JPEG default or optional WebP", "jpeg,webp,image,format,picture,photo"),
+        e("blossom.video_profile", SettingsGroup.BLOSSOM, "uploads", "blossom_video_profile",
+            "video upload profile", "smallest 360p default, balanced 480p, higher quality 720p", "video,compression,bitrate,360p,480p,720p,resolution,quality,size"),
         // ── Settings: top level ───────────────────────────────────────────
         e(
             "settings.ui_declutter", SettingsGroup.SETTINGS, "set_ui_declutter", "ui_declutter",
