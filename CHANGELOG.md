@@ -25,7 +25,8 @@ All notable changes to this fork are documented here. Format follows
 
 ### Validation status
 - The Android-free policy and container tests pass when compiled/run directly with Kotlin 2.0 and JUnit: 12 tests.
-- Full Gradle beta compile/unit tests were attempted but the runner OOM-killed the Gradle daemon; no signed APK has been produced or verified.
+- Remote GitHub Actions compiled and assembled the beta APK. Its first unit run completed 911 tests with one SettingsSections mapping failure; the mapping is corrected and the next CI run plus signature verification is pending. No downloadable artifact has been uploaded yet.
+- Local Gradle compilation remains blocked by the workspace runner's memory ceiling.
 
 ## [0.6.5]
 

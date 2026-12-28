@@ -284,15 +284,15 @@ object MediaProcessor {
             // Keep a transcode only when it passes the container sanitizer and
             // is genuinely smaller. Otherwise sanitize the original container;
             // never silently fall back to unverified source bytes.
-            val transcodeSanitized = transcoded?.let {
+            val sanitizedTranscode = transcoded?.takeIf {
                 withContext(Dispatchers.IO) { it.exists() && it.length() > 0L && IsoBmffMetadataSanitizer.sanitize(it) }
-            } == true
-            if (transcodeSanitized && transcoded != null &&
-                VideoUploadPolicy.preferTranscoded(transcoded.length(), sourceCopy.length()) &&
-                VideoUploadPolicy.isWithinCeiling(transcoded.length())) {
-                val (w, h) = withContext(Dispatchers.IO) { videoSizeOf(context, Uri.fromFile(transcoded)) }
+            }
+            if (sanitizedTranscode != null &&
+                VideoUploadPolicy.preferTranscoded(sanitizedTranscode.length(), sourceCopy.length()) &&
+                VideoUploadPolicy.isWithinCeiling(sanitizedTranscode.length())) {
+                val (w, h) = withContext(Dispatchers.IO) { videoSizeOf(context, Uri.fromFile(sanitizedTranscode)) }
                 sourceCopy.delete()
-                return PreparedMedia(transcoded, VIDEO_MIME, VIDEO_EXT, w, h, metadataSanitized = true)
+                return PreparedMedia(sanitizedTranscode, VIDEO_MIME, VIDEO_EXT, w, h, metadataSanitized = true)
             }
             transcoded?.delete()
             if (!withContext(Dispatchers.IO) { IsoBmffMetadataSanitizer.sanitize(sourceCopy) }) {

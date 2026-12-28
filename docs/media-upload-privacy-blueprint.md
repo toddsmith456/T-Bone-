@@ -1,6 +1,6 @@
 # T-Bone media upload and metadata-removal blueprint
 
-**Status:** implementation under review in T-Bone. Shared upload paths and container cleanup are implemented in the worktree; pure JVM tests pass, but the full Android compile/test was blocked by the runner's memory ceiling; local signing is unavailable and the remote workflow's signing secrets remain to be verified. No beta artifact has been published.
+**Status:** implementation under review in T-Bone. GitHub Actions compiled and assembled the beta APK, but the first full unit-test run had one settings-search section-mapping failure. That mapping is corrected in a follow-up commit; the next CI run must pass tests and signature verification before a private artifact is available. No APK artifact has been published yet.
 **Date:** 2026-12-15
 
 ## 1. Testing and evidence so far
@@ -33,7 +33,7 @@ Previously recorded workflow #45 results are relevant to defaults:
 
 ### Test/build availability
 
-- Installed the Android command-line tools, platform 34, build-tools 34.0.0 and platform-tools in the workspace runner. The complete Gradle beta unit-test task and a beta Kotlin compile were attempted, but the Gradle daemon was OOM-killed: the runner cgroup is about 1.94 GiB, while Gradle reached roughly 1.3 GiB RSS. Lowering the heap then produced a Compose compiler Java heap OOM. These are not passing Android builds.
+- Installed the Android command-line tools, platform 34, build-tools 34.0.0 and platform-tools in the workspace runner. Local full Gradle attempts were OOM-killed (runner cgroup about 1.94 GiB; Gradle reached roughly 1.3 GiB RSS). In contrast, GitHub Actions successfully compiled beta Kotlin and assembled `app-beta.apk` with the repository's signing secrets. Its first full unit-test run completed 911 tests with one failure: the new Blossom rows used an unregistered SettingsSections section. Corrected the section id from `uploads` to `blossom`; a follow-up CI result is still required.
 - Compiled the Android-free sanitizer and policy sources directly with Kotlin 2.0, then ran 12 JUnit tests for JPEG/PNG/WebP/GIF cleanup, animation preservation, ISO-BMFF cleanup and video profiles: all 12 passed. This does not validate Android Bitmap/Exif behavior, Compose compilation, instrumentation or the APK.
 - No stable signing keystore is present in the workspace. The beta workflow itself requires four signing secrets and verifies the expected signing fingerprint before uploading its private Actions artifact.
 - Vector's focused Rust image-preparation tests could not compile here: installed `rustc` is 1.85.1, while current dependencies require up to Rust 1.89.
