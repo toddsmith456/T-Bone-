@@ -124,7 +124,9 @@ object FrameMonitor {
                     break
                 }
             }
-            Timber.d(
+            // INFO survives beta/release log filtering so a user-approved diagnostics
+            // export can contain the frame summary; it includes timings only, no content.
+            Timber.i(
                 "FrameStats: %d frames, %d over %.1fms budget (%.0f%%), p95<=%s, worst=%.1fms [%s]".format(
                     frames, janky, frameBudgetNs / MS, janky * 100.0 / frames,
                     if (p95UpperMs == Long.MAX_VALUE) "100ms+" else "${p95UpperMs}ms",
