@@ -376,7 +376,7 @@ fun ComposeScreen(
         else -> BonyColors.SurfaceAlt
     }
     val sendButtonTextColor = when {
-        Meadowmark.active && canPublish -> Meadowmark.colors.bark
+        Meadowmark.active && canPublish -> Meadowmark.colors.ink
         Meadowmark.active -> Meadowmark.colors.textDim
         canPublish -> BonyColors.Bg
         else -> BonyColors.TextDim

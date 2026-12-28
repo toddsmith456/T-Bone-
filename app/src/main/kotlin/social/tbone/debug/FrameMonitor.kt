@@ -12,16 +12,20 @@ import timber.log.Timber
  * of guessed at. Uses [Window.addOnFrameMetricsAvailableListener] (API 24+), which
  * reports each frame's measure/layout, draw, and total durations.
  *
- * Every [WINDOW_MS] it dumps: frame count, how many exceeded the 16.7ms budget,
- * the worst total, and where the slow frames spent their time. A frame that blows
- * the budget in LAYOUT means deep/expensive layout (measure pass); in DRAW means
- * expensive draw (Text/Canvas/overdraw).
+ * Every [WINDOW_MS] it dumps frame count, the fraction above the display's
+ * current frame budget, a bounded p95 frame-time estimate, and the worst-frame
+ * phase breakdown. A high UNKNOWN_DELAY points to main-thread work queued ahead
+ * of rendering; high LAYOUT or DRAW points to expensive Compose layout or drawing.
  */
 object FrameMonitor {
 
     private const val WINDOW_MS = 5_000L
-    private const val JANK_BUDGET_NS = 16_700_000L // 60fps frame budget
+    private const val DEFAULT_REFRESH_HZ = 60f
+    private const val NS_PER_SECOND = 1_000_000_000.0
     private const val MS = 1_000_000.0
+    // Upper bounds for a bounded frame-time histogram. This lets us report a
+    // useful p95 without retaining per-frame objects or writing frame data.
+    private val FRAME_BUCKET_UPPER_MS = longArrayOf(4, 6, 8, 10, 12, 16, 20, 25, 33, 50, 100, Long.MAX_VALUE)
 
     private var thread: HandlerThread? = null
     private var activeListener: Window.OnFrameMetricsAvailableListener? = null
@@ -29,6 +33,8 @@ object FrameMonitor {
 
     private var frames = 0
     private var janky = 0
+    private var frameBudgetNs = (NS_PER_SECOND / DEFAULT_REFRESH_HZ).toLong()
+    private val frameBuckets = IntArray(FRAME_BUCKET_UPPER_MS.size)
     private var worstTotalNs = 0L
     private var worstBreakdown = ""
     private var windowStart = 0L
@@ -39,13 +45,20 @@ object FrameMonitor {
             val handlerThread = HandlerThread("FrameMonitor").apply { start() }
             thread = handlerThread
             val handler = Handler(handlerThread.looper)
+            val refreshHz = activity.window.decorView.display?.refreshRate
+                ?.takeIf { it.isFinite() && it > 0f } ?: DEFAULT_REFRESH_HZ
+            frameBudgetNs = (NS_PER_SECOND / refreshHz).toLong()
             windowStart = System.currentTimeMillis()
             val listener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
                 val total = metrics.getMetric(FrameMetrics.TOTAL_DURATION)
 
                 synchronized(this) {
                     frames++
-                    if (total > JANK_BUDGET_NS) {
+                    val totalMs = (total / MS).toLong()
+                    val bucket = FRAME_BUCKET_UPPER_MS.indexOfFirst { totalMs <= it }
+                        .coerceAtLeast(0)
+                    frameBuckets[bucket]++
+                    if (total > frameBudgetNs) {
                         janky++
                         if (total > worstTotalNs) {
                             worstTotalNs = total
@@ -101,14 +114,27 @@ object FrameMonitor {
     }
 
     private fun dumpAndReset() {
-        if (frames > 0 && janky > 0) {
+        if (frames > 0) {
+            val target = (frames * 0.95).toInt().coerceAtLeast(1)
+            var accumulated = 0
+            var p95UpperMs = 0L
+            for (index in frameBuckets.indices) {
+                accumulated += frameBuckets[index]
+                if (accumulated >= target) {
+                    p95UpperMs = FRAME_BUCKET_UPPER_MS[index]
+                    break
+                }
+            }
             Timber.d(
-                "FrameStats: %d frames, %d janky (%.0f%%), worst=%.1fms [%s]".format(
-                    frames, janky, janky * 100.0 / frames, worstTotalNs / MS, worstBreakdown,
+                "FrameStats: %d frames, %d over %.1fms budget (%.0f%%), p95<=%s, worst=%.1fms [%s]".format(
+                    frames, janky, frameBudgetNs / MS, janky * 100.0 / frames,
+                    if (p95UpperMs == Long.MAX_VALUE) "100ms+" else "${p95UpperMs}ms",
+                    worstTotalNs / MS, worstBreakdown.ifEmpty { "none" },
                 ),
             )
         }
         frames = 0; janky = 0
+        frameBuckets.fill(0)
         worstTotalNs = 0; worstBreakdown = ""
         windowStart = System.currentTimeMillis()
     }

@@ -56,6 +56,9 @@ class MeadowmarkPaletteTest {
         // Captions that sit directly on the sky (list header/footer rows).
         assertContrast("$name inkMute/skyHigh", p.inkMute, p.skyHigh, 4.5)
         assertContrast("$name inkMute/skyLow", p.inkMute, p.skyLow, 4.5)
+        // Enabled Meadowmark Send is brass-filled; use the palette's ink role
+        // rather than bark, whose night value is nearly indistinguishable from brass.
+        assertContrast("$name enabled Send/ink on brass", p.ink, p.brass, 4.5)
         // Interface text.
         assertContrast("$name text/page", p.text, p.page, 7.0)
         assertContrast("$name text/surface", p.text, p.surface, 7.0)
