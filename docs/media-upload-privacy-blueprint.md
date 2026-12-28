@@ -1,6 +1,6 @@
 # T-Bone media upload and metadata-removal blueprint
 
-**Status:** implementation under review in T-Bone. GitHub Actions compiled and assembled the beta APK, but the first full unit-test run had one settings-search section-mapping failure. That mapping is corrected in a follow-up commit; the next CI run must pass tests and signature verification before a private artifact is available. No APK artifact has been published yet.
+**Status:** GitHub Actions run #205 passed for commit `b7a77d2`: beta compilation, beta unit tests, release build/tests, package/signature checks and private artifact upload succeeded. Private Actions artifact `T-Bone-beta-205` is available from the run page; this is not a public release. Device/instrumentation validation has not been performed.
 **Date:** 2026-12-15
 
 ## 1. Testing and evidence so far

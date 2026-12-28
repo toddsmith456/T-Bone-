@@ -25,8 +25,8 @@ All notable changes to this fork are documented here. Format follows
 
 ### Validation status
 - The Android-free policy and container tests pass when compiled/run directly with Kotlin 2.0 and JUnit: 12 tests.
-- Remote GitHub Actions compiled and assembled the beta APK. Its first unit run completed 911 tests with one SettingsSections mapping failure; the mapping is corrected and the next CI run plus signature verification is pending. No downloadable artifact has been uploaded yet.
-- Local Gradle compilation remains blocked by the workspace runner's memory ceiling.
+- Remote GitHub Actions run #205 passed beta compilation, beta unit tests, production release build/tests, signing identity checks and private artifact upload. Artifact `T-Bone-beta-205` is linked from the run page. No physical-device/instrumentation verification is claimed.
+- Local Gradle compilation remains blocked by the workspace runner's memory ceiling; pure Kotlin/JUnit sanitizer and profile tests passed locally.
 
 ## [0.6.5]
 
