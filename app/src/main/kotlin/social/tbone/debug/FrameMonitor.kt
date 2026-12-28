@@ -54,8 +54,7 @@ object FrameMonitor {
 
                 synchronized(this) {
                     frames++
-                    val totalMs = (total / MS).toLong()
-                    val bucket = FRAME_BUCKET_UPPER_MS.indexOfFirst { totalMs <= it }
+                    val bucket = FRAME_BUCKET_UPPER_MS.indexOfFirst { total <= it * MS }
                         .coerceAtLeast(0)
                     frameBuckets[bucket]++
                     if (total > frameBudgetNs) {
