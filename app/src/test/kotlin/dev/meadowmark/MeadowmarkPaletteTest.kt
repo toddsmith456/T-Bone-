@@ -56,9 +56,9 @@ class MeadowmarkPaletteTest {
         // Captions that sit directly on the sky (list header/footer rows).
         assertContrast("$name inkMute/skyHigh", p.inkMute, p.skyHigh, 4.5)
         assertContrast("$name inkMute/skyLow", p.inkMute, p.skyLow, 4.5)
-        // Enabled Meadowmark Send is brass-filled; use the palette's ink role
-        // rather than bark, whose night value is nearly indistinguishable from brass.
-        assertContrast("$name enabled Send/ink on brass", p.ink, p.brass, 4.5)
+        // The enabled Meadowmark Send action uses a deliberately dark foreground
+        // across both palettes and the animated day/night transition.
+        assertContrast("$name enabled Send/onBrass", p.onBrass, p.brass, 4.5)
         // Interface text.
         assertContrast("$name text/page", p.text, p.page, 7.0)
         assertContrast("$name text/surface", p.text, p.surface, 7.0)
@@ -95,5 +95,9 @@ class MeadowmarkPaletteTest {
         assertTrue(MeadowmarkColors.lerp(d, n, 1f) === n)
         val mid = MeadowmarkColors.lerp(d, n, 0.5f)
         assertTrue(mid.night == 0.5f)
+        for (step in 0..100) {
+            val palette = MeadowmarkColors.lerp(d, n, step / 100f)
+            assertContrast("Send/onBrass transition $step", palette.onBrass, palette.brass, 4.5)
+        }
     }
 }

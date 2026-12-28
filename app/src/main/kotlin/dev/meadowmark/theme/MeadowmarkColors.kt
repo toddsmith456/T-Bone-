@@ -78,6 +78,9 @@ public class MeadowmarkColors(
 ) {
     public val isNight: Boolean get() = night >= 0.5f
 
+    /** Dark foreground with WCAG AA contrast on brass in day, night, and transition. */
+    public val onBrass: Color get() = Color(0xFF0E1426)
+
     /** Contrast-conscious bronze inlay; interpolates smoothly with the palette transition. */
     public val brassInlay: Color
         get() = lerp(brass, bark, 0.40f * (1f - night.coerceIn(0f, 1f)))
