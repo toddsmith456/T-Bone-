@@ -15,10 +15,10 @@ All notable changes to this fork are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.6.6]
+
 ### Fixed
 - Restore static image Blossom uploads: the bounds-only Android bitmap probe returns `null` by design, but the cleanup path treated that as a decode failure and rejected every static image before upload. The probe now trusts its populated dimensions, with an Android instrumentation regression test for ordinary PNG preparation.
-
-## [0.6.6]
 
 ### Changed
 - Add one Blossom video profile selector: Smallest 360p (default), Balanced 480p, and Higher quality 720p. Sources are never upscaled; a transcode is selected only when its cleaned output is smaller and within the safety ceiling.
