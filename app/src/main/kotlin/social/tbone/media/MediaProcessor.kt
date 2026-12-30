@@ -465,8 +465,13 @@ object MediaProcessor {
         try {
             val orientation = readExifOrientation(context, uri) ?: return@withContext null
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            // With inJustDecodeBounds=true, BitmapFactory intentionally returns
+            // null even when it successfully reads the image and fills outWidth/
+            // outHeight. Treating that expected null as a decode failure rejected
+            // every static image before it could be sanitized or uploaded.
+            val boundsInput = context.contentResolver.openInputStream(uri)
                 ?: return@withContext null
+            boundsInput.use { BitmapFactory.decodeStream(it, null, bounds) }
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0 ||
                 bounds.outWidth.toLong() * bounds.outHeight.toLong() > MAX_IMAGE_SOURCE_PIXELS
             ) return@withContext null

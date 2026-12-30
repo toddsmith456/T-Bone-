@@ -15,6 +15,9 @@ All notable changes to this fork are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+- Restore static image Blossom uploads: the bounds-only Android bitmap probe returns `null` by design, but the cleanup path treated that as a decode failure and rejected every static image before upload. The probe now trusts its populated dimensions, with an Android instrumentation regression test for ordinary PNG preparation.
+
 ## [0.6.6]
 
 ### Changed

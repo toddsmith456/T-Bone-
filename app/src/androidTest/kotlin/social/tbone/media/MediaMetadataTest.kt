@@ -19,6 +19,24 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MediaMetadataTest {
+    @Test fun ordinaryStaticPngPassesPreparationAndIsUploadable() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val source = File.createTempFile("ordinary-image", ".png", context.cacheDir)
+        var output: File? = null
+        try {
+            val bitmap = Bitmap.createBitmap(12, 9, Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(Color.BLUE)
+            source.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            bitmap.recycle()
+
+            val prepared = checkNotNull(MediaProcessor.prepareImageMedia(context, Uri.fromFile(source)))
+            output = prepared.file
+            assertTrue(prepared.file.exists() && prepared.file.length() > 0L)
+            assertTrue(prepared.mime.startsWith("image/"))
+            assertTrue(prepared.metadataSanitized)
+        } finally { source.delete(); output?.delete() }
+    }
+
     @Test fun sourceGpsExifIsAbsentFromReencodedImage() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val source = File.createTempFile("metadata-image", ".jpg", context.cacheDir)
