@@ -178,6 +178,8 @@ object MediaProcessor {
         compress: Boolean = true,
         preservePng: Boolean = false,
         outputFormat: String = "jpeg",
+        /** Optional decode/encode ceiling for local avatars; upload callers keep 2048 px. */
+        maximumDimension: Int = MAX_IMAGE_DIMENSION,
     ): PreparedMedia? {
         val sourceExtension = withContext(Dispatchers.IO) { MimeTypes.extensionFromFileName(sourceNameOf(context, uri)) }
         val source = copyToCache(
@@ -213,9 +215,9 @@ object MediaProcessor {
                 val cleaned = ImageMetadataStripper.strip(sourceBytes, format)
                     ?: throw IllegalArgumentException("This animation could not be safely cleaned; it was not uploaded")
                 val (animationWidth, animationHeight) = withContext(Dispatchers.IO) { imageSizeOf(source) }
-                if (animationWidth == null || animationHeight == null || animationWidth > MAX_IMAGE_DIMENSION ||
-                    animationHeight > MAX_IMAGE_DIMENSION || animationWidth.toLong() * animationHeight > MAX_IMAGE_SOURCE_PIXELS
-                ) throw IllegalArgumentException("Animation dimensions cannot be safely processed; maximum side is $MAX_IMAGE_DIMENSION px")
+                if (animationWidth == null || animationHeight == null || animationWidth > maximumDimension ||
+                    animationHeight > maximumDimension || animationWidth.toLong() * animationHeight > MAX_IMAGE_SOURCE_PIXELS
+                ) throw IllegalArgumentException("Animation dimensions cannot be safely processed; maximum side is $maximumDimension px")
                 if (maxBytes != null && cleaned.size > maxBytes) {
                     throw IllegalArgumentException("Animated image is larger than the ${maxBytes / 1024} KB limit after metadata removal")
                 }
@@ -242,9 +244,10 @@ object MediaProcessor {
                 maxBytes = maxBytes,
                 compress = compress,
                 outputFormat = if (preservePng) "png" else outputFormat,
+                maximumDimension = maximumDimension,
             ) ?: throw IllegalArgumentException("Image could not be decoded and safely cleaned")
-            val ext = output.extension.substringAfterLast('.', "jpg")
-            val mime = when (ext) { "png" -> "image/png"; "webp" -> "image/webp"; else -> "image/jpeg" }
+            val ext = output.extension.substringAfterLast('.', "jpg").lowercase()
+            val mime = MimeTypes.mimeForExtension(ext) ?: "application/octet-stream"
             val (w, h) = withContext(Dispatchers.IO) { imageSizeOf(output) }
             return PreparedMedia(output, mime, ext, w, h, metadataSanitized = true)
         } catch (cancelled: CancellationException) {
@@ -481,6 +484,7 @@ object MediaProcessor {
         maxBytes: Long?,
         compress: Boolean,
         outputFormat: String = "jpeg",
+        maximumDimension: Int = MAX_IMAGE_DIMENSION,
     ): File? = withContext(Dispatchers.IO) {
         var output: File? = null
         var keepOutput = false
@@ -500,7 +504,7 @@ object MediaProcessor {
             ) return@withContext null
 
             var sample = 1
-            while (bounds.outWidth / sample > MAX_IMAGE_DIMENSION || bounds.outHeight / sample > MAX_IMAGE_DIMENSION) sample *= 2
+            while (bounds.outWidth / sample > maximumDimension || bounds.outHeight / sample > maximumDimension) sample *= 2
             val options = BitmapFactory.Options().apply {
                 inSampleSize = sample
                 inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
@@ -524,7 +528,7 @@ object MediaProcessor {
             val file = File.createTempFile("tbone_media_clean_", ".$suffix", context.cacheDir)
             output = file
             var quality = if (compress) 88 else 100
-            var maxDimension = maxOf(bitmap!!.width, bitmap!!.height)
+            var maxDimension = minOf(maxOf(bitmap!!.width, bitmap!!.height), maximumDimension)
             while (true) {
                 val encoded = FileOutputStream(file).use { stream -> bitmap!!.compress(encoder, quality, stream) }
                 if (!encoded) return@withContext null

@@ -50,6 +50,7 @@ class DataWiper @Inject constructor(
     private val mediaCacheManager: social.tbone.cache.MediaCacheManager,
     private val mediaPrefetcher: social.tbone.cache.MediaPrefetcher,
     private val profileRepository: social.tbone.profile.ProfileRepository,
+    private val profileOverrideStore: social.tbone.profile.ProfileOverrideStore,
     private val eventRepository: social.tbone.db.EventRepository,
     private val reactionsRepository: social.tbone.reactions.ReactionsRepository,
     private val repliesRepository: social.tbone.reactions.RepliesRepository,
@@ -107,6 +108,7 @@ class DataWiper @Inject constructor(
                 engagementCache.clearAll()
                 steakRepository.clearMemory()
             }
+            steps.run("clear private profile overrides") { profileOverrideStore.clearAll() }
             steps.run("clear database") { appDatabase.clearAllTables() }
 
             // The live DataStore file must never be deleted behind its active

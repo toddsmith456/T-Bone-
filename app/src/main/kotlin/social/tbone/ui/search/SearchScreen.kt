@@ -224,7 +224,7 @@ fun SearchScreen(
                 }
 
                 is SearchUiState.Results -> {
-                    if (state.profiles.isEmpty() && state.isSearching) {
+                    if (state.profiles.isEmpty() && state.relatedProfiles.isEmpty() && state.isSearching) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.align(Alignment.Center).padding(24.dp),
@@ -237,7 +237,7 @@ fun SearchScreen(
                                 modifier = Modifier.padding(top = 12.dp),
                             )
                         }
-                    } else if (state.profiles.isEmpty()) {
+                    } else if (state.profiles.isEmpty() && state.relatedProfiles.isEmpty()) {
                         Text(
                             text = "No results",
                             style = MaterialTheme.typography.bodyMedium,
@@ -267,6 +267,25 @@ fun SearchScreen(
                                     nip05 = match.profile?.nip05,
                                     onClick = { onProfileClick(match.pubkey) },
                                 )
+                            }
+                            if (state.relatedProfiles.isNotEmpty()) {
+                                item(key = "related-profile-search-header") {
+                                    Text(
+                                        text = "RELATED · Brainstorm discovery, lower ranked",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                                    )
+                                }
+                                items(state.relatedProfiles, key = { "related:${it.pubkey}" }) { match ->
+                                    ProfileRow(
+                                        pubkey = match.pubkey,
+                                        displayName = match.profile?.bestName,
+                                        pictureUrl = match.profile?.picture,
+                                        nip05 = match.profile?.nip05,
+                                        onClick = { onProfileClick(match.pubkey) },
+                                    )
+                                }
                             }
                         }
                     }

@@ -62,6 +62,16 @@ class RelayManagementViewModel @Inject constructor(
 
     val fediverseBridgeRelaysEnabled: StateFlow<Boolean> = appSettings.fediverseBridgeRelaysEnabled
     val followRelayHintsForMissingNotes: StateFlow<Boolean> = appSettings.followRelayHintsForMissingNotes
+    val brainstormSearchEnabled: StateFlow<Boolean> = appSettings.brainstormSearchEnabled
+    val brainstormPersonalObserver: StateFlow<Boolean> = appSettings.brainstormPersonalObserver
+
+    fun setBrainstormSearchEnabled(enabled: Boolean) {
+        viewModelScope.launch { appSettings.setBrainstormSearchEnabled(enabled) }
+    }
+
+    fun setBrainstormPersonalObserver(enabled: Boolean) {
+        viewModelScope.launch { appSettings.setBrainstormPersonalObserver(enabled) }
+    }
 
     fun setFediverseBridgeRelaysEnabled(enabled: Boolean) {
         viewModelScope.launch { appSettings.setFediverseBridgeRelaysEnabled(enabled) }

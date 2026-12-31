@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -75,6 +76,7 @@ class ProfileRepository @Inject constructor(
     private val pool: RelayPool,
     private val appSettings: AppSettings,
     private val accountRepository: AccountRepository,
+    private val profileOverrides: ProfileOverrideRepository,
     /** Optional diagnostics sink (see StartupMetrics); null in unit tests. */
     private val startupMetrics: social.tbone.logging.StartupMetrics? = null,
 ) {
@@ -100,8 +102,13 @@ class ProfileRepository @Inject constructor(
     // Tracks local epoch ms when metadata was last fetched/confirmed from relays (SWR).
     private val lastFetchedAt = LruCache<String, Long>(currentRamLimit)
 
+    /** Raw, relay-owned metadata. Never apply a local nickname or NickPic here. */
     private val _profiles = MutableStateFlow<Map<String, ProfileContent>>(emptyMap())
-    val profiles: StateFlow<Map<String, ProfileContent>> = _profiles.asStateFlow()
+    val rawProfiles: StateFlow<Map<String, ProfileContent>> = _profiles.asStateFlow()
+
+    /** Effective display profiles for the active account, including local overrides. */
+    private val _effectiveProfiles = MutableStateFlow<Map<String, ProfileContent>>(emptyMap())
+    val profiles: StateFlow<Map<String, ProfileContent>> = _effectiveProfiles.asStateFlow()
 
     // Emits (pubkey, newPictureUrl) whenever a profile's avatar URL changes so
     // MediaPrefetcher can warm the new avatar in the background.
@@ -139,6 +146,14 @@ class ProfileRepository @Inject constructor(
     private val metadataFlushImmediate = Channel<Unit>(Channel.CONFLATED)
 
     init {
+        // Keep the public profiles flow as a display projection.  The raw cache
+        // above remains the only data written to Room or signed by profile edit.
+        scope.launch {
+            combine(_profiles, profileOverrides.activeOverrides) { raw, overrides ->
+                effectiveSnapshot(raw, overrides)
+            }.collect { _effectiveProfiles.value = it }
+        }
+
         // Hydrate L1 RAM from Room ordered by (isFollowed DESC, lastAccessedAt DESC, createdAt DESC).
         scope.launch {
             try {
@@ -568,47 +583,79 @@ class ProfileRepository @Inject constructor(
     }
 
     /**
-     * Full offline search across BOTH RAM and the entire local Room `profiles`
-     * table (up to 75,000 profiles on Turbo), ranked with followed accounts first.
+     * Full offline candidate search across RAM and Room.  No result limit is
+     * applied here: the shared pipeline ranks every candidate before taking its
+     * final page, so a SQL `LIMIT` cannot hide an exact or prefix match.
      */
+    suspend fun searchCachedProfileCandidates(
+        query: String,
+        strict: Boolean = false,
+    ): List<ProfileSearchCandidate> =
+        withContext(Dispatchers.IO) {
+            val normalized = ProfileSearch.normalize(query)
+            if (normalized.isBlank()) return@withContext emptyList()
+
+            val merged = LinkedHashMap<String, ProfileSearchCandidate>()
+            fun accept(pubkey: String, raw: ProfileContent?, createdAt: Long) {
+                if (raw == null) return
+                val effective = profileOverrides.applyTo(
+                    raw,
+                    profileOverrides.activeOverrides.value[pubkey],
+                ) ?: raw
+                val candidate = ProfileSearchCandidate(
+                    pubkey = pubkey,
+                    profile = effective,
+                    createdAt = createdAt,
+                    rawProfile = raw,
+                )
+                if (!ProfileSearch.matchesCandidate(query, candidate, strict)) return
+                val previous = merged[pubkey]
+                if (previous == null || createdAt >= previous.createdAt) merged[pubkey] = candidate
+            }
+
+            // RAM is the instant path.  Include override-only rows as well, so
+            // a local nickname remains useful even before a kind-0 arrives.
+            for ((pubkey, raw) in _profiles.value) {
+                accept(pubkey, raw, latestTimestamp.get(pubkey) ?: 0L)
+            }
+            profileOverrides.activeOverrides.value.forEach { (pubkey, override) ->
+                if (pubkey !in merged) {
+                    val effective = profileOverrides.applyTo(null, override)
+                    if (effective != null) {
+                        val candidate = ProfileSearchCandidate(pubkey, effective)
+                        if (ProfileSearch.matchesCandidate(query, candidate, strict)) {
+                            merged[pubkey] = candidate
+                        }
+                    }
+                }
+            }
+
+            // Room is the offline path.  Read all SQL candidates, not a small
+            // pre-ranked page; the final shared ranker applies the actual limit.
+            val likePattern = "%${escapeLikePattern(normalized)}%"
+            val diskRows = runCatching { dao.searchAllByText(likePattern) }
+                .getOrDefault(emptyList())
+            if (diskRows.isNotEmpty()) {
+                seedFromEntities(diskRows, touchDb = false)
+                for (row in diskRows) {
+                    accept(row.pubkey, row.toProfileContent(), row.createdAt)
+                }
+            }
+            merged.values.toList()
+        }
+
+    /** Compatibility wrapper for callers which only need a ranked local page. */
     suspend fun searchCachedProfiles(
         query: String,
         limit: Int = 30,
-    ): List<Pair<String, ProfileContent>> = withContext(Dispatchers.IO) {
-        val normalized = ProfileSearch.normalize(query)
-        if (normalized.isBlank()) return@withContext emptyList()
-
-        val merged = LinkedHashMap<String, ProfileContent>()
-
-        // 1. Instant RAM scan.
-        for ((pk, profile) in _profiles.value) {
-            if (ProfileSearch.matches(query, profile)) {
-                merged[pk] = profile
-            }
-        }
-
-        // 2. Full local Room table scan across all persisted profiles.
-        val likePattern = "%${escapeLikePattern(normalized)}%"
-        val diskRows = runCatching { dao.searchByText(likePattern, limit * 2) }
-            .getOrDefault(emptyList())
-        if (diskRows.isNotEmpty()) {
-            seedFromEntities(diskRows, touchDb = false)
-            for (row in diskRows) {
-                val parsed = row.toProfileContent() ?: continue
-                if (ProfileSearch.matches(query, parsed)) {
-                    merged.putIfAbsent(row.pubkey, parsed)
-                }
-            }
-        }
-
-        merged.entries
-            .sortedWith(
-                compareByDescending<Map.Entry<String, ProfileContent>> { it.key in priorityPubkeys }
-                    .thenBy { !(it.value.bestName?.startsWith(query, ignoreCase = true) == true) }
-                    .thenBy { it.value.bestName?.lowercase() ?: it.key },
-            )
-            .take(limit)
-            .map { it.key to it.value }
+    ): List<Pair<String, ProfileContent>> {
+        val candidates = searchCachedProfileCandidates(query)
+        return ProfileSearch.rank(
+            query = query,
+            candidates = candidates,
+            followed = priorityPubkeys,
+            limit = limit,
+        ).map { it.pubkey to it.profile }
     }
 
     private suspend fun backfillMissingSearchText() {
@@ -655,6 +702,7 @@ class ProfileRepository @Inject constructor(
             lastFetchedAt.evictAll()
             pendingUiUpdates.clear()
             _profiles.value = emptyMap()
+            _effectiveProfiles.value = emptyMap()
         }
         synchronized(dbWriteLock) { pendingDbWrites.clear() }
         synchronized(touchLock) { pendingTouches.clear() }
@@ -664,11 +712,35 @@ class ProfileRepository @Inject constructor(
         }
         priorityPubkeys.clear()
         extraOfflineFollows.clear()
+        profileOverrides.clearMemory()
     }
 
-    fun getProfile(pubkey: String): ProfileContent? = synchronized(profileLock) { cache.get(pubkey) }
+    /** Effective display metadata for the active account (local overrides included). */
+    fun getProfile(pubkey: String): ProfileContent? {
+        val raw = synchronized(profileLock) { cache.get(pubkey) }
+        return profileOverrides.applyTo(raw, profileOverrides.activeOverrides.value[pubkey])
+    }
+
+    /** Raw kind-0 metadata for publishing, sharing, and profile-edit workflows. */
+    fun getRawProfile(pubkey: String): ProfileContent? = synchronized(profileLock) { cache.get(pubkey) }
+
+    /** Apply the active account's display overrides to a newly parsed event. */
+    fun applyDisplayOverrides(pubkey: String, raw: ProfileContent): ProfileContent =
+        profileOverrides.applyTo(raw, profileOverrides.activeOverrides.value[pubkey]) ?: raw
 
     fun getAvatarUrl(pubkey: String): String? = getProfile(pubkey)?.picture?.takeIf { it.isNotBlank() }
+
+    private fun effectiveSnapshot(
+        raw: Map<String, ProfileContent>,
+        overrides: Map<String, ProfileOverride>,
+    ): Map<String, ProfileContent> {
+        val result = LinkedHashMap<String, ProfileContent>(raw.size + overrides.size)
+        (raw.keys + overrides.keys).forEach { pubkey ->
+            val effective = profileOverrides.applyTo(raw[pubkey], overrides[pubkey])
+            if (effective != null) result[pubkey] = effective
+        }
+        return result
+    }
 
     companion object {
         private const val SQLITE_IN_BATCH = 500

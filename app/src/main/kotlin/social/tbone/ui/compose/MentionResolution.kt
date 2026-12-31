@@ -106,3 +106,118 @@ private fun isMentionEndBoundary(text: String, end: Int): Boolean {
  * ends in `.` or `-` is unusual enough to lose to readability here.
  */
 internal fun trimHandleTail(label: String): String = label.trimEnd('.', '-', '_')
+
+/** An exact edited text span bound to a pubkey, never to a display name. */
+data class MentionSpan(
+    val start: Int,
+    val end: Int,
+    val pubkey: String,
+    val label: String,
+)
+
+data class MentionInsertion(
+    val text: String,
+    val caret: Int,
+    val span: MentionSpan,
+)
+
+/** Replace an exact @query range while preserving an existing following space. */
+internal fun insertMentionLabel(
+    text: String,
+    start: Int,
+    end: Int,
+    label: String,
+    pubkey: String,
+): MentionInsertion {
+    require(start >= 0 && end >= start && end <= text.length && label.isNotBlank())
+    val insertion = "@$label"
+    val suffix = text.substring(end)
+    val hasExistingWhitespace = suffix.firstOrNull()?.isWhitespace() == true
+    val separator = if (hasExistingWhitespace) "" else " "
+    val newText = text.substring(0, start) + insertion + separator + suffix
+    // Keep the original editor behavior: after a newly added separator, or
+    // immediately after the label when the user already has whitespace there.
+    val caret = (start + insertion.length + separator.length).coerceIn(0, newText.length)
+    return MentionInsertion(
+        text = newText,
+        caret = caret,
+        span = MentionSpan(start, start + insertion.length, pubkey, label),
+    )
+}
+
+data class ResolvedMentionText(
+    val content: String,
+    /** Canonical npubs for spans which were actually replaced. */
+    val npubs: List<String>,
+)
+
+/**
+ * Resolve exact composer spans from right to left so earlier offsets stay
+ * valid.  Duplicate display names are independent because identity is pubkey.
+ */
+internal fun resolveMentionSpans(content: String, spans: List<MentionSpan>): ResolvedMentionText {
+    if (content.isEmpty() || spans.isEmpty()) return ResolvedMentionText(content, emptyList())
+    val valid = spans.asSequence()
+        .filter { it.start >= 0 && it.end > it.start && it.end <= content.length }
+        .filter { content.substring(it.start, it.end) == "@${it.label}" }
+        .filter { span ->
+            val beforeOk = span.start == 0 || isMentionOpeningBoundary(content[span.start - 1])
+            beforeOk && isMentionEndBoundary(content, span.end)
+        }
+        .sortedBy { it.start }
+        .fold(mutableListOf<MentionSpan>()) { accepted, span ->
+            if (accepted.none { span.start < it.end && it.start < span.end }) accepted += span
+            accepted
+        }
+        .mapNotNull { span ->
+            val npub = runCatching { social.tbone.nostr.Nip19.hexToNpub(span.pubkey) }.getOrNull()
+                ?: return@mapNotNull null
+            span to npub
+        }
+        .toList()
+    if (valid.isEmpty()) return ResolvedMentionText(content, emptyList())
+
+    var resolved = content
+    valid.asReversed().forEach { (span, npub) ->
+        resolved = resolved.replaceRange(span.start, span.end, "nostr:$npub")
+    }
+    return ResolvedMentionText(resolved, valid.map { it.second }.distinct())
+}
+
+/**
+ * Shift spans for an edit outside them and discard a span if the user edited
+ * inside its label.  This prevents a stale pubkey from being attached to new
+ * prose after autocomplete or normal typing.
+ */
+internal fun adjustMentionSpans(
+    oldText: String,
+    newText: String,
+    spans: List<MentionSpan>,
+): List<MentionSpan> {
+    if (oldText == newText) return spans
+    val prefix = oldText.commonPrefixWith(newText).length
+    var suffix = 0
+    val maxSuffix = minOf(oldText.length, newText.length) - prefix
+    while (suffix < maxSuffix &&
+        oldText[oldText.length - 1 - suffix] == newText[newText.length - 1 - suffix]
+    ) suffix++
+    val oldEnd = oldText.length - suffix
+    val newEnd = newText.length - suffix
+    val delta = newEnd - oldEnd
+    return spans.mapNotNull { span ->
+        when {
+            // Edit is wholly before the mention: shift both offsets.
+            oldEnd <= span.start && prefix <= span.start ->
+                span.copy(start = span.start + delta, end = span.end + delta)
+            // Edit is wholly after the mention: offsets are unchanged.
+            prefix >= span.end -> span
+            // Any overlap with the label invalidates the identity binding.
+            else -> null
+        }
+    }.filter { span ->
+        span.start >= 0 && span.end <= newText.length &&
+            newText.substring(span.start, span.end) == "@${span.label}" &&
+            (span.start == 0 || isMentionOpeningBoundary(newText[span.start - 1])) &&
+            isMentionEndBoundary(newText, span.end)
+    }
+}

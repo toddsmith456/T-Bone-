@@ -74,7 +74,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -119,9 +119,7 @@ import kotlinx.coroutines.delay
  * The character before the @ may be whitespace, start-of-text, or an opening
  * bracket/quote, so a handle typed after "(" or '"' still opens the picker.
  */
-private val MENTION_TOKEN_REGEX = Regex(
-    """(?:^|[\s(\[{<"'`\u201C\u2018])@([\p{L}\p{N}_.\-]*)$""",
-)
+private data class MentionQuery(val text: String, val start: Int, val end: Int)
 
 @Composable
 fun ComposeScreen(
@@ -199,9 +197,10 @@ fun ComposeScreen(
     var tagInput by rememberSaveable { mutableStateOf("") }
     var tagList by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     var audioPlaylistMenuExpanded by remember { mutableStateOf(false) }
-    // Mention label ("@Name") → hex pubkey, resolved to nostr:npub1… URIs on send.
-    val mentionMap = remember { mutableStateMapOf<String, String>() }
-    val mentionTransformation = remember(mentionMap.toMap()) {
+    // Exact @label spans are bound to pubkeys.  Names are display text only;
+    // two people with the same name therefore remain independent mentions.
+    val mentionSpans = remember { mutableStateListOf<MentionSpan>() }
+    val mentionTransformation = remember(mentionSpans.toList()) {
         VisualTransformation { source ->
             val text = source.text
             val annotated = buildAnnotatedString {
@@ -213,16 +212,11 @@ fun ComposeScreen(
                         addStyle(SpanStyle(color = BonyColors.GreenText), range.first, range.last + 1)
                     }
                 }
-                mentionMap.keys.forEach { name ->
-                    val token = "@$name"
-                    var from = 0
-                    while (token.isNotEmpty()) {
-                        val start = text.indexOf(token, from)
-                        if (start < 0) break
-                        val end = start + token.length
-                        val beginsToken = start == 0 || !text[start - 1].isLetterOrDigit()
-                        if (beginsToken) addStyle(SpanStyle(color = BonyColors.Accent), start, end)
-                        from = end
+                mentionSpans.forEach { span ->
+                    if (span.start >= 0 && span.end <= text.length &&
+                        text.substring(span.start, span.end) == "@${span.label}"
+                    ) {
+                        addStyle(SpanStyle(color = BonyColors.Accent), span.start, span.end)
                     }
                 }
             }
@@ -236,7 +230,11 @@ fun ComposeScreen(
     var focusRestoreTrigger by remember { mutableIntStateOf(0) }
 
     // The @-mention token currently being typed (null when the caret isn't in one).
-    val mentionQuery = mentionQueryAt(fieldValue.text, fieldValue.selection.end)
+    val mentionNames = remember(profiles) { profiles.values.mapNotNull { it.bestName }.toSet() }
+    val mentionQueryRange = remember(fieldValue.text, fieldValue.selection.end, mentionNames) {
+        mentionQueryRangeAt(fieldValue.text, fieldValue.selection.end, mentionNames)
+    }
+    val mentionQuery = mentionQueryRange?.text
     LaunchedEffect(mentionQuery) { viewModel.setMentionQuery(mentionQuery) }
     LaunchedEffect(uiState.originalAudioUrls) {
         if (uiState.originalAudioUrls.isNotEmpty()) {
@@ -247,6 +245,10 @@ fun ComposeScreen(
                     fieldValue.selection.start.coerceIn(0, updatedText.length),
                     fieldValue.selection.end.coerceIn(0, updatedText.length),
                 )
+                val previousText = fieldValue.text
+                val adjustedSpans = adjustMentionSpans(previousText, updatedText, mentionSpans.toList())
+                mentionSpans.clear()
+                mentionSpans.addAll(adjustedSpans)
                 fieldValue = fieldValue.copy(text = updatedText, selection = selection, composition = null)
             }
         }
@@ -257,20 +259,26 @@ fun ComposeScreen(
     fun insertMention(match: ProfileMatch) {
         val currentText = fieldValue.text
         val safeEnd = fieldValue.selection.end.coerceIn(0, currentText.length)
-        val query = mentionQueryAt(currentText, safeEnd) ?: return
+        val query = mentionQueryRangeAt(currentText, safeEnd, mentionNames) ?: return
         val name = match.profile?.bestName?.trim()?.takeIf { it.isNotBlank() }
             ?: abbreviateNpub(match.pubkey)
-        val tokenStart = (safeEnd - (query.length + 1)).coerceIn(0, safeEnd)
-        val insertion = "@$name"
-        val newText = currentText.substring(0, tokenStart) + insertion + " " + currentText.substring(safeEnd)
-        val caret = (tokenStart + insertion.length + 1).coerceIn(0, newText.length)
+        val inserted = insertMentionLabel(
+            text = currentText,
+            start = query.start,
+            end = query.end,
+            label = name,
+            pubkey = match.pubkey,
+        )
+        val adjustedSpans = adjustMentionSpans(currentText, inserted.text, mentionSpans.toList())
+        mentionSpans.clear()
+        mentionSpans.addAll(adjustedSpans)
         caretGuard = null
         fieldValue = TextFieldValue(
-            text = newText,
-            selection = TextRange(caret),
+            text = inserted.text,
+            selection = TextRange(inserted.caret),
             composition = null,
         )
-        mentionMap[name] = match.pubkey
+        mentionSpans += inserted.span
         viewModel.setMentionQuery(null)
     }
 
@@ -279,6 +287,9 @@ fun ComposeScreen(
         val pos = fieldValue.selection.end.coerceIn(0, fieldValue.text.length)
         val newText = fieldValue.text.substring(0, pos) + ch + fieldValue.text.substring(pos)
         val caret = (pos + ch.length).coerceIn(0, newText.length)
+        val adjustedSpans = adjustMentionSpans(fieldValue.text, newText, mentionSpans.toList())
+        mentionSpans.clear()
+        mentionSpans.addAll(adjustedSpans)
         caretGuard = null
         fieldValue = TextFieldValue(
             text = newText,
@@ -298,7 +309,11 @@ fun ComposeScreen(
     // inside the prose block) and restore editor focus + soft keyboard after
     // returning from the system media picker.
     fun insertReferenceOnSecondLine(url: String) {
+        val previousText = fieldValue.text
         val updated = insertReferenceBelowProse(fieldValue, url)
+        val adjustedSpans = adjustMentionSpans(previousText, updated.text, mentionSpans.toList())
+        mentionSpans.clear()
+        mentionSpans.addAll(adjustedSpans)
         fieldValue = updated
         caretGuard = ProseCaretGuard(
             expectedText = updated.text,
@@ -450,19 +465,16 @@ fun ComposeScreen(
                             })
                             .background(sendButtonBackground)
                             .then(if (canPublish) Modifier.clickable {
-                                // Mentions (@Name) become nostr:npub1… URIs so the
-                                // published note renders a nice, clickable @Name —
-                                // and each mentioned pubkey becomes a NIP-08 p-tag.
+                                // Only exact selected spans become canonical mentions;
+                // duplicate names and stale edited labels cannot change identity.
+                val resolvedMentions = resolveMentionSpans(fieldValue.text, mentionSpans.toList())
                                 val finalText = social.tbone.util.LinkCleaner.cleanUrlsInText(
-                                    resolveMentions(fieldValue.text, mentionMap),
+                                    resolvedMentions.content,
                                 )
-                                // Only tag handles that actually made it into the published text:
-                                // a mention label with the @ removed by the user, or one that failed
-                                // its boundary check, must not produce a dangling p-tag.
-                                val npubs = tagList.filter { it.startsWith("npub1") } +
-                                    mentionMap.values.mapNotNull { hex ->
-                                        runCatching { Nip19.hexToNpub(hex) }.getOrNull()
-                                    }.filter { npub -> finalText.contains("nostr:$npub") }
+                                val npubs = (tagList.filter { it.startsWith("npub1") } +
+                                    resolvedMentions.npubs).filter { npub ->
+                                    finalText.contains("nostr:$npub")
+                                }
                                 val hashtags = tagList.filter { it.startsWith("#") }
                                 viewModel.publish(finalText, npubs, hashtags)
                             } else Modifier)
@@ -525,6 +537,7 @@ fun ComposeScreen(
                         // clamping selection & clearing stale IME composition, and
                         // block transient post-upload focus-restore jumps to the
                         // end of the appended reference block.
+                        val previousText = fieldValue.text
                         val (resolved, nextGuard) = applyComposerValueChange(
                             previous = fieldValue,
                             incoming = nv,
@@ -533,6 +546,11 @@ fun ComposeScreen(
                         )
                         caretGuard = nextGuard
                         fieldValue = resolved
+                        if (previousText != resolved.text) {
+                            val adjusted = adjustMentionSpans(previousText, resolved.text, mentionSpans.toList())
+                            mentionSpans.clear()
+                            mentionSpans.addAll(adjusted)
+                        }
                     },
                     modifier = Modifier
                         .fillMaxSize()
@@ -790,7 +808,9 @@ fun ComposeScreen(
         )
     }
     if (showPreview) {
-        val content = social.tbone.util.LinkCleaner.cleanUrlsInText(resolveMentions(fieldValue.text, mentionMap)).trim()
+        val content = social.tbone.util.LinkCleaner.cleanUrlsInText(
+            resolveMentionSpans(fieldValue.text, mentionSpans.toList()).content,
+        ).trim()
         NotePreviewDialog(
             content = viewModel.buildPreviewContent(content).ifBlank { "(empty note)" },
             pollEnabled = uiState.pollEnabled,
@@ -885,17 +905,41 @@ private fun BlossomChip(label: String, selected: Boolean, onClick: () -> Unit) {
 
 // ── @ mention helpers ────────────────────────────────────────────────────────
 
+/** Return the query text, or null when the caret is not in a mention. */
+private fun mentionQueryAt(text: String, caret: Int): String? =
+    mentionQueryRangeAt(text, caret)?.text
+
 /**
- * If the caret is at the end of an "@…" token (preceded by start-of-text or
- * whitespace), returns the query text typed so far ("" right after "@"),
- * otherwise null — meaning no mention is in progress.
+ * Locate the exact @ range, including emoji and partial multi-word names.  A
+ * known full name wins over following prose so selecting it does not swallow
+ * the rest of the sentence.
  */
-private fun mentionQueryAt(text: String, caret: Int): String? {
-    if (caret <= 0) return null
-    val before = text.take(caret)
-    val m = MENTION_TOKEN_REGEX.find(before) ?: return null
-    if (m.range.last + 1 != caret) return null
-    return m.groupValues[1]
+private fun mentionQueryRangeAt(
+    text: String,
+    caret: Int,
+    knownNames: Set<String> = emptySet(),
+): MentionQuery? {
+    if (caret <= 0 || caret > text.length) return null
+    val at = text.lastIndexOf('@', caret - 1)
+    if (at < 0) return null
+    val beforeOk = at == 0 || text[at - 1].isWhitespace() ||
+        text[at - 1] in "([{<\"'`\u201C\u2018\u00AB\u2039\u3008\u300A\u300C\uFF08"
+    if (!beforeOk) return null
+    val raw = text.substring(at + 1, caret)
+    if (raw.any { it == '\n' || it == '\r' || it.code < 32 }) return null
+    if (raw.any { it in "!,?;:%" }) return null
+    if (raw.isEmpty()) return MentionQuery("", at, caret)
+
+    knownNames.asSequence()
+        .filter { it.isNotBlank() && raw.startsWith(it) }
+        .filter { raw.length == it.length || raw.getOrNull(it.length)?.isWhitespace() == true }
+        .maxByOrNull { it.length }
+        ?.let { name -> return MentionQuery(name, at, at + 1 + name.length) }
+
+    // Without a known full name, allow a short partial multi-word query but
+    // not an entire sentence.  This is deliberately conservative.
+    if (raw.any { it.isWhitespace() } && raw.split(Regex("\\s+")).size > 4) return null
+    return MentionQuery(raw, at, caret)
 }
 
 private fun abbreviateNpub(hex: String): String =

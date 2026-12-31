@@ -195,6 +195,8 @@ class AppSettings @Inject constructor(
         // ── Missing notes & Fediverse bridge fallback (Relay Settings) ─────────
         private val FOLLOW_RELAY_HINTS_MISSING_NOTES = booleanPreferencesKey("follow_relay_hints_missing_notes")
         private val FEDIVERSE_BRIDGE_RELAYS_ENABLED = booleanPreferencesKey("fediverse_bridge_relays_enabled")
+        private val BRAINSTORM_SEARCH_ENABLED = booleanPreferencesKey("brainstorm_search_enabled")
+        private val BRAINSTORM_PERSONAL_OBSERVER = booleanPreferencesKey("brainstorm_personal_observer")
 
         // ── Stealth: Notepad front ──────────────────────────────────────────────
         private val NOTEPAD_FRONT_ENABLED = booleanPreferencesKey("notepad_front_enabled")
@@ -380,6 +382,14 @@ class AppSettings @Inject constructor(
      */
     private val _fediverseBridgeRelaysEnabled = MutableStateFlow(true)
     val fediverseBridgeRelaysEnabled = _fediverseBridgeRelaysEnabled.asStateFlow()
+
+    /** Search-only Brainstorm overlay. It is never a personal/feed relay. */
+    private val _brainstormSearchEnabled = MutableStateFlow(true)
+    val brainstormSearchEnabled = _brainstormSearchEnabled.asStateFlow()
+
+    /** Opt-in personal Web-of-Trust observer; house observer is the default. */
+    private val _brainstormPersonalObserver = MutableStateFlow(false)
+    val brainstormPersonalObserver = _brainstormPersonalObserver.asStateFlow()
 
     /** Whether the content-filters screen is locked behind the parental pin. */
     private val _parentalPinEnabled = MutableStateFlow(false)
@@ -677,6 +687,8 @@ class AppSettings @Inject constructor(
                 _clientTagEnabled.value = prefs[CLIENT_TAG_ENABLED] ?: true
                 _followRelayHintsForMissingNotes.value = prefs[FOLLOW_RELAY_HINTS_MISSING_NOTES] ?: true
                 _fediverseBridgeRelaysEnabled.value = prefs[FEDIVERSE_BRIDGE_RELAYS_ENABLED] ?: true
+                _brainstormSearchEnabled.value = prefs[BRAINSTORM_SEARCH_ENABLED] ?: true
+                _brainstormPersonalObserver.value = prefs[BRAINSTORM_PERSONAL_OBSERVER] ?: false
                 _nsfwMode.value = prefs[NSFW_MODE]?.let { stored ->
                     runCatching { NsfwMode.valueOf(stored) }.getOrNull()
                 } ?: if (prefs[HIDE_NSFW] == true) NsfwMode.HIDE else NsfwMode.OFF
@@ -1466,6 +1478,16 @@ class AppSettings @Inject constructor(
     suspend fun setFediverseBridgeRelaysEnabled(enabled: Boolean) {
         _fediverseBridgeRelaysEnabled.value = enabled
         dataStore.edit { it[FEDIVERSE_BRIDGE_RELAYS_ENABLED] = enabled }
+    }
+
+    suspend fun setBrainstormSearchEnabled(enabled: Boolean) {
+        _brainstormSearchEnabled.value = enabled
+        dataStore.edit { it[BRAINSTORM_SEARCH_ENABLED] = enabled }
+    }
+
+    suspend fun setBrainstormPersonalObserver(enabled: Boolean) {
+        _brainstormPersonalObserver.value = enabled
+        dataStore.edit { it[BRAINSTORM_PERSONAL_OBSERVER] = enabled }
     }
 
 }

@@ -61,6 +61,31 @@ class BookmarkMigrationTest {
         assertTrue(statements[0].contains("index_events_pubkey_createdAt"))
     }
 
+    @Test
+    fun migration22To23CreatesPrivateOwnerTargetOverrides() {
+        val statements = mutableListOf<String>()
+        val database = Proxy.newProxyInstance(
+            SupportSQLiteDatabase::class.java.classLoader,
+            arrayOf(SupportSQLiteDatabase::class.java),
+        ) { _, method, args ->
+            if (method.name == "execSQL") statements += args!![0] as String
+            null
+        } as SupportSQLiteDatabase
+
+        AppDatabase.MIGRATION_22_23.migrate(database)
+
+        assertEquals(1, statements.size)
+        val statement = statements.single()
+        assertTrue(statement.contains("CREATE TABLE IF NOT EXISTS `profile_overrides`"))
+        assertTrue(statement.contains("`ownerPubkey` TEXT NOT NULL"))
+        assertTrue(statement.contains("`targetPubkey` TEXT NOT NULL"))
+        assertTrue(statement.contains("`nickname` TEXT"))
+        assertTrue(statement.contains("`picturePath` TEXT"))
+        assertTrue(statement.contains("`updatedAt` INTEGER NOT NULL"))
+        assertTrue(statement.contains("PRIMARY KEY(`ownerPubkey`, `targetPubkey`)"))
+        assertTrue(statement.none { it.contains("contentJson", ignoreCase = true) })
+    }
+
     /**
      * 17 -> 18 added online bookmark folders.
      *

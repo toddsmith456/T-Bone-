@@ -71,7 +71,7 @@ class AccountRepository @Inject constructor(
         .distinctUntilChanged()
 
     // Raw, unfiltered — used internally for hidden PIN lookup and migration.
-    private val allAccounts: Flow<List<Account>> = dataStore.data
+    internal val allAccounts: Flow<List<Account>> = dataStore.data
         .map { it[KEY_ACCOUNTS] }
         .distinctUntilChanged()
         .map { raw ->

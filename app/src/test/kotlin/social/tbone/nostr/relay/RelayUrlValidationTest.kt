@@ -15,6 +15,12 @@ class RelayUrlValidationTest {
     }
 
     @Test
+    fun `Brainstorm is excluded from NIP-42 auth responses`() {
+        assertTrue(isBrainstormSearchRelay("WSS://SEARCH.BRAINSTORM.WORLD/"))
+        assertFalse(isBrainstormSearchRelay("wss://relay.damus.io"))
+    }
+
+    @Test
     fun `rejects non relay schemes and credentialed URLs`() {
         assertFalse(RelayPool.isValidRelayUrl("https://relay.example"))
         assertFalse(RelayPool.isValidRelayUrl("wss://user@relay.example"))

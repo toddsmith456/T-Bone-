@@ -115,6 +115,7 @@ class ComposeViewModel @Inject constructor(
     private val signerFactory: NostrSignerFactory,
     private val eventRepository: EventRepository,
     private val profileRepository: ProfileRepository,
+    private val profileSearchService: social.tbone.profile.ProfileSearchService,
     private val accountRepository: AccountRepository,
     private val bookmarksRepository: BookmarksRepository,
     private val appSettings: AppSettings,
@@ -241,9 +242,6 @@ class ComposeViewModel @Inject constructor(
     private val _mentionSearching = MutableStateFlow(false)
     val mentionSearching: StateFlow<Boolean> = _mentionSearching.asStateFlow()
 
-    private var mentionSearchRelayAdded = false
-    private var currentMentionSubId: String? = null
-
     init {
         viewModelScope.launch {
             for (request in mediaUploadQueue) kotlinx.coroutines.coroutineScope {
@@ -326,8 +324,6 @@ class ComposeViewModel @Inject constructor(
         viewModelScope.launch {
             _mentionQuery.debounce(250).collectLatest { query ->
                 if (query.isNullOrBlank()) {
-                    currentMentionSubId?.let { pool.unsubscribe(it) }
-                    currentMentionSubId = null
                     _mentionSuggestions.update { emptyList() }
                     _mentionSearching.update { false }
                 } else {
@@ -663,74 +659,27 @@ class ComposeViewModel @Inject constructor(
 
     private suspend fun searchMentions(query: String) {
         _mentionSearching.update { true }
-
-        // Full local cache search first (RAM + Room up to 75k profiles) — instant, works offline.
-        val local = profileRepository.searchCachedProfiles(query, limit = 15)
-            .map { (pubkey, p) -> ProfileMatch(pubkey, p) }
-            .sortedWith(mentionSort(query))
-            .take(10)
-        _mentionSuggestions.update { local }
-
-        if (!mentionSearchRelayAdded) {
-            pool.acquireRelay(Tunables.SEARCH_RELAY)
-            mentionSearchRelayAdded = true
-        }
-        currentMentionSubId?.let { pool.unsubscribe(it) }
-        val subId = pool.subscribe(listOf(
-            Filter(kinds = listOf(EventKind.METADATA), search = query, limit = 15)
-        ))
-        currentMentionSubId = subId
-
         try {
-            // EOSE timeout: stop even if the relay never sends EOSE.
-            withTimeoutOrNull(Tunables.SEARCH_EOSE_TIMEOUT_MS) {
-                pool.messages.collect { (_, msg) ->
-                    when (msg) {
-                        is RelayMessage.EventMessage -> {
-                            if (msg.subscriptionId == subId && msg.event.verify()) {
-                                profileRepository.processEvent(msg.event)
-                                val pubkey = msg.event.pubkey
-                                if (_mentionSuggestions.value.none { it.pubkey == pubkey }) {
-                                    _mentionSuggestions.update {
-                                        (it + ProfileMatch(pubkey, profileRepository.getProfile(pubkey)))
-                                            .sortedWith(mentionSort(query))
-                                            .take(10)
-                                    }
-                                }
-                            }
-                        }
-                        is RelayMessage.EndOfStoredEvents -> {
-                            if (msg.subscriptionId == subId) {
-                                pool.unsubscribe(subId)
-                                if (currentMentionSubId == subId) currentMentionSubId = null
-                                currentCoroutineContext().cancel()
-                            }
-                        }
-                        else -> Unit
-                    }
-                }
+            profileSearchService.search(
+                query = query,
+                limit = 10,
+                strict = true,
+                includeRelated = false,
+            ) { batch, searching ->
+                if (_mentionQuery.value != query) return@search
+                _mentionSuggestions.value = batch.matches.map { ProfileMatch(it.pubkey, it.profile) }
+                _mentionSearching.value = searching
             }
         } finally {
-            if (currentMentionSubId == subId) currentMentionSubId = null
-            pool.unsubscribe(subId)
-            _mentionSearching.update { false }
+            if (_mentionQuery.value == query) _mentionSearching.update { false }
         }
     }
-
-    private fun mentionSort(query: String) = compareBy<ProfileMatch>(
-        { !(it.profile?.bestName?.startsWith(query, ignoreCase = true) == true) },
-        { it.profile?.bestName },
-    )
 
     override fun onCleared() {
         mediaUploadQueue.close()
         uploadedUrlQueue.close()
         uploadErrorQueue.close()
         publishEffectQueue.close()
-        if (mentionSearchRelayAdded) {
-            pool.releaseRelay(Tunables.SEARCH_RELAY)
-            mentionSearchRelayAdded = false
-        }
     }
 
     fun togglePoll() {

@@ -14,6 +14,8 @@ import social.tbone.ui.theme.appBorder
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -50,10 +52,16 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.runtime.Composable
@@ -125,6 +133,8 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val profile by viewModel.profile.collectAsStateWithLifecycle()
+    val rawProfile by viewModel.rawProfile.collectAsStateWithLifecycle()
+    val localOverride by viewModel.localOverride.collectAsStateWithLifecycle()
     val notes by viewModel.notes.collectAsStateWithLifecycle()
     val replyNotes by viewModel.replyNotes.collectAsStateWithLifecycle()
     val pinnedNotes by viewModel.pinnedNotes.collectAsStateWithLifecycle()
@@ -164,6 +174,12 @@ fun ProfileScreen(
     }
     var showSteakSheet by remember { mutableStateOf(false) }
     var showSendSteakConfirm by remember { mutableStateOf(false) }
+    var showLocalProfileMenu by remember(pubkey) { mutableStateOf(false) }
+    var showNicknameEditor by remember(pubkey) { mutableStateOf(false) }
+    var nicknameDraft by remember(pubkey) { mutableStateOf("") }
+    val nickPicPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let(viewModel::setLocalPicture)
+    }
 
     // The steak shelf is the only surface on this screen that needs live steak
     // events, so the subscription is held only while the sheet is open.
@@ -278,7 +294,9 @@ fun ProfileScreen(
                         style = BonyType.body.copy(color = BonyColors.TextMute),
                         modifier = Modifier.clickable {
                             val shareText = buildString {
-                                profile?.bestName?.let { append("$it\n") }
+                                // Local aliases are display-only; shares keep the
+                                // canonical kind-0 name and pubkey identity.
+                                rawProfile?.bestName?.let { append("$it\n") }
                                 append("nostr:$npub")
                             }
                             context.startActivity(Intent.createChooser(
@@ -290,6 +308,31 @@ fun ProfileScreen(
                             ))
                         },
                     )
+                    if (!isActiveUserProfile) {
+                        Spacer(Modifier.width(2.dp))
+                        IconButton(
+                            onClick = { showLocalProfileMenu = true },
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+                                Canvas(modifier = Modifier.matchParentSize()) {
+                                    val triangle = Path().apply {
+                                        moveTo(size.width * 0.50f, size.height * 0.10f)
+                                        lineTo(size.width * 0.92f, size.height * 0.88f)
+                                        lineTo(size.width * 0.08f, size.height * 0.88f)
+                                        close()
+                                    }
+                                    drawPath(triangle, color = BonyColors.SurfaceAlt)
+                                }
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = "Local profile options",
+                                    tint = BonyColors.TextMute,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
                 }
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BonyColors.Rule))
 
@@ -893,6 +936,88 @@ fun ProfileScreen(
                     onSteakLeaderboardClick()
                 },
                 onDismiss = { showSteakSheet = false },
+            )
+        }
+
+        if (showLocalProfileMenu) {
+            AlertDialog(
+                onDismissRequest = { showLocalProfileMenu = false },
+                containerColor = BonyColors.Surface,
+                title = { Text("Local profile options", style = BonyType.title.copy(color = BonyColors.Text)) },
+                text = {
+                    Column {
+                        Text(
+                            text = "Private to this account and device. Nicknames and NickPic are never uploaded, signed, or published.",
+                            style = BonyType.body.copy(color = BonyColors.TextDim),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        TextButton(onClick = {
+                            showLocalProfileMenu = false
+                            nicknameDraft = localOverride?.nickname ?: rawProfile?.bestName.orEmpty()
+                            showNicknameEditor = true
+                        }) {
+                            Text("Edit Nickname", style = BonyType.body.copy(color = BonyColors.Accent))
+                        }
+                        TextButton(onClick = {
+                            showLocalProfileMenu = false
+                            nickPicPicker.launch("image/*")
+                        }) {
+                            Text("Edit NickPic", style = BonyType.body.copy(color = BonyColors.Accent))
+                        }
+                        if (localOverride != null) {
+                            TextButton(onClick = {
+                                showLocalProfileMenu = false
+                                viewModel.resetLocalOverrides()
+                            }) {
+                                Text("Reset local overrides", style = BonyType.body.copy(color = BonyColors.TextMute))
+                            }
+                        }
+                        Text(
+                            text = buildString {
+                                append("Nickname: ")
+                                append(localOverride?.nickname ?: rawProfile?.bestName ?: "not set")
+                                append("  ·  NickPic: ")
+                                append(if (localOverride?.picturePath != null) "custom" else "published")
+                            },
+                            style = BonyType.caption.copy(color = BonyColors.TextMute),
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showLocalProfileMenu = false }) { Text("CLOSE") }
+                },
+            )
+        }
+        if (showNicknameEditor) {
+            AlertDialog(
+                onDismissRequest = { showNicknameEditor = false },
+                containerColor = BonyColors.Surface,
+                title = { Text("Edit local nickname", style = BonyType.title.copy(color = BonyColors.Text)) },
+                text = {
+                    Column {
+                        OutlinedTextField(
+                            value = nicknameDraft,
+                            onValueChange = { nicknameDraft = it },
+                            label = { Text("Nickname") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "Leave blank to use the published name. This changes only your local display.",
+                            style = BonyType.caption.copy(color = BonyColors.TextMute),
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        viewModel.setLocalNickname(nicknameDraft)
+                        showNicknameEditor = false
+                    }) { Text("SAVE LOCALLY") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showNicknameEditor = false }) { Text("CANCEL") }
+                },
             )
         }
         }

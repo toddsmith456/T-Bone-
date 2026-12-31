@@ -25,8 +25,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         EngagementCacheEntity::class,
         VerifiedTokenEntity::class,
         TokenLedgerStateEntity::class,
+        ProfileOverrideEntity::class,
     ],
-    version = 22,
+    version = 23,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun eventDao(): EventDao
@@ -44,6 +45,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun mediaScanCacheDao(): MediaScanCacheDao
     abstract fun engagementCacheDao(): EngagementCacheDao
     abstract fun tokenCacheDao(): TokenCacheDao
+    abstract fun profileOverrideDao(): ProfileOverrideDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -385,6 +387,18 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS `index_events_pubkey_createdAt` " +
                         "ON `events` (`pubkey`, `createdAt`)"
+                )
+            }
+        }
+
+        /** 22 -> 23 adds private, owner/target-keyed display overrides only. */
+        val MIGRATION_22_23 = object : Migration(22, 23) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `profile_overrides` (" +
+                        "`ownerPubkey` TEXT NOT NULL, `targetPubkey` TEXT NOT NULL, " +
+                        "`nickname` TEXT, `picturePath` TEXT, `updatedAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`ownerPubkey`, `targetPubkey`))"
                 )
             }
         }

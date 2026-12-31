@@ -119,6 +119,17 @@ abstract class ProfileDao {
     )
     abstract suspend fun searchByText(likePattern: String, limit: Int): List<ProfileEntity>
 
+    /**
+     * Unbounded candidate lookup for the shared search pipeline.  Ranking and
+     * the UI limit happen after this query; using the old limited query here
+     * could discard a better exact/prefix match before it was seen.
+     */
+    @Query(
+        "SELECT * FROM profiles WHERE searchText LIKE :likePattern ESCAPE '\\' " +
+            "ORDER BY createdAt DESC",
+    )
+    abstract suspend fun searchAllByText(likePattern: String): List<ProfileEntity>
+
     @Query("SELECT * FROM profiles WHERE searchText = '' LIMIT :limit")
     abstract suspend fun getRowsMissingSearchText(limit: Int): List<ProfileEntity>
 

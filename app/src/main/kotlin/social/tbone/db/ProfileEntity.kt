@@ -26,16 +26,13 @@ data class ProfileEntity(
 
 fun ProfileEntity.toProfileContent(): ProfileContent? = ProfileContent.parse(contentJson)
 
-/** Builds normalized lowercase NFKD text used for offline Room profile & @mention search. */
+/** Builds normalized searchable text used for offline Room profile & @mention search. */
 fun buildProfileSearchText(content: ProfileContent): String {
-    val parts = listOfNotNull(
-        content.displayName,
-        content.name,
-        content.nip05,
-        content.about?.take(160),
-    )
-        .map { ProfileSearch.normalize(it) }
-        .filter { it.isNotBlank() }
-        .distinct()
-    return parts.joinToString(" ").take(320)
+    val fields = ProfileSearch.searchableFields(content)
+    val parts = fields.flatMap { field ->
+        listOf(ProfileSearch.normalize(field)) + ProfileSearch.aliases(field)
+    }.filter { it.isNotBlank() }.distinct()
+    // Keep enough room for multi-word names, NIP-05 aliases and emoji aliases;
+    // ranking still reads the parsed content rather than this SQL blob.
+    return parts.joinToString(" ").take(1_024)
 }

@@ -79,6 +79,10 @@ object Tunables {
     /** NIP-50 search relay. */
     const val SEARCH_RELAY = "wss://relay.nostr.band"
 
+    /** Search-only Brainstorm overlay; never added to personal relay lists. */
+    const val BRAINSTORM_SEARCH_RELAY = "wss://search.brainstorm.world"
+    const val BRAINSTORM_HOUSE_OBSERVER = "be7bf5de068c1d842ed34a7c270507ec940f5ea51671cfd062a95e9d09420d0a"
+
     // ── Tor / proxy ───────────────────────────────────────────────────────────
 
     /** Orbot HTTP CONNECT proxy port — preferred (no DNS leak). */
@@ -126,6 +130,9 @@ object Tunables {
 
     /** Maximum (subscriptionId:eventId) pairs tracked for unscoped cross-relay dedup. */
     const val RELAY_DEDUP_CACHE_SIZE = 16_384
+
+    /** Hard cap for temporary lookup/search relays; personal relays are separate. */
+    const val MAX_EPHEMERAL_RELAYS = 15
 
     // ── Batched metadata & combined engagement subscriptions (Option 5) ───────
 

@@ -78,7 +78,7 @@ class ProfileEditViewModel @Inject constructor(
             cachedTimestamp = maxOf(cached?.createdAt ?: 0, sessionEvent?.createdAt ?: 0)
             val raw = if ((sessionEvent?.createdAt ?: -1) >= (cached?.createdAt ?: 0)) sessionEvent?.content else cached?.contentJson
             cachedContent = raw?.let { NostrJson.parseToJsonElement(it) as? JsonObject } ?: JsonObject(emptyMap())
-            val profile = raw?.let(ProfileContent::parse) ?: profileRepository.getProfile(owner) ?: ProfileContent()
+            val profile = raw?.let(ProfileContent::parse) ?: profileRepository.getRawProfile(owner) ?: ProfileContent()
             val draft = ProfileDraft.from(profile)
             if (accountRepository.activeAccount.first()?.pubkey != owner) return
             _uiState.value = ProfileEditUiState(owner = owner, loading = false, draft = draft, original = draft,

@@ -94,6 +94,8 @@ fun RelayManagementScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val fediverseBridgesEnabled by viewModel.fediverseBridgeRelaysEnabled.collectAsStateWithLifecycle()
     val followRelayHintsEnabled by viewModel.followRelayHintsForMissingNotes.collectAsStateWithLifecycle()
+    val brainstormSearchEnabled by viewModel.brainstormSearchEnabled.collectAsStateWithLifecycle()
+    val brainstormPersonalObserver by viewModel.brainstormPersonalObserver.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
 
@@ -291,6 +293,65 @@ fun RelayManagementScreen(
                         Text(
                             if (allBridgesAdded) "Fediverse bridge relays already in your list"
                             else "Add Fediverse bridge relays to my relays",
+                        )
+                    }
+                }
+            }
+
+            // ── Search-only discovery overlay ─────────────────────────────
+            item(key = "brainstorm_search_settings") {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                        .appBorder(1.dp, BonyColors.Rule)
+                        .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        "Profile search discovery",
+                        style = MaterialTheme.typography.titleSmall.copy(color = BonyColors.Text),
+                    )
+                    Text(
+                        "Brainstorm is leased only for profile searches and mention suggestions. It is never added to personal relays, feeds, or publishing.",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                "Brainstorm search overlay",
+                                style = MaterialTheme.typography.bodyMedium.copy(color = BonyColors.Text),
+                            )
+                            Text(
+                                "Related discovery stays separate from strict name and address matches.",
+                                style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                            )
+                        }
+                        Switch(
+                            checked = brainstormSearchEnabled,
+                            onCheckedChange = viewModel::setBrainstormSearchEnabled,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                "Use my pubkey as observer",
+                                style = MaterialTheme.typography.bodyMedium.copy(color = BonyColors.Text),
+                            )
+                            Text(
+                                "Opt in to personalized trust ranking. Off uses Brainstorm's house observer and does not send your pubkey.",
+                                style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                            )
+                        }
+                        Switch(
+                            checked = brainstormPersonalObserver,
+                            onCheckedChange = viewModel::setBrainstormPersonalObserver,
+                            enabled = brainstormSearchEnabled,
                         )
                     }
                 }

@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -83,6 +82,7 @@ class ProfileViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val pool: RelayPool,
     private val profileRepository: ProfileRepository,
+    private val profileOverrideRepository: social.tbone.profile.ProfileOverrideRepository,
     private val identitiesRepository: social.tbone.profile.Nip05Identities,
     private val accountRepository: AccountRepository,
     private val signerFactory: NostrSignerFactory,
@@ -105,6 +105,56 @@ class ProfileViewModel @Inject constructor(
     val profile: StateFlow<ProfileContent?> = profileRepository.profiles
         .map { it[pubkey] }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), profileRepository.getProfile(pubkey))
+
+    /** Raw metadata is used for sharing and published-profile editing. */
+    val rawProfile: StateFlow<ProfileContent?> = profileRepository.rawProfiles
+        .map { it[pubkey] }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), profileRepository.getRawProfile(pubkey))
+
+    val localOverride: StateFlow<social.tbone.profile.ProfileOverride?> =
+        profileOverrideRepository.activeOverrides
+            .map { it[pubkey] }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                profileOverrideRepository.activeOverrides.value[pubkey],
+            )
+
+    fun setLocalNickname(nickname: String?) {
+        viewModelScope.launch {
+            val owner = accountRepository.activeAccount.first()?.pubkey
+            if (owner == null || owner == pubkey) {
+                _messages.tryEmit("Local overrides are available on other profiles only")
+                return@launch
+            }
+            runCatching { profileOverrideRepository.setNickname(owner, pubkey, nickname) }
+                .onSuccess { _messages.tryEmit("Local nickname saved on this device") }
+                .onFailure { _messages.tryEmit(it.message ?: "Couldn't save local nickname") }
+        }
+    }
+
+    fun setLocalPicture(uri: android.net.Uri) {
+        viewModelScope.launch {
+            val owner = accountRepository.activeAccount.first()?.pubkey
+            if (owner == null || owner == pubkey) {
+                _messages.tryEmit("Local overrides are available on other profiles only")
+                return@launch
+            }
+            runCatching { profileOverrideRepository.setPicture(owner, pubkey, uri) }
+                .onSuccess { _messages.tryEmit("Private NickPic saved on this device") }
+                .onFailure { _messages.tryEmit(it.message ?: "Couldn't save private NickPic") }
+        }
+    }
+
+    fun resetLocalOverrides() {
+        viewModelScope.launch {
+            val owner = accountRepository.activeAccount.first()?.pubkey
+            if (owner == null || owner == pubkey) return@launch
+            runCatching { profileOverrideRepository.reset(owner, pubkey) }
+                .onSuccess { _messages.tryEmit("Local overrides reset") }
+                .onFailure { _messages.tryEmit(it.message ?: "Couldn't reset local overrides") }
+        }
+    }
 
     val nip05Identities = combine(profile, identitiesRepository.verified) { data, verified ->
         social.tbone.profile.Nip05Identities.display(data, verified[pubkey].orEmpty())

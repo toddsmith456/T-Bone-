@@ -74,6 +74,7 @@ object DatabaseModule {
                 AppDatabase.MIGRATION_19_20,
                 AppDatabase.MIGRATION_20_21,
                 AppDatabase.MIGRATION_21_22,
+                AppDatabase.MIGRATION_22_23,
             )
             .build()
 
@@ -121,4 +122,7 @@ object DatabaseModule {
 
     @Provides
     fun provideTokenCacheDao(db: AppDatabase): social.tbone.db.TokenCacheDao = db.tokenCacheDao()
+
+    @Provides
+    fun provideProfileOverrideDao(db: AppDatabase): social.tbone.db.ProfileOverrideDao = db.profileOverrideDao()
 }

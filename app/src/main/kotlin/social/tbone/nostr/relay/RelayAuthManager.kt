@@ -44,6 +44,10 @@ class RelayAuthManager @Inject constructor(
 
     private fun handleAuth(scope: CoroutineScope, relayUrl: String, challenge: String) {
         scope.launch {
+            if (isBrainstormSearchRelay(relayUrl)) {
+                Timber.d("AUTH from $relayUrl: skipped for a search-only relay")
+                return@launch
+            }
             val account = accountRepository.activeAccount.first()
             if (account == null) {
                 Timber.w("AUTH from $relayUrl: no active account")

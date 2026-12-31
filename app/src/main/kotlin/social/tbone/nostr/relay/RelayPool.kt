@@ -163,6 +163,16 @@ class RelayPool(
     fun acquireRelay(url: String) {
         val normalized = normalize(url)
         if (!isValidRelayUrl(normalized)) return
+        val isNewConnection = !connections.containsKey(normalized)
+        val ephemeralConnections = relayRefCounts.keys.count { relay ->
+            relay !in personalRelays && connections.containsKey(relay)
+        }
+        if (isNewConnection && normalized !in personalRelays &&
+            ephemeralConnections >= Tunables.MAX_EPHEMERAL_RELAYS
+        ) {
+            Timber.w("Ephemeral relay budget reached; not opening %s", normalized)
+            return
+        }
         relayRefCounts[normalized] = (relayRefCounts[normalized] ?: 0) + 1
         if (connections.containsKey(normalized)) {
             // If this relay is sitting in exponential reconnect backoff (up to 60s),
@@ -292,7 +302,12 @@ class RelayPool(
     fun unsubscribe(subscriptionId: String) {
         val sub = activeSubscriptions.remove(subscriptionId) ?: return
         val close = ClientMessage.Close(subscriptionId)
-        connections.values.forEach { it.connection.send(close) }
+        // A scoped subscription must not emit CLOSE on unrelated personal or
+        // feed sockets.  Unscoped subscriptions retain the original broadcast.
+        val targets = sub.relays ?: connections.keys
+        targets.forEach { relay ->
+            connections[normalize(relay)]?.connection?.send(close)
+        }
         Timber.d("Unsubscribed: $subscriptionId [${sub.label}] active=${activeSubscriptions.size}")
     }
 

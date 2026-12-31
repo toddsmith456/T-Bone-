@@ -7,6 +7,8 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import social.tbone.account.Account
 import social.tbone.account.SignerType
@@ -28,6 +30,18 @@ class RelayOwnershipTest {
         assertEquals(Tunables.NEW_INSTALL_RELAYS.toSet(), pool.relayUrls())
         assertEquals(false, Tunables.NEW_INSTALL_RELAYS.any { it in setOf("wss://relay.damus.io", "wss://relay.primal.net", "wss://nostr-pub.wellorder.net") })
         assertEquals(true, Tunables.NEW_INSTALL_RELAYS.containsAll(listOf("wss://primus.nostr1.com", "wss://nos.lol", "wss://relay.coinos.io", "wss://offchain.pub", "wss://purplerelay.com", "wss://relay.snort.social", "wss://relay.satlantis.io", "wss://relay.nostr.wirednet.jp", "wss://nostr.mom")))
+    }
+
+    @Test fun `ephemeral relay budget does not count personal relays`() {
+        val pool = pool()
+        pool.setPersonalRelays(listOf(a))
+        repeat(Tunables.MAX_EPHEMERAL_RELAYS) { index ->
+            pool.acquireRelay("wss://ephemeral$index.example")
+        }
+        assertEquals(Tunables.MAX_EPHEMERAL_RELAYS + 1, pool.relayUrls().size)
+        pool.acquireRelay("wss://overflow.example")
+        assertFalse("wss://overflow.example" in pool.relayUrls())
+        assertTrue(a in pool.relayUrls())
     }
 
     @Test fun `temporary lease cannot remove a configured relay`() {

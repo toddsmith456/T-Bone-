@@ -1,6 +1,7 @@
 package social.tbone.ui.compose
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -99,5 +100,52 @@ class MentionResolutionTest {
     fun `text without the mention is untouched`() {
         assertEquals("nothing here", one("nothing here"))
         assertEquals("", one(""))
+    }
+
+    @Test
+    fun `duplicate labels keep independent pubkey spans`() {
+        val first = "11".repeat(32)
+        val second = "22".repeat(32)
+        val text = "@Sam and @Sam"
+        val spans = listOf(
+            MentionSpan(0, 4, first, "Sam"),
+            MentionSpan(9, 13, second, "Sam"),
+        )
+        val resolved = resolveMentionSpans(text, spans)
+        val firstNpub = social.tbone.nostr.Nip19.hexToNpub(first)
+        val secondNpub = social.tbone.nostr.Nip19.hexToNpub(second)
+        assertEquals("nostr:$firstNpub and nostr:$secondNpub", resolved.content)
+        assertEquals(listOf(firstNpub, secondNpub), resolved.npubs)
+    }
+
+    @Test
+    fun `mention insertion adds exactly one separator at end of text`() {
+        val pubkey = "11".repeat(32)
+        val inserted = insertMentionLabel("hello @Sa", 6, 9, "Sam", pubkey)
+        assertEquals("hello @Sam ", inserted.text)
+        assertEquals(11, inserted.caret)
+        assertEquals(MentionSpan(6, 10, pubkey, "Sam"), inserted.span)
+    }
+
+    @Test
+    fun `mention insertion preserves existing whitespace and moves after the label`() {
+        val pubkey = "11".repeat(32)
+        listOf(" ", "\n", "\t").forEach { whitespace ->
+            val inserted = insertMentionLabel("hello @Sa${whitespace}world", 6, 9, "Sam", pubkey)
+            assertEquals("hello @Sam${whitespace}world", inserted.text)
+            assertEquals(10, inserted.caret)
+            assertEquals("${whitespace}world", inserted.text.substring(inserted.caret))
+            assertEquals("@Sam", inserted.text.substring(inserted.span.start, inserted.span.end))
+        }
+    }
+
+    @Test
+    fun `edits shift outside spans and invalidate overlaps`() {
+        val pubkey = "11".repeat(32)
+        val actual = MentionSpan(3, 7, pubkey, "Sam")
+        val afterPrefix = adjustMentionSpans("hi @Sam", "hey hi @Sam", listOf(actual))
+        assertEquals(1, afterPrefix.size)
+        assertEquals("@Sam", "hey hi @Sam".substring(afterPrefix.single().start, afterPrefix.single().end))
+        assertTrue(adjustMentionSpans("hi @Sam", "hi @Samuel", listOf(actual)).isEmpty())
     }
 }
