@@ -185,15 +185,31 @@ object MediaProcessor {
             "image is larger than ${MAX_IMAGE_SOURCE_BYTES / (1024L * 1024L)} MB",
         ) ?: return null
         try {
-            val sourceBytes = withContext(Dispatchers.IO) { source.readBytes() }
-            val format = ImageMetadataStripper.detect(sourceBytes)
+            // Classify from a small header instead of loading the whole source
+            // into a ByteArray: on camera-sized photos that extra full-file copy
+            // (alongside the decoded bitmap and re-encoded output) could exhaust
+            // the heap and crash the app while picking a photo to upload.
+            val header = withContext(Dispatchers.IO) {
+                val buffer = ByteArray(16)
+                var total = 0
+                source.inputStream().use { input ->
+                    while (total < buffer.size) {
+                        val read = input.read(buffer, total, buffer.size - total)
+                        if (read < 0) break
+                        total += read
+                    }
+                }
+                buffer.copyOf(total)
+            }
+            val format = ImageMetadataStripper.detect(header)
                 ?: throw IllegalArgumentException("This image format cannot be safely cleaned before upload")
-            if (ImageMetadataStripper.isAnimated(sourceBytes, format)) {
+            if (ImageMetadataStripper.isAnimated(source)) {
                 val animationOrientation = readExifOrientation(context, Uri.fromFile(source))
                     ?: throw IllegalArgumentException("Animation orientation could not be verified; it was not uploaded")
                 if (animationOrientation != ExifInterface.ORIENTATION_NORMAL) {
                     throw IllegalArgumentException("Animated images with EXIF orientation are not supported safely; the image was not uploaded")
                 }
+                val sourceBytes = withContext(Dispatchers.IO) { source.readBytes() }
                 val cleaned = ImageMetadataStripper.strip(sourceBytes, format)
                     ?: throw IllegalArgumentException("This animation could not be safely cleaned; it was not uploaded")
                 val (animationWidth, animationHeight) = withContext(Dispatchers.IO) { imageSizeOf(source) }
@@ -231,6 +247,13 @@ object MediaProcessor {
             val mime = when (ext) { "png" -> "image/png"; "webp" -> "image/webp"; else -> "image/jpeg" }
             val (w, h) = withContext(Dispatchers.IO) { imageSizeOf(output) }
             return PreparedMedia(output, mime, ext, w, h, metadataSanitized = true)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (oom: OutOfMemoryError) {
+            // Convert a fatal allocation failure into a normal upload error so
+            // the composer shows a message instead of white-screening/crashing.
+            Timber.w(oom, "image preparation ran out of memory")
+            throw IllegalStateException("Image is too large to prepare safely; try a smaller photo")
         } finally {
             source.delete()
         }
@@ -503,7 +526,8 @@ object MediaProcessor {
             var quality = if (compress) 88 else 100
             var maxDimension = maxOf(bitmap!!.width, bitmap!!.height)
             while (true) {
-                FileOutputStream(file).use { stream -> check(bitmap!!.compress(encoder, quality, stream)) }
+                val encoded = FileOutputStream(file).use { stream -> bitmap!!.compress(encoder, quality, stream) }
+                if (!encoded) return@withContext null
                 if (maxBytes == null || file.length() <= maxBytes) break
                 if (encoder != Bitmap.CompressFormat.PNG && quality > 48) {
                     quality = (quality - 8).coerceAtLeast(48)

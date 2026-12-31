@@ -200,6 +200,29 @@ class ImageMetadataStripperTest {
         return 0
     }
 
+    @Test
+    fun streamingIsAnimatedMatchesByteBasedDetection() {
+        fun check(bytes: ByteArray, expected: Boolean, format: ImageMetadataStripper.Format) {
+            val file = java.io.File.createTempFile("image-strip", ".bin")
+            try {
+                file.writeBytes(bytes)
+                assertEquals(expected, ImageMetadataStripper.isAnimated(bytes, format))
+                assertEquals(expected, ImageMetadataStripper.isAnimated(file))
+            } finally {
+                file.delete()
+            }
+        }
+        check(gifFixture(), true, ImageMetadataStripper.Format.GIF)
+        check(pngFixture(apng = true), true, ImageMetadataStripper.Format.PNG)
+        check(pngFixture(apng = false), false, ImageMetadataStripper.Format.PNG)
+        val animatedWebp = webp(webpChunk("VP8X", byteArrayOf(0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0)) + webpChunk("ANIM", ByteArray(6)) + webpChunk("ANMF", ByteArray(4)))
+        check(animatedWebp, true, ImageMetadataStripper.Format.WEBP)
+        val staticWebp = webp(webpChunk("VP8X", byteArrayOf(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)) + webpChunk("VP8 ", byteArrayOf(1, 2, 3)))
+        check(staticWebp, false, ImageMetadataStripper.Format.WEBP)
+        check(byteArrayOf(0xff.toByte(), 0xd8.toByte(), 0xff.toByte(), 0xd9.toByte()), false, ImageMetadataStripper.Format.JPEG)
+        check("not an image".toByteArray(), false, ImageMetadataStripper.Format.JPEG)
+    }
+
     private fun writeU32be(out: ByteArrayOutputStream, value: Long) { repeat(4) { out.write((value ushr (24 - 8 * it)).toInt() and 0xff) } }
     private fun writeU32le(out: ByteArrayOutputStream, value: Long) { repeat(4) { out.write((value ushr (8 * it)).toInt() and 0xff) } }
     private fun readU32be(b: ByteArray, i: Int): Long = ((b[i].toLong() and 0xffL) shl 24) or ((b[i + 1].toLong() and 0xffL) shl 16) or ((b[i + 2].toLong() and 0xffL) shl 8) or (b[i + 3].toLong() and 0xffL)

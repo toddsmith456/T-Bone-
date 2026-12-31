@@ -615,13 +615,19 @@ class ComposeViewModel @Inject constructor(
         } catch (cancelled: CancellationException) {
             if (request.recoverableAudio) _uiState.update { it.copy(audioUploadStage = AudioUploadStage.CANCELLED, audioOperationError = null) }
             throw cancelled
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
+            // Catch Throwable (not just Exception): an OutOfMemoryError while
+            // decoding a large photo used to escape viewModelScope and crash the
+            // whole app. Fail this upload cleanly instead.
             if (request.recoverableAudio) {
                 failedAudioRequest = request
                 _uiState.update { it.copy(audioUploadStage = if (it.audioRecoveryUrl != null) AudioUploadStage.PUBLISH_FAILED else AudioUploadStage.UPLOAD_FAILED,
                     audioOperationError = if (it.audioRecoveryUrl != null) "The file was uploaded. Retry publishing to reuse it." else "Upload failed. Retry, or choose the file again if access has expired.") }
             }
-            val message = error.message ?: "upload failed"
+            val message = when (error) {
+                is OutOfMemoryError -> "out of memory while preparing ${request.kind} media; try a smaller file"
+                else -> error.message ?: "upload failed"
+            }
             uploadErrorQueue.trySend(message)
         } finally {
             // Option A hygiene: staging file lives in cacheDir — remove after upload

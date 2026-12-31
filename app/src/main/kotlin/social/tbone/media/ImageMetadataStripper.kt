@@ -1,6 +1,8 @@
 package social.tbone.media
 
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.RandomAccessFile
 import java.util.zip.CRC32
 
 /**
@@ -29,6 +31,114 @@ internal object ImageMetadataStripper {
         Format.WEBP -> webpHasAnimation(bytes)
         Format.JPEG -> false
     }
+
+    /**
+     * Streaming animation check for a source file. Avoids loading whole camera
+     * photos into a ByteArray just to decide between the static and animated
+     * preparation paths, which was a memory spike on large images.
+     */
+    fun isAnimated(file: File): Boolean = runCatching {
+        RandomAccessFile(file, "r").use { raf ->
+            val size = raf.length()
+            if (size < 12L) return@use false
+            val header = ByteArray(12)
+            raf.readFully(header)
+            when (detect(header) ?: return@use false) {
+                Format.JPEG -> false
+                Format.GIF -> gifFrameCount(raf, size) > 1
+                Format.PNG -> pngHasChunk(raf, size, "acTL")
+                Format.WEBP -> webpHasAnimation(raf, size)
+            }
+        }
+    }.getOrDefault(false)
+
+    private fun gifFrameCount(raf: RandomAccessFile, size: Long): Int {
+        if (size < 13L) return 0
+        raf.seek(10L)
+        val packed = raf.readUnsignedByte()
+        var pos = 13L
+        if (packed and 0x80 != 0) pos += 3L * (1L shl ((packed and 0x07) + 1))
+        if (pos > size) return 0
+        var frames = 0
+        while (pos < size) {
+            raf.seek(pos)
+            when (raf.readUnsignedByte()) {
+                0x3b -> return frames
+                0x21 -> {
+                    pos = gifSubBlocksEnd(raf, size, pos + 1L) ?: return 0
+                }
+                0x2c -> {
+                    if (pos + 10L > size) return 0
+                    raf.seek(pos + 9L)
+                    val localPacked = raf.readUnsignedByte()
+                    var start = pos + 10L
+                    if (localPacked and 0x80 != 0) start += 3L * (1L shl ((localPacked and 0x07) + 1))
+                    pos = gifSubBlocksEnd(raf, size, start + 1L) ?: return 0
+                    frames++
+                    if (frames > 1) return frames
+                }
+                else -> return 0
+            }
+        }
+        return 0
+    }
+
+    private fun gifSubBlocksEnd(raf: RandomAccessFile, size: Long, start: Long): Long? {
+        var pos = start
+        while (pos < size) {
+            raf.seek(pos)
+            val n = raf.readUnsignedByte()
+            pos++
+            if (n == 0) return pos
+            pos += n.toLong()
+            if (pos > size) return null
+        }
+        return null
+    }
+
+    private fun pngHasChunk(raf: RandomAccessFile, size: Long, wanted: String): Boolean {
+        if (size < 8L) return false
+        var pos = 8L
+        while (pos + 12L <= size) {
+            raf.seek(pos)
+            val len = raf.readInt().toLong() and 0xffff_ffffL
+            if (len > Int.MAX_VALUE || pos + 12L + len > size) return false
+            val typeBytes = ByteArray(4)
+            raf.readFully(typeBytes)
+            val type = String(typeBytes, Charsets.US_ASCII)
+            if (type == wanted) return true
+            pos += 12L + len
+            if (type == "IEND") return false
+        }
+        return false
+    }
+
+    private fun webpHasAnimation(raf: RandomAccessFile, size: Long): Boolean {
+        if (size < 12L) return false
+        val end = (8L + u32leAt(raf, 4L)).coerceAtMost(size)
+        if (end < 12L) return false
+        var pos = 12L
+        while (pos + 8L <= end) {
+            val type = ascii(readAt(raf, pos, 4), 0, 4)
+            val chunkSize = u32leAt(raf, pos + 4L)
+            if (chunkSize > Int.MAX_VALUE || pos + 8L + chunkSize + (chunkSize.toInt() and 1) > end) return false
+            if (type == "ANIM" || type == "ANMF") return true
+            if (type == "VP8X" && chunkSize >= 10L) {
+                if (readAt(raf, pos + 8L, 1)[0].toInt() and 0x02 != 0) return true
+            }
+            pos += 8L + chunkSize + (chunkSize.toInt() and 1)
+        }
+        return false
+    }
+
+    private fun readAt(raf: RandomAccessFile, offset: Long, length: Int): ByteArray {
+        raf.seek(offset)
+        val bytes = ByteArray(length)
+        raf.readFully(bytes)
+        return bytes
+    }
+
+    private fun u32leAt(raf: RandomAccessFile, offset: Long): Long = u32le(readAt(raf, offset, 4), 0)
 
     fun strip(bytes: ByteArray, format: Format): ByteArray? = runCatching {
         when (format) {

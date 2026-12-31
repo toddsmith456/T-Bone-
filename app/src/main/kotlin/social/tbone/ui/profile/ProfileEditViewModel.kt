@@ -107,7 +107,11 @@ class ProfileEditViewModel @Inject constructor(
                 check(accountRepository.activeAccount.first()?.pubkey == state.owner) { "account changed — image not applied" }
                 _uiState.update { if (it.owner == state.owner) it.copy(uploading = false, draft = if (banner) it.draft.copy(banner = url) else it.draft.copy(picture = url)) else it }
             } catch (e: CancellationException) { throw e }
-              catch (e: Exception) { _uiState.update { if (it.owner == state.owner) it.copy(uploading = false, error = e.message ?: "upload failed") else it } }
+              catch (e: Throwable) {
+                  val message = if (e is OutOfMemoryError) "out of memory while preparing the image; try a smaller photo"
+                      else e.message ?: "upload failed"
+                  _uiState.update { if (it.owner == state.owner) it.copy(uploading = false, error = message) else it }
+              }
             finally { file?.delete() }
         }
     }

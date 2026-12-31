@@ -15,6 +15,10 @@ All notable changes to this fork are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+- Restore **all** NIP-55 Amber actions: native `nostrsigner:` intents carry the raw payload (not percent-encoded by `Uri.Builder.opaquePart`), which Amber rejected as a malformed signer request asking users to contact the client developer. This fixes every Amber-signed action — likes/reactions, posting/replies/reposts, zaps, profile saves, follows/mutes/bookmarks, relay auth, Blossom upload authorization, and NIP-04/NIP-44 DM encryption/decryption.
+- Harden Blossom media preparation against crashes: classify image containers from a small header and check animation with a streaming file reader instead of loading the whole source file into memory; convert out-of-memory/allocation failures into upload errors instead of letting them crash the app from the upload coroutine.
+
 ## [0.6.6]
 
 ### Fixed
