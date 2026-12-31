@@ -83,7 +83,7 @@ class BookmarkMigrationTest {
         assertTrue(statement.contains("`picturePath` TEXT"))
         assertTrue(statement.contains("`updatedAt` INTEGER NOT NULL"))
         assertTrue(statement.contains("PRIMARY KEY(`ownerPubkey`, `targetPubkey`)"))
-        assertTrue(statement.none { it.contains("contentJson", ignoreCase = true) })
+        assertTrue(!statement.contains("contentJson", ignoreCase = true))
     }
 
     /**
