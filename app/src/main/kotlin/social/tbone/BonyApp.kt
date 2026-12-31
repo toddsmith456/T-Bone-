@@ -22,6 +22,7 @@ import social.tbone.logging.LOG_FILE_NAME
 import social.tbone.notifications.createNotificationChannels
 import social.tbone.nostr.identity.Phrase
 import social.tbone.nostr.relay.RelayConnection
+import social.tbone.nostr.relay.RelayLifecycleManager
 import social.tbone.reactions.EngagementCacheRepository
 import social.tbone.settings.AppSettings
 import social.tbone.settings.OrbotHelper
@@ -54,6 +55,7 @@ class BonyApp : Application() {
     @Inject lateinit var profileRepository: social.tbone.profile.ProfileRepository
     @Inject lateinit var accountRepository: AccountRepository
     @Inject lateinit var engagementCache: EngagementCacheRepository
+    @Inject lateinit var relayLifecycleManager: RelayLifecycleManager
     // Feeds the template ledger from the relay pool so the spam signals in
     // Settings → Content filters have cross-account history the moment they
     // are switched on. Field injection starts the collector at app launch.
@@ -61,6 +63,7 @@ class BonyApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        relayLifecycleManager.start()
 
         // Install BOTH isolated Coil ImageLoaders (dedicated avatar_cache +
         // feed image_cache) and configure Media3's video/audio SimpleCache

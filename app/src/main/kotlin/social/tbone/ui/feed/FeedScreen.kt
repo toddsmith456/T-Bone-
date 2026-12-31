@@ -178,6 +178,7 @@ fun FeedScreen(
         if (currentFeed == FeedTab.GLOBAL && globalAutoLoadEnabled) {
             while (true) {
                 delay(globalAutoLoadInterval.coerceIn(1, 20) * 60_000L)
+                viewModel.awaitPeriodicRelayWork()
                 viewModel.loadNewerGlobal()
             }
         }

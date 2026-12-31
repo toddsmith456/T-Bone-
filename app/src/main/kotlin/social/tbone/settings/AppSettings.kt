@@ -42,6 +42,8 @@ class AppSettings @Inject constructor(
         private val LAST_VIEWED_NOTIFICATIONS_OWNER = stringPreferencesKey("last_viewed_notifications_owner")
         private val GLOBAL_AUTO_LOAD_ENABLED = booleanPreferencesKey("global_auto_load_enabled")
         private val GLOBAL_AUTO_LOAD_INTERVAL_MINUTES = intPreferencesKey("global_auto_load_interval_minutes")
+        /** Reversible Phase 1 lifecycle/relay-work test. Default OFF. */
+        private val RELAY_WORK_LIFECYCLE_TEST = booleanPreferencesKey("relay_work_lifecycle_test_enabled")
         // Clock feed: how many hours back the timeline is anchored. Persists across launches.
         private val CLOCK_FEED_HOURS = intPreferencesKey("clock_feed_hours")
         private val PIN_ENABLED = booleanPreferencesKey("pin_enabled")
@@ -241,6 +243,10 @@ class AppSettings @Inject constructor(
 
     private val _globalAutoLoadIntervalMinutes = MutableStateFlow(5)
     val globalAutoLoadIntervalMinutes = _globalAutoLoadIntervalMinutes.asStateFlow()
+
+    /** Phase 1 lifecycle governance test; absent preference means fully off. */
+    private val _relayWorkLifecycleTestEnabled = MutableStateFlow(false)
+    val relayWorkLifecycleTestEnabled = _relayWorkLifecycleTestEnabled.asStateFlow()
 
     /** Global feed's dedicated relay list — separate from personal relays. */
     private val _globalRelays = MutableStateFlow<Set<String>>(GLOBAL_RELAY_DEFAULTS)
@@ -611,6 +617,7 @@ class AppSettings @Inject constructor(
                 _lastViewedNotificationsAt.value = prefs[LAST_VIEWED_NOTIFICATIONS_AT] ?: 0L
                 _globalAutoLoadEnabled.value = prefs[GLOBAL_AUTO_LOAD_ENABLED] ?: true
                 _globalAutoLoadIntervalMinutes.value = (prefs[GLOBAL_AUTO_LOAD_INTERVAL_MINUTES] ?: 5).coerceIn(1, 20)
+                _relayWorkLifecycleTestEnabled.value = prefs[RELAY_WORK_LIFECYCLE_TEST] ?: false
                 _clockFeedHours.value = (prefs[CLOCK_FEED_HOURS] ?: DEFAULT_CLOCK_HOURS).coerceIn(1, 24)
                 _pinEnabled.value = prefs[PIN_ENABLED] ?: false
                 _pinAutoLockMinutes.value = (prefs[PIN_AUTO_LOCK_MINUTES] ?: 5).coerceIn(1,30)
@@ -797,6 +804,11 @@ class AppSettings @Inject constructor(
         val safeMinutes = minutes.coerceIn(1, 20)
         _globalAutoLoadIntervalMinutes.value = safeMinutes
         dataStore.edit { it[GLOBAL_AUTO_LOAD_INTERVAL_MINUTES] = safeMinutes }
+    }
+
+    suspend fun setRelayWorkLifecycleTestEnabled(enabled: Boolean) {
+        _relayWorkLifecycleTestEnabled.value = enabled
+        dataStore.edit { it[RELAY_WORK_LIFECYCLE_TEST] = enabled }
     }
 
     /** Clamps to 1..24 and persists, so the clock feed survives a restart. */

@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import social.tbone.ai.AiCoilParams
 import social.tbone.ai.ScanSurface
 import social.tbone.nostr.Event
+import social.tbone.nostr.relay.RelayWorkGovernor
 import social.tbone.profile.ProfileRepository
 import social.tbone.settings.AppSettings
 import social.tbone.settings.AvatarMode
@@ -44,6 +45,7 @@ class MediaPrefetcher @Inject constructor(
     private val appSettings: AppSettings,
     private val imageLoaders: ImageLoaderRegistry,
     private val profileRepository: ProfileRepository,
+    private val relayWork: RelayWorkGovernor,
 ) {
     private val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, t ->
@@ -81,6 +83,7 @@ class MediaPrefetcher @Inject constructor(
             var count = 0
             for (pk in pubkeys) {
                 if (count >= MAX_FOLLOW_WARMUP) break
+                if (!canSpeculativelyPrefetch()) return@launch
                 val url = profileRepository.getAvatarUrl(pk) ?: continue
                 if (enqueueAvatar(pk, url)) count++
             }
@@ -129,9 +132,10 @@ class MediaPrefetcher @Inject constructor(
     }
 
     private fun canSpeculativelyPrefetch(): Boolean =
-        appSettings.initialized.value && !appSettings.torEnabled.value
+        appSettings.initialized.value && !appSettings.torEnabled.value && relayWork.allowSpeculativeWork()
 
     private fun enqueueAvatar(pubkey: String, url: String, force: Boolean = false): Boolean {
+        if (!canSpeculativelyPrefetch()) return false
         val mode = appSettings.avatarMode.value
         if (mode == AvatarMode.INITIAL) return false
         val animated = appSettings.avatarAnimated.value
@@ -164,6 +168,7 @@ class MediaPrefetcher @Inject constructor(
     }
 
     private fun enqueueFirstFeedImage(event: Event, lowQuality: Boolean) {
+        if (!canSpeculativelyPrefetch()) return
         val parsed = runCatching { parseNoteContent(event.content) }.getOrNull() ?: return
         val firstImage = parsed.mediaItems.firstOrNull { it is MediaItem.Image } as? MediaItem.Image ?: return
         val url = firstImage.url

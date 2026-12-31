@@ -328,8 +328,8 @@ class FeedToolViewModel @Inject constructor(
             // The global pool owns its own relay set; it must be told which ones
             // to dial, exactly as the home feed's global session does.
             if (globalScopeRelays != relays) {
-                (globalPool.relayUrls() - relays).forEach(globalPool::removeRelay)
-                (relays - globalPool.relayUrls()).forEach(globalPool::addRelay)
+                (globalPool.managedRelayUrls() - relays).forEach(globalPool::removeRelay)
+                (relays - globalPool.managedRelayUrls()).forEach(globalPool::addRelay)
                 globalScopeRelays = relays
             }
         }

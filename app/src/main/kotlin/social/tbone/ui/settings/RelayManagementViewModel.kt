@@ -29,6 +29,8 @@ import social.tbone.lists.RelayListFetcher
 import social.tbone.nostr.EventKind
 import social.tbone.nostr.relay.RelayPool
 import social.tbone.nostr.relay.RelayStatus
+import social.tbone.nostr.relay.RelayWorkGovernor
+import social.tbone.nostr.relay.RelayWorkMetrics
 import social.tbone.settings.AppSettings
 import timber.log.Timber
 import java.time.LocalDate
@@ -57,6 +59,7 @@ class RelayManagementViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
     private val relayListFetcher: RelayListFetcher,
     private val appSettings: AppSettings,
+    private val relayWork: RelayWorkGovernor,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -64,6 +67,12 @@ class RelayManagementViewModel @Inject constructor(
     val followRelayHintsForMissingNotes: StateFlow<Boolean> = appSettings.followRelayHintsForMissingNotes
     val brainstormSearchEnabled: StateFlow<Boolean> = appSettings.brainstormSearchEnabled
     val brainstormPersonalObserver: StateFlow<Boolean> = appSettings.brainstormPersonalObserver
+    val relayWorkLifecycleTestEnabled: StateFlow<Boolean> = appSettings.relayWorkLifecycleTestEnabled
+    val relayWorkMetrics: StateFlow<RelayWorkMetrics> = relayWork.metrics
+
+    fun setRelayWorkLifecycleTestEnabled(enabled: Boolean) {
+        viewModelScope.launch { appSettings.setRelayWorkLifecycleTestEnabled(enabled) }
+    }
 
     fun setBrainstormSearchEnabled(enabled: Boolean) {
         viewModelScope.launch { appSettings.setBrainstormSearchEnabled(enabled) }

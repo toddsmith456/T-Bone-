@@ -73,6 +73,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import social.tbone.BuildConfig
 import social.tbone.Tunables
 import social.tbone.nostr.relay.RelayPool
 import social.tbone.nostr.relay.RelayStatus
@@ -96,6 +97,8 @@ fun RelayManagementScreen(
     val followRelayHintsEnabled by viewModel.followRelayHintsForMissingNotes.collectAsStateWithLifecycle()
     val brainstormSearchEnabled by viewModel.brainstormSearchEnabled.collectAsStateWithLifecycle()
     val brainstormPersonalObserver by viewModel.brainstormPersonalObserver.collectAsStateWithLifecycle()
+    val relayWorkLifecycleTestEnabled by viewModel.relayWorkLifecycleTestEnabled.collectAsStateWithLifecycle()
+    val relayWorkMetrics by viewModel.relayWorkMetrics.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
 
@@ -352,6 +355,55 @@ fun RelayManagementScreen(
                             checked = brainstormPersonalObserver,
                             onCheckedChange = viewModel::setBrainstormPersonalObserver,
                             enabled = brainstormSearchEnabled,
+                        )
+                    }
+                }
+            }
+
+            // ── Reversible Phase 1 lifecycle test (private beta only) ─────
+            if (BuildConfig.IS_BETA) {
+                item(key = "relay_lifecycle_test") {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                            .appBorder(1.dp, BonyColors.Rule)
+                            .then(if (dev.meadowmark.theme.Meadowmark.active) Modifier.birchIvyPlaque(dev.meadowmark.theme.Meadowmark.colors) else Modifier.background(BonyColors.Surface))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            "Phase 1 lifecycle test (beta)",
+                            style = MaterialTheme.typography.titleSmall.copy(color = BonyColors.Text),
+                        )
+                        Text(
+                            "Off restores the existing relay behavior immediately. On pauses automatic relay work in the background and debounces resume work.",
+                            style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "Lifecycle governance test",
+                                style = MaterialTheme.typography.bodyMedium.copy(color = BonyColors.Text),
+                                modifier = Modifier.weight(1f).padding(end = 12.dp),
+                            )
+                            Switch(
+                                checked = relayWorkLifecycleTestEnabled,
+                                onCheckedChange = viewModel::setRelayWorkLifecycleTestEnabled,
+                            )
+                        }
+                        Text(
+                            "Deferred: ${relayWorkMetrics.temporaryAcquisitionsDeferred} temporary · " +
+                                "${relayWorkMetrics.reconnectsSuppressed} reconnect · " +
+                                "${relayWorkMetrics.periodicWorkDeferred} periodic · " +
+                                "${relayWorkMetrics.speculativeWorkDeferred} speculative",
+                            style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                        )
+                        Text(
+                            "Cleanup: ${relayWorkMetrics.idleRelaysClosed} idle relays · " +
+                                "${relayWorkMetrics.subscriptionsPaused} subscriptions paused · " +
+                                "${relayWorkMetrics.resumeReconnects} resume reconnects",
+                            style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                         )
                     }
                 }

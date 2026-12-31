@@ -21,6 +21,25 @@ import social.tbone.settings.AppSettings
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Returns the subscription ID only when this message belongs to a search
+ * subscription. Relay control messages such as AUTH, NOTICE, OK, and Unknown
+ * have no subscription ID and must be ignored rather than looked up in a
+ * null-keyed concurrent map.
+ */
+internal fun trackedSubscriptionId(
+    subscriptions: Map<String, String>,
+    message: RelayMessage,
+): String? {
+    val id = when (message) {
+        is RelayMessage.EventMessage -> message.subscriptionId
+        is RelayMessage.EndOfStoredEvents -> message.subscriptionId
+        is RelayMessage.Closed -> message.subscriptionId
+        else -> null
+    } ?: return null
+    return id.takeIf { subscriptions.containsKey(it) }
+}
+
 /** Literal people results are separate from semantic/related discovery results. */
 data class ProfileSearchBatch(
     val matches: List<ProfileSearchCandidate>,
@@ -123,13 +142,8 @@ class ProfileSearchService @Inject constructor(
                     withTimeoutOrNull(Tunables.SEARCH_EOSE_TIMEOUT_MS) {
                         pool.messages.takeWhile { poolMessage ->
                             val message = poolMessage.message
-                            val subscriptionId = when (message) {
-                                is RelayMessage.EventMessage -> message.subscriptionId
-                                is RelayMessage.EndOfStoredEvents -> message.subscriptionId
-                                is RelayMessage.Closed -> message.subscriptionId
-                                else -> null
-                            }
-                            if (!subscriptions.containsKey(subscriptionId)) return@takeWhile true
+                            val subscriptionId = trackedSubscriptionId(subscriptions, message)
+                            if (subscriptionId == null) return@takeWhile true
                             // Record terminal messages even while setup is in
                             // progress, but do not finish on the first relay's
                             // EOSE before the other subscriptions exist.

@@ -5,6 +5,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import social.tbone.nostr.ProfileContent
+import social.tbone.nostr.relay.RelayMessage
+import java.util.concurrent.ConcurrentHashMap
 
 class ProfileSearchTest {
 
@@ -116,6 +118,25 @@ class ProfileSearchTest {
         assertFalse(ProfileSearch.isRelatedResult("alice", semantic, includeRelated = false, brainstormResult = true))
         assertTrue(ProfileSearch.matchesCandidate("alice", literal, strict = true))
         assertFalse(ProfileSearch.matchesCandidate("alice", semantic, strict = true))
+    }
+
+    @Test
+    fun relayControlMessagesWithoutSubscriptionIdsAreIgnoredSafely() {
+        val subscriptions = ConcurrentHashMap<String, String>()
+        assertEquals(null, trackedSubscriptionId(subscriptions, RelayMessage.Notice("notice")))
+        assertEquals(null, trackedSubscriptionId(subscriptions, RelayMessage.Auth("challenge")))
+        assertEquals(null, trackedSubscriptionId(subscriptions, RelayMessage.Unknown("unknown")))
+        assertEquals(null, trackedSubscriptionId(subscriptions, RelayMessage.Connected))
+
+        subscriptions["search-sub"] = "wss://relay.example"
+        assertEquals(
+            "search-sub",
+            trackedSubscriptionId(subscriptions, RelayMessage.EndOfStoredEvents("search-sub")),
+        )
+        assertEquals(
+            null,
+            trackedSubscriptionId(subscriptions, RelayMessage.EndOfStoredEvents("other-sub")),
+        )
     }
 
     @Test

@@ -13,6 +13,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import social.tbone.nostr.relay.RelayConnection
 import social.tbone.nostr.relay.RelayPool
+import social.tbone.nostr.relay.RelayWorkGovernor
 import social.tbone.settings.AppSettings
 import social.tbone.settings.OrbotHelper
 import social.tbone.settings.OrbotStatus
@@ -55,14 +56,19 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    fun provideRelayWorkGovernor(): RelayWorkGovernor = RelayWorkGovernor()
+
+    @Provides
+    @Singleton
     fun provideRelayPool(
         scope: CoroutineScope,
         appSettings: AppSettings,
         @ApplicationContext context: Context,
         accountRepository: AccountRepository,
         startupMetrics: social.tbone.logging.StartupMetrics,
+        relayWork: RelayWorkGovernor,
     ): RelayPool {
-        val pool = createPool(scope, appSettings, context, startupMetrics)
+        val pool = createPool(scope, appSettings, context, startupMetrics, relayWork = relayWork)
         scope.launch {
             appSettings.initialized.first { it }
             accountRepository.activeAccount.map { it?.effectiveRelays().orEmpty() }
@@ -79,25 +85,29 @@ object NetworkModule {
         appSettings: AppSettings,
         @ApplicationContext context: Context,
         startupMetrics: social.tbone.logging.StartupMetrics,
-    ): RelayPool = createPool(scope, appSettings, context, startupMetrics)
+        relayWork: RelayWorkGovernor,
+    ): RelayPool = createPool(scope, appSettings, context, startupMetrics, relayWork = relayWork)
 
     @Provides
     @Singleton
     @SteakEvidencePool
     fun provideSteakEvidencePool(scope: CoroutineScope, appSettings: AppSettings,
-        @ApplicationContext context: Context): RelayPool = createPool(scope, appSettings, context, readOnly = true)
+        @ApplicationContext context: Context, relayWork: RelayWorkGovernor): RelayPool =
+        createPool(scope, appSettings, context, relayWork = relayWork, readOnly = true)
 
     private fun createPool(
         scope: CoroutineScope,
         appSettings: AppSettings,
         context: Context,
         metrics: social.tbone.logging.StartupMetrics? = null,
+        relayWork: RelayWorkGovernor,
         readOnly: Boolean = false,
     ): RelayPool {
         val pool = RelayPool(
             scope = scope,
             metrics = metrics,
             readOnly = readOnly,
+            relayWork = relayWork,
             connectionFactory = { url ->
                 val tor = startupRequiresTor(appSettings.initialized.value, appSettings.torEnabled.value)
                 val client = RelayConnection.buildClient(

@@ -31,6 +31,7 @@ class RelayAuthManager @Inject constructor(
     private val pool: RelayPool,
     private val signerFactory: NostrSignerFactory,
     private val accountRepository: AccountRepository,
+    private val relayWork: RelayWorkGovernor,
 ) {
     fun start(scope: CoroutineScope) {
         scope.launch {
@@ -42,8 +43,17 @@ class RelayAuthManager @Inject constructor(
         }
     }
 
+    private fun automaticRelayWorkPaused(): Boolean =
+        relayWork.backgrounded || relayWork.isResumeDebounceActive()
+
     private fun handleAuth(scope: CoroutineScope, relayUrl: String, challenge: String) {
         scope.launch {
+            // AUTH is automatic relay work, not a DM/notification exception.
+            // Do not start a signer or send a signed challenge after backgrounding.
+            if (automaticRelayWorkPaused()) {
+                Timber.d("AUTH from $relayUrl: skipped while automatic relay work is paused")
+                return@launch
+            }
             if (isBrainstormSearchRelay(relayUrl)) {
                 Timber.d("AUTH from $relayUrl: skipped for a search-only relay")
                 return@launch
@@ -73,8 +83,12 @@ class RelayAuthManager @Inject constructor(
 
             signer.signEvent(unsigned)
                 .onSuccess { signed ->
-                    pool.send(relayUrl, ClientMessage.Auth(signed))
-                    Timber.d("AUTH sent to $relayUrl")
+                    if (!automaticRelayWorkPaused()) {
+                        pool.send(relayUrl, ClientMessage.Auth(signed))
+                        Timber.d("AUTH sent to $relayUrl")
+                    } else {
+                        Timber.d("AUTH to $relayUrl: not sent while automatic relay work is paused")
+                    }
                 }
                 .onFailure { e ->
                     Timber.w("AUTH signing failed for $relayUrl: ${e.message}")

@@ -29,6 +29,12 @@ enum class RelayStatus { CONNECTING, CONNECTED, DISCONNECTED }
  *
  * Subscriptions opened via [subscribe] are automatically re-sent to a relay
  * when it reconnects. Call [unsubscribe] or cancel the returned [Job] to stop.
+ *
+ * Phase 1 lifecycle governance is opt-in through [relayWork]. A requested relay
+ * can have a lazy entry while the app is backgrounded; its connection factory is
+ * not called and its socket is not opened until the governor allows work. The
+ * requested URL and its lease remain owned, so releasing the lease still cancels
+ * the deferred connection.
  */
 class RelayPool(
     private val scope: CoroutineScope,
@@ -37,6 +43,9 @@ class RelayPool(
     /** Optional sink so a diagnostics screen can report real pool numbers. */
     private val metrics: social.tbone.logging.StartupMetrics? = null,
     private val readOnly: Boolean = false,
+    private val relayWork: RelayWorkGovernor? = null,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val backgroundIdleCleanupMs: Long = DEFAULT_BACKGROUND_IDLE_CLEANUP_MS,
 ) {
     private val connections = ConcurrentHashMap<String, RelayEntry>()
     private val activeSubscriptions = ConcurrentHashMap<String, Subscription>()
@@ -64,7 +73,7 @@ class RelayPool(
      * failure on a bad network, and it is why the feed could spin until the
      * 14 s watchdog gave up.
      *
-     * DROP_OLDEST makes `emit` non-suspending: a slow consumer now loses its own
+     * DROP_OLDEST makes [MutableSharedFlow.tryEmit] non-suspending: a slow consumer now loses its own
      * backlog instead of starving every other relay. Delivery is identical
      * whenever subscribers keep up, which is the normal case; the buffer is
      * still bounded, so overload costs dropped messages (counted below) rather
@@ -87,6 +96,7 @@ class RelayPool(
     private val eoseCounter = AtomicLong(0)
     /** Emissions that found the multiplexed buffer full and displaced the oldest entry. */
     private val droppedMessageCounter = AtomicLong(0)
+    private var lastReportedRelayWork = RelayWorkMetrics()
 
     init {
         scope.launch {
@@ -95,6 +105,21 @@ class RelayPool(
                 val events = eventCounter.getAndSet(0)
                 val eose = eoseCounter.getAndSet(0)
                 val dropped = droppedMessageCounter.getAndSet(0)
+                val work = relayWork?.metrics?.value
+                if (work != null && work != lastReportedRelayWork) {
+                    lastReportedRelayWork = work
+                    // Counts only: relay URLs, subscription IDs, keys, and event
+                    // content must never appear in this diagnostic report.
+                    Timber.d(
+                        "RelayWork: temporaryDeferred=${work.temporaryAcquisitionsDeferred}, " +
+                            "reconnectsSuppressed=${work.reconnectsSuppressed}, " +
+                            "periodicDeferred=${work.periodicWorkDeferred}, " +
+                            "speculativeDeferred=${work.speculativeWorkDeferred}, " +
+                            "idleClosed=${work.idleRelaysClosed}, " +
+                            "subscriptionsPaused=${work.subscriptionsPaused}, " +
+                            "resumeReconnects=${work.resumeReconnects}",
+                    )
+                }
                 if (events == 0L && activeSubscriptions.isEmpty() && dropped == 0L) continue
                 val byLabel = activeSubscriptions.values
                     .groupingBy { it.label }
@@ -125,28 +150,67 @@ class RelayPool(
     private val personalRelays = mutableSetOf<String>()
     private val relayRefCounts = mutableMapOf<String, Int>()
 
+    /** Desired connections, including lazy/deferred entries and leases. */
+    private val requestedRelays = ConcurrentHashMap.newKeySet<String>()
+    /** URLs explicitly configured through addRelay/setPersonalRelays. */
+    private val configuredRelays = ConcurrentHashMap.newKeySet<String>()
+
+    // Phase 1 lifecycle bookkeeping. These contain URLs/IDs only in memory;
+    // no lifecycle state or identifying data is persisted or reported.
+    private val relayLastActivity = ConcurrentHashMap<String, Long>()
+    private val subscriptionLastActivity = ConcurrentHashMap<String, Long>()
+    private val backgroundClosedRelays = ConcurrentHashMap.newKeySet<String>()
+    private val pausedSubscriptions = ConcurrentHashMap.newKeySet<String>()
+    private var backgroundCleanupJob: Job? = null
+    private var resumeJob: Job? = null
+    @Volatile private var lifecycleBackgrounded = false
+    private var resumeInProgress = false
+    private var lifecycleGeneration = 0L
+
+    init {
+        relayWork?.state?.let { state ->
+            scope.launch {
+                state.collect { snapshot ->
+                    // StateFlow may conflate a rapid background/foreground pair.
+                    // Paused subscriptions are the durable signal that a resume
+                    // is still needed even if the intermediate state was skipped.
+                    val needsResume = !snapshot.backgrounded &&
+                        (lifecycleBackgrounded || pausedSubscriptions.isNotEmpty())
+                    if (snapshot.backgrounded == lifecycleBackgrounded && !needsResume) return@collect
+                    if (snapshot.backgrounded) onBackgrounded() else onForegrounded()
+                }
+            }
+        }
+    }
+
     @Synchronized
     fun addRelay(url: String) {
         val normalized = normalize(url)
-        if (!isValidRelayUrl(normalized) || connections.containsKey(normalized)) return
-        val connection = connectionFactory(normalized)
-        // Register before launching, so a fast connection cannot miss its entry.
-        val job = scope.launch(start = CoroutineStart.LAZY) { connectWithRetry(normalized, connection) }
-        connections[normalized] = RelayEntry(connection, job)
-        _relayStatuses.update { it + (normalized to RelayStatus.CONNECTING) }
-        job.start()
+        if (!isValidRelayUrl(normalized)) return
+        configuredRelays += normalized
+        requestedRelays += normalized
+        relayLastActivity[normalized] = clock()
+        if (!lifecycleBackgrounded) backgroundClosedRelays.remove(normalized)
+        openRelay(normalized)
     }
 
     @Synchronized
     fun removeRelay(url: String) {
         val normalized = normalize(url)
         if (normalized in personalRelays || (relayRefCounts[normalized] ?: 0) > 0) return
+        configuredRelays.remove(normalized)
+        requestedRelays.remove(normalized)
+        backgroundClosedRelays.remove(normalized)
         disconnect(normalized)
+        relayLastActivity.remove(normalized)
     }
 
+    /** Disconnects an actual entry without forgetting its requested ownership. */
+    @Synchronized
     private fun disconnect(normalized: String) {
         connections.remove(normalized)?.job?.cancel()
         _relayStatuses.update { it - normalized }
+        relayLastActivity.remove(normalized)
     }
 
     @Synchronized
@@ -155,34 +219,49 @@ class RelayPool(
         val removed = personalRelays - next
         personalRelays.clear()
         personalRelays.addAll(next)
-        removed.forEach { removeRelay(it) }
-        next.forEach { addRelay(it) }
+        removed.forEach {
+            configuredRelays.remove(it)
+            removeRelay(it)
+        }
+        next.forEach {
+            configuredRelays += it
+            requestedRelays += it
+            relayLastActivity[it] = clock()
+            if (!lifecycleBackgrounded) backgroundClosedRelays.remove(it)
+            openRelay(it)
+        }
     }
 
     @Synchronized
     fun acquireRelay(url: String) {
         val normalized = normalize(url)
         if (!isValidRelayUrl(normalized)) return
-        val isNewConnection = !connections.containsKey(normalized)
+        val newRequest = normalized !in requestedRelays
+        val temporary = normalized !in personalRelays && normalized !in configuredRelays
         val ephemeralConnections = relayRefCounts.keys.count { relay ->
-            relay !in personalRelays && connections.containsKey(relay)
+            relay !in personalRelays && relay !in configuredRelays && relay in requestedRelays
         }
-        if (isNewConnection && normalized !in personalRelays &&
-            ephemeralConnections >= Tunables.MAX_EPHEMERAL_RELAYS
-        ) {
+        if (newRequest && temporary && ephemeralConnections >= Tunables.MAX_EPHEMERAL_RELAYS) {
             Timber.w("Ephemeral relay budget reached; not opening %s", normalized)
             return
         }
+
+        // A backgrounded acquisition is recorded as a lazy owned entry, not as
+        // a socket. This lets the existing search/lookup callers keep their
+        // ownership and cleanup semantics while the governor defers network I/O.
+        if (newRequest && temporary) relayWork?.allowTemporaryRelay()
         relayRefCounts[normalized] = (relayRefCounts[normalized] ?: 0) + 1
-        if (connections.containsKey(normalized)) {
+        requestedRelays += normalized
+        relayLastActivity[normalized] = clock()
+
+        if (!connections.containsKey(normalized)) {
+            openRelay(normalized)
+        } else if (!lifecycleBackgrounded &&
+            _relayStatuses.value[normalized] == RelayStatus.DISCONNECTED
+        ) {
             // If this relay is sitting in exponential reconnect backoff (up to 60s),
             // wake it immediately so active quote/thread lookups don't time out waiting.
-            if (_relayStatuses.value[normalized] == RelayStatus.DISCONNECTED) {
-                disconnect(normalized)
-                addRelay(normalized)
-            }
-        } else {
-            addRelay(normalized)
+            restartRelay(normalized)
         }
     }
 
@@ -191,7 +270,17 @@ class RelayPool(
         val normalized = normalize(url)
         val count = relayRefCounts[normalized] ?: return
         if (count <= 1) relayRefCounts.remove(normalized) else relayRefCounts[normalized] = count - 1
-        removeRelay(normalized)
+        if ((relayRefCounts[normalized] ?: 0) == 0) removeRelayIfUnowned(normalized)
+    }
+
+    /** Last-release cleanup must not remove a personal or explicitly configured relay. */
+    @Synchronized
+    private fun removeRelayIfUnowned(normalized: String) {
+        if (normalized in personalRelays || normalized in configuredRelays) return
+        requestedRelays.remove(normalized)
+        backgroundClosedRelays.remove(normalized)
+        disconnect(normalized)
+        relayLastActivity.remove(normalized)
     }
 
     fun updateTransport(client: okhttp3.OkHttpClient) = updateTransportFactory { client }
@@ -203,12 +292,43 @@ class RelayPool(
     @Synchronized
     internal fun updateConnectionFactory(factory: (url: String) -> RelayConnection) {
         connectionFactory = factory
-        val urls = connections.keys.toList()
+        val urls = (requestedRelays + connections.keys).toSet()
         urls.forEach { disconnect(it) }
-        urls.forEach { addRelay(it) }
+        if (lifecycleBackgrounded) {
+            // Transport changes still take effect, but no socket is opened until
+            // the lifecycle governor permits it again.
+            backgroundClosedRelays.addAll(urls)
+        } else {
+            urls.forEach { openRelay(it) }
+        }
     }
 
+    /** Actual/lazy entries, retained for compatibility with existing callers. */
     fun relayUrls(): Set<String> = connections.keys.toSet()
+
+    /** Desired entries, including a deferred relay whose socket is not open yet. */
+    fun managedRelayUrls(): Set<String> = requestedRelays.toSet()
+
+    @Synchronized
+    private fun openRelay(normalized: String) {
+        if (!isValidRelayUrl(normalized) || connections.containsKey(normalized)) return
+        relayLastActivity[normalized] = clock()
+        // Preserve the original eager transport construction whenever work is
+        // allowed. Only the opt-in lifecycle gate defers even construction of
+        // the RelayConnection, so disabling the test really restores old behavior.
+        val initialConnection = if (isRelayWorkSuspended()) null else connectionFactory(normalized)
+        val job = scope.launch(start = CoroutineStart.LAZY) { connectWithRetry(normalized) }
+        connections[normalized] = RelayEntry(initialConnection, job)
+        _relayStatuses.update { it + (normalized to RelayStatus.CONNECTING) }
+        job.start()
+    }
+
+    @Synchronized
+    private fun restartRelay(normalized: String) {
+        backgroundClosedRelays.remove(normalized)
+        disconnect(normalized)
+        openRelay(normalized)
+    }
 
     companion object {
         /**
@@ -239,6 +359,8 @@ class RelayPool(
         }
 
         private const val STATS_INTERVAL_MS = 5_000L
+        private const val BACKGROUND_CLEANUP_INTERVAL_MS = 5_000L
+        internal const val DEFAULT_BACKGROUND_IDLE_CLEANUP_MS = 30_000L
     }
 
     // ── Subscriptions ─────────────────────────────────────────────────────────
@@ -255,6 +377,7 @@ class RelayPool(
      * so each channel talks only to its own handful of relays instead of every
      * connected relay. Returns the subscription ID.
      */
+    @Synchronized
     fun subscribeTo(
         filters: List<Filter>,
         id: String = newSubId(),
@@ -263,11 +386,14 @@ class RelayPool(
     ): String {
         val sub = Subscription(id, filters, label, relays?.map { normalize(it) }?.toSet())
         activeSubscriptions[id] = sub
-        val req = ClientMessage.Req(id, filters)
-        if (sub.relays != null) {
-            sub.relays.forEach { url -> connections[url]?.connection?.send(req) }
+        subscriptionLastActivity[id] = clock()
+        if (isRelayWorkSuspended()) {
+            // Keep the subscription definition for resume, but do not send REQ
+            // on a background or debounce-paused socket.
+            pausedSubscriptions += id
         } else {
-            connections.values.forEach { it.connection.send(req) }
+            pausedSubscriptions.remove(id)
+            sendSubscription(sub, ClientMessage.Req(id, filters))
         }
         Timber.d("Subscribed: $id [$label] relays=${sub.relays?.size ?: "all"} active=${activeSubscriptions.size}")
         return id
@@ -277,7 +403,7 @@ class RelayPool(
     fun publish(event: social.tbone.nostr.Event) {
         if (readOnly) return
         val msg = ClientMessage.Publish(event)
-        connections.values.forEach { it.connection.send(msg) }
+        connections.values.forEach { it.connection?.send(msg) }
         Timber.d("Published event ${event.id.take(8)}… to ${connections.size} relay(s)")
     }
 
@@ -297,18 +423,172 @@ class RelayPool(
     /** Sends a message to a specific relay by URL. Returns false if not connected. */
     fun send(relayUrl: String, message: ClientMessage): Boolean =
         if (readOnly && message !is ClientMessage.Req && message !is ClientMessage.Close) false
-        else connections[relayUrl]?.connection?.send(message) ?: false
+        else connections[normalize(relayUrl)]?.connection?.send(message) ?: false
 
+    @Synchronized
     fun unsubscribe(subscriptionId: String) {
-        val sub = activeSubscriptions.remove(subscriptionId) ?: return
-        val close = ClientMessage.Close(subscriptionId)
-        // A scoped subscription must not emit CLOSE on unrelated personal or
-        // feed sockets.  Unscoped subscriptions retain the original broadcast.
+        val sub = activeSubscriptions.remove(subscriptionId)
+        pausedSubscriptions.remove(subscriptionId)
+        subscriptionLastActivity.remove(subscriptionId)
+        if (sub == null) return
+        // CLOSE is an explicit cancellation, not an automatic reconnect or a
+        // new search. Send it even during a lifecycle transition so a paused
+        // subscription cannot be left behind on a healthy socket.
+        sendSubscription(sub, ClientMessage.Close(subscriptionId))
+        Timber.d("Unsubscribed: $subscriptionId [${sub.label}] active=${activeSubscriptions.size}")
+    }
+
+    private fun sendSubscription(
+        sub: Subscription,
+        message: ClientMessage,
+        connectedOnly: Boolean = false,
+    ) {
         val targets = sub.relays ?: connections.keys
         targets.forEach { relay ->
-            connections[normalize(relay)]?.connection?.send(close)
+            val normalized = normalize(relay)
+            if (connectedOnly && _relayStatuses.value[normalized] != RelayStatus.CONNECTED) return@forEach
+            connections[normalized]?.connection?.send(message)
         }
-        Timber.d("Unsubscribed: $subscriptionId [${sub.label}] active=${activeSubscriptions.size}")
+    }
+
+    // ── Lifecycle governance ──────────────────────────────────────────────────
+
+    private fun isRelayWorkSuspended(): Boolean {
+        val governor = relayWork ?: return lifecycleBackgrounded
+        val snapshot = governor.state.value
+        return lifecycleBackgrounded ||
+            snapshot.backgrounded ||
+            governor.isResumeDebounceActive()
+    }
+
+    @Synchronized
+    private fun onBackgrounded() {
+        if (lifecycleBackgrounded) return
+        lifecycleBackgrounded = true
+        resumeInProgress = false
+        lifecycleGeneration++
+        resumeJob?.cancel()
+        resumeJob = null
+
+        // CLOSE stops relay-side delivery but retains each Subscription so it
+        // can be restored on resume. There is deliberately no DM exception.
+        activeSubscriptions.values.forEach { sub ->
+            if (pausedSubscriptions.add(sub.id)) {
+                relayWork?.recordSubscriptionPaused()
+            }
+            // CLOSE is required even if an earlier transition left this ID in
+            // the paused set; the relay must not retain background delivery.
+            sendSubscription(sub, ClientMessage.Close(sub.id))
+        }
+
+        // Leave healthy sockets alone. Cancel only attempts/backoff which have
+        // not established a healthy session; their requested URLs remain owned.
+        val healthy = _relayStatuses.value
+        connections.keys.toList().forEach { url ->
+            val entry = connections[url]
+            if (healthy[url] != RelayStatus.CONNECTED || entry?.connection == null) {
+                disconnect(url)
+                backgroundClosedRelays += url
+            }
+        }
+
+        backgroundCleanupJob?.cancel()
+        backgroundCleanupJob = scope.launch {
+            cleanupIdleTemporaryRelays()
+            while (lifecycleBackgrounded) {
+                delay(BACKGROUND_CLEANUP_INTERVAL_MS)
+                cleanupIdleTemporaryRelays()
+            }
+        }
+    }
+
+    @Synchronized
+    private fun onForegrounded() {
+        if (!lifecycleBackgrounded && (resumeInProgress || pausedSubscriptions.isEmpty())) return
+        val governor = relayWork ?: return
+        // Set the guard before clearing the lifecycle flag. If the test is
+        // being disabled, this closes the reconnect window before rollback.
+        resumeInProgress = true
+        lifecycleBackgrounded = false
+        lifecycleGeneration++
+        val generation = lifecycleGeneration
+        backgroundCleanupJob?.cancel()
+        backgroundCleanupJob = null
+        resumeJob?.cancel()
+        resumeJob = scope.launch {
+            try {
+                // awaitForeground also covers the resume debounce. Re-check after
+                // every wakeup so a rapid background/foreground flip cannot restore
+                // work into the wrong lifecycle state.
+                while (governor.state.value.testEnabled && isRelayWorkSuspended()) {
+                    governor.awaitForeground()
+                }
+                if (generation == lifecycleGeneration) restoreRelayWork(generation)
+            } finally {
+                synchronized(this@RelayPool) {
+                    // restoreRelayWork clears this on its normal path. Also
+                    // release it on an early return for the same generation.
+                    if (generation == lifecycleGeneration) resumeInProgress = false
+                }
+            }
+        }
+    }
+
+    @Synchronized
+    private fun restoreRelayWork(generation: Long) {
+        if (generation != lifecycleGeneration || lifecycleBackgrounded || isRelayWorkSuspended()) return
+
+        // Reopen deferred/closed requested entries and interrupt stale reconnect
+        // backoff. Healthy CONNECTED entries are intentionally left untouched.
+        requestedRelays.toList().forEach { url ->
+            val entry = connections[url]
+            if (entry == null) {
+                openRelay(url)
+                relayWork?.recordResumeReconnect()
+            } else if (_relayStatuses.value[url] == RelayStatus.DISCONNECTED) {
+                restartRelay(url)
+                relayWork?.recordResumeReconnect()
+            }
+        }
+        backgroundClosedRelays.clear()
+
+        // Replay only subscriptions paused by the lifecycle governor. New
+        // foreground subscriptions may already have been sent directly.
+        val paused = pausedSubscriptions.filter { activeSubscriptions.containsKey(it) }.toSet()
+        pausedSubscriptions.clear()
+        paused.forEach { id ->
+            activeSubscriptions[id]?.let { sub ->
+                sendSubscription(sub, ClientMessage.Req(sub.id, sub.filters), connectedOnly = true)
+            }
+        }
+        // Connected callbacks use this flag to avoid replaying the same
+        // subscriptions a second time while this restore is in progress.
+        resumeInProgress = false
+    }
+
+    @Synchronized
+    private fun cleanupIdleTemporaryRelays() {
+        if (!lifecycleBackgrounded) return
+        val now = clock()
+        relayRefCounts.keys.toList().forEach { url ->
+            if (url in personalRelays || url in configuredRelays || url !in requestedRelays) return@forEach
+            if (connections[url] == null) {
+                backgroundClosedRelays += url
+                return@forEach
+            }
+            val subscriptionActivity = activeSubscriptions.values
+                .filter { sub -> sub.relays == null || url in sub.relays }
+                .mapNotNull { subscriptionLastActivity[it.id] }
+                .maxOrNull() ?: 0L
+            val lastActivity = maxOf(relayLastActivity[url] ?: 0L, subscriptionActivity)
+            if (now - lastActivity >= backgroundIdleCleanupMs) {
+                // Keep requestedRelays and relayRefCounts intact: resume uses
+                // them to reopen the lease and replay its subscriptions.
+                disconnect(url)
+                backgroundClosedRelays += url
+                relayWork?.recordIdleRelayClosed()
+            }
+        }
     }
 
     // ── Internal ──────────────────────────────────────────────────────────────
@@ -324,43 +604,96 @@ class RelayPool(
         }
     }
 
-    private suspend fun connectWithRetry(url: String, connection: RelayConnection) {
+    private suspend fun connectWithRetry(url: String) {
         val reconnectPolicy = RelayReconnectPolicy()
         while (true) {
-            Timber.d("Connecting: $url")
+            val entry = connections[url] ?: break
+            val governor = relayWork
+            if (governor != null) {
+                // This covers both the initial lazy connection and automatic
+                // reconnects. Disabling the test releases the wait immediately.
+                while (!governor.allowReconnect()) governor.awaitForeground()
+                if (connections[url] !== entry) break
+            }
+
+            val connection = try {
+                entry.connection ?: connectionFactory(url).also { entry.connection = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Could not create relay connection for $url")
+                _relayStatuses.update { it + (url to RelayStatus.DISCONNECTED) }
+                delay(Tunables.RECONNECT_DELAY_MS)
+                continue
+            }
+
             var connectedAtMs = 0L
             try {
                 connection.messages.collect { message ->
+                    if (connections[url] !== entry) return@collect
                     when (message) {
                         is RelayMessage.Connected -> {
-                            connectedAtMs = System.currentTimeMillis()
-                            _relayStatuses.update { it + (url to RelayStatus.CONNECTED) }
-                            activeSubscriptions.values.forEach { sub ->
-                                // A scoped subscription is only sent to its own relays.
-                                if (sub.relays == null || normalize(url) in sub.relays) {
-                                    connection.send(ClientMessage.Req(sub.id, sub.filters))
+                            synchronized(this@RelayPool) {
+                                if (connections[url] === entry) {
+                                    connectedAtMs = clock()
+                                    relayLastActivity[url] = connectedAtMs
+                                    _relayStatuses.update { it + (url to RelayStatus.CONNECTED) }
+                                    if (isRelayWorkSuspended() || resumeInProgress) {
+                                        // A socket which connects during a pause or
+                                        // resume must not replay work independently of
+                                        // restoreRelayWork. Keep the IDs for that path.
+                                        activeSubscriptions.keys.forEach { pausedSubscriptions += it }
+                                    } else {
+                                        activeSubscriptions.values.forEach { sub ->
+                                            if (sub.relays == null || normalize(url) in sub.relays) {
+                                                connection.send(ClientMessage.Req(sub.id, sub.filters))
+                                            }
+                                        }
+                                    }
+                                    Timber.d("Replayed ${activeSubscriptions.size} subscription(s) to $url")
                                 }
                             }
-                            Timber.d("Replayed ${activeSubscriptions.size} subscription(s) to $url")
                         }
                         else -> {
-                            when (message) {
-                                is RelayMessage.EventMessage -> {
-                                    eventCounter.incrementAndGet()
-                                    if (isDuplicateUnscopedEvent(message)) return@collect
+                            synchronized(this@RelayPool) {
+                                if (connections[url] !== entry) return@collect
+                                val isSubscriptionMessage = message is RelayMessage.EventMessage ||
+                                    message is RelayMessage.EndOfStoredEvents ||
+                                    message is RelayMessage.Closed
+                                if (isSubscriptionMessage && isRelayWorkSuspended()) {
+                                    // A healthy socket can still deliver events after CLOSE.
+                                    // Do not leak subscription data into repositories while
+                                    // the lifecycle governor is paused. Control messages stay
+                                    // visible so RelayAuthManager can enforce its own race gate.
+                                    return@collect
                                 }
-                                is RelayMessage.EndOfStoredEvents -> eoseCounter.incrementAndGet()
-                                else -> Unit
-                            }
-                            if (connectedAtMs > 0L &&
-                                System.currentTimeMillis() - connectedAtMs >= Tunables.RELAY_HEALTHY_SESSION_MS
-                            ) {
-                                reconnectPolicy.recordHealthySession()
-                            }
-                            // Non-blocking: a slow consumer must never stall the
-                            // multiplexer shared by every relay.
-                            if (!mutableMessages.tryEmit(PoolMessage(url, message))) {
-                                droppedMessageCounter.incrementAndGet()
+                                relayLastActivity[url] = clock()
+                                when (message) {
+                                    is RelayMessage.EventMessage -> {
+                                        subscriptionLastActivity[message.subscriptionId] = clock()
+                                        eventCounter.incrementAndGet()
+                                        if (isDuplicateUnscopedEvent(message)) return@collect
+                                    }
+                                    is RelayMessage.EndOfStoredEvents -> {
+                                        subscriptionLastActivity[message.subscriptionId] = clock()
+                                        eoseCounter.incrementAndGet()
+                                    }
+                                    is RelayMessage.Closed -> {
+                                        subscriptionLastActivity[message.subscriptionId] = clock()
+                                    }
+                                    else -> Unit
+                                }
+                                if (connectedAtMs > 0L &&
+                                    clock() - connectedAtMs >= Tunables.RELAY_HEALTHY_SESSION_MS
+                                ) {
+                                    reconnectPolicy.recordHealthySession()
+                                }
+                                // Non-blocking: a slow consumer must never stall the
+                                // multiplexer shared by every relay. The lifecycle check
+                                // and emission share the pool monitor with onBackgrounded.
+                                if (!mutableMessages.tryEmit(PoolMessage(url, message))) {
+                                    droppedMessageCounter.incrementAndGet()
+                                }
                             }
                         }
                     }
@@ -371,9 +704,9 @@ class RelayPool(
                 Timber.w(e, "Collection error on $url")
             }
 
-            if (!connections.containsKey(url)) break
+            if (connections[url] !== entry) break
 
-            val now = System.currentTimeMillis()
+            val now = clock()
             val sessionMs = if (connectedAtMs > 0L) (now - connectedAtMs).coerceAtLeast(0L) else 0L
             val decision = reconnectPolicy.onDisconnect(nowMs = now, sessionDurationMs = sessionMs)
 
@@ -391,7 +724,10 @@ class RelayPool(
 
     // ── Data classes ──────────────────────────────────────────────────────────
 
-    private data class RelayEntry(val connection: RelayConnection, val job: Job)
+    private class RelayEntry(initialConnection: RelayConnection?, val job: Job) {
+        @Volatile var connection: RelayConnection? = initialConnection
+    }
+
     private data class Subscription(
         val id: String,
         val filters: List<Filter>,

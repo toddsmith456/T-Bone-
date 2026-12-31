@@ -6,7 +6,8 @@ class GlobalRelaySession(private val pool: RelayPool) {
     fun reconcile(active: Boolean, configured: Set<String>) {
         val wanted = if (active) configured.map(RelayPool::normalize)
             .filter(RelayPool::isValidRelayUrl).toSet() else emptySet()
-        (pool.relayUrls() - wanted).forEach(pool::removeRelay)
-        (wanted - pool.relayUrls()).forEach(pool::addRelay)
+        val current = pool.managedRelayUrls()
+        (current - wanted).forEach(pool::removeRelay)
+        (wanted - current).forEach(pool::addRelay)
     }
 }

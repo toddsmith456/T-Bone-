@@ -63,6 +63,7 @@ import social.tbone.nostr.quotedEventId
 import social.tbone.ui.feed.extractInlineQuoteId
 import social.tbone.nostr.relay.RelayMessage
 import social.tbone.nostr.relay.RelayPool
+import social.tbone.nostr.relay.RelayWorkGovernor
 import social.tbone.nostr.relay.GlobalRelaySession
 import social.tbone.nostr.relay.RelayStatus
 import timber.log.Timber
@@ -180,6 +181,7 @@ class FeedViewModel @Inject constructor(
     private val mediaPrefetcher: social.tbone.cache.MediaPrefetcher,
     private val engagementCache: social.tbone.reactions.EngagementCacheRepository,
     private val startupMetrics: social.tbone.logging.StartupMetrics,
+    private val relayWork: RelayWorkGovernor,
 ) : ViewModel() {
 
     /** Timestamp of the current home load, for first-event timing. */
@@ -300,6 +302,11 @@ class FeedViewModel @Inject constructor(
 
     fun setGlobalAutoLoadIntervalMinutes(minutes: Int) {
         viewModelScope.launch { appSettings.setGlobalAutoLoadIntervalMinutes(minutes) }
+    }
+
+    /** Wait for the automatic Global pager, including background and resume gates. */
+    suspend fun awaitPeriodicRelayWork() {
+        while (!relayWork.allowPeriodicWork()) relayWork.awaitForeground()
     }
 
     /** Hours back the clock feed is anchored; persisted in DataStore. */
