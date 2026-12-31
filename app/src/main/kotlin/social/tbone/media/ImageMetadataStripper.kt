@@ -65,7 +65,8 @@ internal object ImageMetadataStripper {
             when (raf.readUnsignedByte()) {
                 0x3b -> return frames
                 0x21 -> {
-                    pos = gifSubBlocksEnd(raf, size, pos + 1L) ?: return 0
+                    // Skip the 0x21 introducer and the extension label byte.
+                    pos = gifSubBlocksEnd(raf, size, pos + 2L) ?: return 0
                 }
                 0x2c -> {
                     if (pos + 10L > size) return 0
