@@ -5,12 +5,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -412,29 +414,39 @@ class ComposeViewModel @Inject constructor(
         val relay = Tunables.SEARCH_RELAY
         pool.acquireRelay(relay)
         val subId = "compose-reply-" + java.util.UUID.randomUUID().toString().take(10)
-        try {
-            pool.subscribeTo(
-                listOf(Filter(ids = listOf(id), limit = 1)),
-                id = subId,
-                label = "compose-reply-target",
-                relays = setOf(relay),
-            )
-            val result = withTimeoutOrNull(Tunables.SEARCH_EOSE_TIMEOUT_MS) {
-                pool.messages.first { (relayUrl, message) ->
-                    RelayPool.normalize(relayUrl) == RelayPool.normalize(relay) && when (message) {
-                        is RelayMessage.EventMessage -> message.subscriptionId == subId &&
-                            message.event.id.equals(id, ignoreCase = true) && message.event.verify()
-                        is RelayMessage.EndOfStoredEvents -> message.subscriptionId == subId
-                        else -> false
+        return coroutineScope {
+            // Start the flow collector before REQ can be sent. A fast relay may
+            // answer synchronously from subscribeTo, before a later collector
+            // would have a chance to observe the event or EOSE.
+            val lookup = async(start = CoroutineStart.UNDISPATCHED) {
+                withTimeoutOrNull(Tunables.SEARCH_EOSE_TIMEOUT_MS) {
+                    pool.messages.first { (relayUrl, message) ->
+                        RelayPool.normalize(relayUrl) == RelayPool.normalize(relay) && when (message) {
+                            is RelayMessage.EventMessage -> message.subscriptionId == subId &&
+                                message.event.id.equals(id, ignoreCase = true) && message.event.verify()
+                            is RelayMessage.EndOfStoredEvents -> message.subscriptionId == subId
+                            else -> false
+                        }
                     }
                 }
             }
-            val event = (result?.message as? RelayMessage.EventMessage)?.event ?: return null
-            runCatching { eventRepository.save(event, "") }
-            return event
-        } finally {
-            pool.unsubscribe(subId)
-            pool.releaseRelay(relay)
+            try {
+                pool.subscribeTo(
+                    listOf(Filter(ids = listOf(id), limit = 1)),
+                    id = subId,
+                    label = "compose-reply-target",
+                    relays = setOf(relay),
+                )
+                val result = lookup.await()
+                val event = (result?.message as? RelayMessage.EventMessage)?.event
+                    ?: return@coroutineScope null
+                runCatching { eventRepository.save(event, "") }
+                event
+            } finally {
+                lookup.cancel()
+                pool.unsubscribe(subId)
+                pool.releaseRelay(relay)
+            }
         }
     }
 

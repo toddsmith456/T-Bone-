@@ -314,7 +314,7 @@ fun ProfileScreen(
                             onClick = { showLocalProfileMenu = true },
                             modifier = Modifier.size(40.dp),
                         ) {
-                            Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Canvas(modifier = Modifier.matchParentSize()) {
                                     val triangle = Path().apply {
                                         moveTo(size.width * 0.50f, size.height * 0.10f)

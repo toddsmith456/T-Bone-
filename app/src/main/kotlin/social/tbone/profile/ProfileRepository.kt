@@ -554,8 +554,12 @@ class ProfileRepository @Inject constructor(
 
         if (acceptedNewer) {
             uiDirty.trySend(Unit)
-            avatarChangedTo?.let { url ->
-                _updatedAvatarUrls.tryEmit(event.pubkey to url)
+            avatarChangedTo?.let {
+                // Prefetch the effective display picture, never a raw relay URL
+                // hidden by the active account's private NickPic override.
+                getAvatarUrl(event.pubkey)?.let { effectiveUrl ->
+                    _updatedAvatarUrls.tryEmit(event.pubkey to effectiveUrl)
+                }
             }
         }
 
