@@ -9,3 +9,7 @@
 -dontwarn org.tensorflow.lite.**
 -keep class com.google.ai.edge.litert.** { *; }
 -dontwarn com.google.ai.edge.litert.**
+
+# JNI names and the Kotlin facade are part of translate-kit's native contract.
+-keep class com.duckduckgo.translatekit.** { *; }
+-dontwarn com.duckduckgo.translatekit.**

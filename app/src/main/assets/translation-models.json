@@ -1,0 +1,1785 @@
+{
+  "schema": 1,
+  "source": "Mozilla Bergamot model registry",
+  "registryUrl": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/db/models.json",
+  "license": "MPL-2.0",
+  "packs": [
+    {
+      "source": "af",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/af-en/next26_HIyjLJaNReijN0eJouAJBw/exported/lex.50.50.afen.s2t.bin.gz",
+          "outputName": "lex.50.50.afen.s2t.bin",
+          "compressedSize": 2133684,
+          "compressedSha256": "7e8fd0a4043ae2118d9f1552037c4c40a8887d1ecc05161eb7c27dec0aa7ba41",
+          "uncompressedSize": 4082680,
+          "uncompressedSha256": "c1df823cdd116180ecb8c22b3a76e8f6cb7d0eb9df55363fa2f826e5c194134e"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/af-en/next26_HIyjLJaNReijN0eJouAJBw/exported/model.afen.intgemm.alphas.bin.gz",
+          "outputName": "model.afen.intgemm.alphas.bin",
+          "compressedSize": 23479680,
+          "compressedSha256": "0346a8b3e3a0d9fbe65012b80d2d56c1ce027725b4065442c7eeda635b606def",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "d43baa7ab565a6cdc2bc230a4ab6fcaf7b4a871e53e42cc7128e55871ef36086"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/af-en/next26_HIyjLJaNReijN0eJouAJBw/exported/vocab.afen.spm.gz",
+          "outputName": "vocab.afen.spm",
+          "compressedSize": 408581,
+          "compressedSha256": "3fb78ba5b6965c131c6437a3862e20540121b5cd5b2c7e8aa1760f2e780926ed",
+          "uncompressedSize": 809319,
+          "uncompressedSha256": "b103314260d3979df36ad51a51095d81f5b306619a2543451617959822edacda"
+        }
+      ]
+    },
+    {
+      "source": "ar",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ar-en/retrain_base-memory_X9fDxFreTOCslPKzb1CXTg/exported/lex.50.50.aren.s2t.bin.gz",
+          "outputName": "lex.50.50.aren.s2t.bin",
+          "compressedSize": 2259861,
+          "compressedSha256": "59335a02934f19f5e9bf171de9db8b73b5e95a69dce03a7d2fe6e9e43e3f849e",
+          "uncompressedSize": 4627200,
+          "uncompressedSha256": "4b45f14dbea40d368093a13563fc1ca48457ee70c1291c82b206f3baff210081"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ar-en/retrain_base-memory_X9fDxFreTOCslPKzb1CXTg/exported/model.aren.intgemm.alphas.bin.gz",
+          "outputName": "model.aren.intgemm.alphas.bin",
+          "compressedSize": 23224456,
+          "compressedSha256": "31e032a402a8463a1e19c8e355529f73c0732926b22b1eadc8bade39ecc23a80",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "7b7af0282dc5f4d8805b9a298c2fa828967e3f09ca10f1942ebeea0b2cfc12fa"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ar-en/retrain_base-memory_X9fDxFreTOCslPKzb1CXTg/exported/vocab.aren.spm.gz",
+          "outputName": "vocab.aren.spm",
+          "compressedSize": 416700,
+          "compressedSha256": "c379c52857c2f0886ae52a255ac770e5992524782ee20bb0966deca079e9595f",
+          "uncompressedSize": 860035,
+          "uncompressedSha256": "51b4ee3f828d10015464523d0b4f5a6c086b0b2a9bde716a581001cf6c260366"
+        }
+      ]
+    },
+    {
+      "source": "be",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/be-en/next26-distil-bt_XYnREECUTc2uO371KfMnkA/exported/lex.50.50.been.s2t.bin.gz",
+          "outputName": "lex.50.50.been.s2t.bin",
+          "compressedSize": 2182133,
+          "compressedSha256": "536b0b7aed18dee1879c449c35d626b8fdba738f11a4380971d76afa9cfa8359",
+          "uncompressedSize": 4484400,
+          "uncompressedSha256": "2a18d88a7365ae7f6cd5786877f483ce17fb89e15c66d2bb0f38e55ff669393c"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/be-en/next26-distil-bt_XYnREECUTc2uO371KfMnkA/exported/model.been.intgemm.alphas.bin.gz",
+          "outputName": "model.been.intgemm.alphas.bin",
+          "compressedSize": 22664530,
+          "compressedSha256": "4c67c2497ae726e32400e8c2dd92f17fac92e15aac8515562352fd2454667fcd",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "bd7148a6eef3df7d631f4ad1ebc01cd5770404a224c3c35eb54a901ac5340563"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/be-en/next26-distil-bt_XYnREECUTc2uO371KfMnkA/exported/vocab.been.spm.gz",
+          "outputName": "vocab.been.spm",
+          "compressedSize": 435603,
+          "compressedSha256": "5b34ef9ff5f6fd0321d72a08a1e84c9127c6373711f646ec68df451ea1e543ae",
+          "uncompressedSize": 937488,
+          "uncompressedSha256": "57157545394922bafc52ec143923d56b3fe59cb8101191bb2293e0d701aec731"
+        }
+      ]
+    },
+    {
+      "source": "bg",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/bg-en/retrain_hr_WvwHu4k6TgmJ2YTvL4Mu2g/exported/lex.50.50.bgen.s2t.bin.gz",
+          "outputName": "lex.50.50.bgen.s2t.bin",
+          "compressedSize": 2187053,
+          "compressedSha256": "54e5f362ad9d24aa33e928cf388cc7f26269304ae86f862204ae755449cc8e61",
+          "uncompressedSize": 4355920,
+          "uncompressedSha256": "e661dfdd88aa9ff9606f237a60c910d97c2e710960199589579f628c5d8aa899"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/bg-en/retrain_hr_WvwHu4k6TgmJ2YTvL4Mu2g/exported/model.bgen.intgemm.alphas.bin.gz",
+          "outputName": "model.bgen.intgemm.alphas.bin",
+          "compressedSize": 22399269,
+          "compressedSha256": "7a16f2855a4d046f77deaa16105338bc29ed42d6eebd8a26908ea7e1da60b736",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "78f7e6e1435cc2d4a29cf597f493187fe29ddb9ce9d3766c287e2e6d37052d01"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/bg-en/retrain_hr_WvwHu4k6TgmJ2YTvL4Mu2g/exported/vocab.bgen.spm.gz",
+          "outputName": "vocab.bgen.spm",
+          "compressedSize": 434940,
+          "compressedSha256": "405926c43e22c5eaaef6316c545dfbcf4017f492366a09b2c029921c6651b05d",
+          "uncompressedSize": 922482,
+          "uncompressedSha256": "4bafad5fcc0e771ed82233d1e99d69dcb96487b430702f7e688615c8a61f3df4"
+        }
+      ]
+    },
+    {
+      "source": "bn",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/bn-en/h1-2025_XcpBlhA1SyOJCH2UzoIMyQ/exported/lex.50.50.bnen.s2t.bin.gz",
+          "outputName": "lex.50.50.bnen.s2t.bin",
+          "compressedSize": 2264284,
+          "compressedSha256": "8c4bf16a8a83f6c21a25f39eb1b1f935cb60e21a5afaa83b1e0fcd40e0180a82",
+          "uncompressedSize": 4793596,
+          "uncompressedSha256": "aea901a6bd8722962551c0349b8570af684444028b62bbff465be9931e6e9800"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/bn-en/h1-2025_XcpBlhA1SyOJCH2UzoIMyQ/exported/model.bnen.intgemm.alphas.bin.gz",
+          "outputName": "model.bnen.intgemm.alphas.bin",
+          "compressedSize": 12665857,
+          "compressedSha256": "1a2e5bfd8d75c8cddd6a802f9e2a2a82b626ec88fbcb5575e242a306bc1ebe9b",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "14c1d9e92918e8d04cb0ed351ae386c3b5d5c62a6dc601d9515f4c7e6c2a3a56"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/bn-en/h1-2025_XcpBlhA1SyOJCH2UzoIMyQ/exported/vocab.bnen.spm.gz",
+          "outputName": "vocab.bnen.spm",
+          "compressedSize": 437571,
+          "compressedSha256": "11660de65a60243f944dc7a099beaeab8f061d8526aed15c476416a6dd906793",
+          "uncompressedSize": 981300,
+          "uncompressedSha256": "8a6a4de992ccd47bae4227ec6420866374137d6cc88ed6e8b2f16b36322a9d37"
+        }
+      ]
+    },
+    {
+      "source": "ca",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ca-en/target-side-dedup_xxxxxxxxRxSxxxxxxxxxxA/exported/lex.50.50.caen.s2t.bin.gz",
+          "outputName": "lex.50.50.caen.s2t.bin",
+          "compressedSize": 2257590,
+          "compressedSha256": "3f8c8c81ab110e3dd77bca0c1b39e66e352cdf3da95e5275a148478cf81942f4",
+          "uncompressedSize": 4359552,
+          "uncompressedSha256": "74880047539925630601d61aa6c29a0672046236ca6cf33eeaf6f6f6690e914e"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ca-en/target-side-dedup_xxxxxxxxRxSxxxxxxxxxxA/exported/model.caen.intgemm.alphas.bin.gz",
+          "outputName": "model.caen.intgemm.alphas.bin",
+          "compressedSize": 22787743,
+          "compressedSha256": "7b27f998a05917ca3f854d1ac45e70f8b23119d3b132114b57cbaaafe6cc63d0",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "b7f9c70823052f60c257eb1c4eff893abea3648aa9d1c23c8774e1e5ef061434"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ca-en/target-side-dedup_xxxxxxxxRxSxxxxxxxxxxA/exported/vocab.caen.spm.gz",
+          "outputName": "vocab.caen.spm",
+          "compressedSize": 409662,
+          "compressedSha256": "93398a42647c0af477281e9c2156f494641c18191800204b2516360ca1abb111",
+          "uncompressedSize": 810273,
+          "uncompressedSha256": "6d22da90905873c2793d0805e34e5c27901b16e7e7a7a427696696f67dfe1f0e"
+        }
+      ]
+    },
+    {
+      "source": "cs",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/cs-en/retrain_hr_EwWhUov8TP6D_oolATvbUA/exported/lex.50.50.csen.s2t.bin.gz",
+          "outputName": "lex.50.50.csen.s2t.bin",
+          "compressedSize": 2493702,
+          "compressedSha256": "ab2d7fdd47fab92bf27b80cdb32d5ec6820f784127e7c0d080ffe8005a6b58cc",
+          "uncompressedSize": 4990588,
+          "uncompressedSha256": "eba6bd9575251525f1941640ea0b6527a06e72a46421579eafea04d635ee20a8"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/cs-en/retrain_hr_EwWhUov8TP6D_oolATvbUA/exported/model.csen.intgemm.alphas.bin.gz",
+          "outputName": "model.csen.intgemm.alphas.bin",
+          "compressedSize": 22830296,
+          "compressedSha256": "b3a43eedf9ed1dc250ea44aaea3740c9e032a606eaae0e80ae5702f418b056f3",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "c815273b31074492eaab0ccd78d33d7ac16f94088707ab2492abaedcb9ee0b75"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/cs-en/retrain_hr_EwWhUov8TP6D_oolATvbUA/exported/vocab.csen.spm.gz",
+          "outputName": "vocab.csen.spm",
+          "compressedSize": 412691,
+          "compressedSha256": "6c35be6ead9eddbc2c2bda2a059c9cb91690314c15139b347d8e1f79a318f973",
+          "uncompressedSize": 815154,
+          "uncompressedSha256": "ee4b8ce15c8e1237c5f7a2d04741341beb0a5d5c09820f7ec08f13ee2b212755"
+        }
+      ]
+    },
+    {
+      "source": "da",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/da-en/spring-2024_U1vVpsWWT-K4L9pRfP1K1g/exported/lex.50.50.daen.s2t.bin.gz",
+          "outputName": "lex.50.50.daen.s2t.bin",
+          "compressedSize": 2170970,
+          "compressedSha256": "ab1656c067409541b3bdffd2878f3201ba51de70a42520da870de687ed37c0b8",
+          "uncompressedSize": 4489412,
+          "uncompressedSha256": "e5f50fba646e0d3cedf2957575aa84c3bdca6798ce32ccd63c956fc043d774a3"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/da-en/spring-2024_U1vVpsWWT-K4L9pRfP1K1g/exported/model.daen.intgemm.alphas.bin.gz",
+          "outputName": "model.daen.intgemm.alphas.bin",
+          "compressedSize": 12525769,
+          "compressedSha256": "483abf1ae01a79f3231f22b5c0aa44b8696fa0d5527801c7588a07ae2700836e",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "2c1ace24220c905404bbb1de14bfeda8a391ef8d6c56f3b193a9d3e340d99b12"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/da-en/spring-2024_U1vVpsWWT-K4L9pRfP1K1g/exported/vocab.daen.spm.gz",
+          "outputName": "vocab.daen.spm",
+          "compressedSize": 399344,
+          "compressedSha256": "b0055ebdf5291b666c33f15ef41abba6820c09703fff7f6b1fc2726fa10ede73",
+          "uncompressedSize": 796018,
+          "uncompressedSha256": "b9392fcd9c53b802628d33a160f6eb52ca3d25a07ec9e015ab93b6bd5c7e8033"
+        }
+      ]
+    },
+    {
+      "source": "de",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/de-en/retrain_hr2_WZOW24i4QJmIib61LeHfwg/exported/lex.50.50.deen.s2t.bin.gz",
+          "outputName": "lex.50.50.deen.s2t.bin",
+          "compressedSize": 2626658,
+          "compressedSha256": "231e9caf62e0e867775d5f4c1f4cfae21e37c70d9bf2bd628fa468aeeb2ba869",
+          "uncompressedSize": 4945796,
+          "uncompressedSha256": "113b98460468360cca68c042e1cddf49c4e1931cbb975ed04349c9a3bd607010"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/de-en/retrain_hr2_WZOW24i4QJmIib61LeHfwg/exported/model.deen.intgemm.alphas.bin.gz",
+          "outputName": "model.deen.intgemm.alphas.bin",
+          "compressedSize": 22403755,
+          "compressedSha256": "38b245bcfc23f6d61fd98a187436ea1320a38f41896df411b103df3e83f51681",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "3e6f7c2c2425d10824797270b382bee718ff34af2cab9308841c82ca46dc6f20"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/de-en/retrain_hr2_WZOW24i4QJmIib61LeHfwg/exported/vocab.deen.spm.gz",
+          "outputName": "vocab.deen.spm",
+          "compressedSize": 413879,
+          "compressedSha256": "88dcd7fdbf20dc60837ce837244d0d55b20f7079f2cbd2ba8e63530632028310",
+          "uncompressedSize": 810073,
+          "uncompressedSha256": "69f730becafa48e3bb2c244eab66456877c08959a02f2bd5519b5a3088b62f9c"
+        }
+      ]
+    },
+    {
+      "source": "el",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/el-en/spring-2024_RJucgx7LRMKB9E4oSSzdtA/exported/lex.50.50.elen.s2t.bin.gz",
+          "outputName": "lex.50.50.elen.s2t.bin",
+          "compressedSize": 1851246,
+          "compressedSha256": "eef43a7471758df2a43f505e5670f3509093ab6a0742a3110d873047cc0913af",
+          "uncompressedSize": 4295860,
+          "uncompressedSha256": "2c969b069b3d230feddd17db2d74eb658a9b33b960d2d40adbca5496c9784e85"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/el-en/spring-2024_RJucgx7LRMKB9E4oSSzdtA/exported/model.elen.intgemm.alphas.bin.gz",
+          "outputName": "model.elen.intgemm.alphas.bin",
+          "compressedSize": 12696541,
+          "compressedSha256": "3a1d8af5cdf9ab4ace92dc988f496eb5d4e5c905834aa254b688c95a0fd5863f",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "0a43c3716156061494d995d0c88113e789f8d919e0c88a15bc1ad360e0482a8c"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/el-en/spring-2024_RJucgx7LRMKB9E4oSSzdtA/exported/vocab.elen.spm.gz",
+          "outputName": "vocab.elen.spm",
+          "compressedSize": 419174,
+          "compressedSha256": "076f2f01f855b08870083c569bd264d22e5bee3c35d30a1d16f7c42ae0bfc50f",
+          "uncompressedSize": 894960,
+          "uncompressedSha256": "e1a1298cc2cf3968f3d7cc3b36bc463a4e1bf154272e8fb2f15142b54edc4349"
+        }
+      ]
+    },
+    {
+      "source": "es",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/es-en/retrain_hr_HbNjJ60BTwmVTbhfFxuduA/exported/lex.50.50.esen.s2t.bin.gz",
+          "outputName": "lex.50.50.esen.s2t.bin",
+          "compressedSize": 2543246,
+          "compressedSha256": "3d7856bfa3b12804bdc80f12fd828fd9062c462113ab73fbf87c5c3b68420813",
+          "uncompressedSize": 4636248,
+          "uncompressedSha256": "e2610211d3b9577d012638fe7e7e74ed7b4b708ce96b9e792e67c282a6492daa"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/es-en/retrain_hr_HbNjJ60BTwmVTbhfFxuduA/exported/model.esen.intgemm.alphas.bin.gz",
+          "outputName": "model.esen.intgemm.alphas.bin",
+          "compressedSize": 23288494,
+          "compressedSha256": "54247f1e057180bca1d404dfd5c12836f65bc96cef7af98e59e55acb8bd093b1",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "4aed7734152ae0045d1a69ae49c86cfda18f53c61f90e95e1d1de1c7c7c3b033"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/es-en/retrain_hr_HbNjJ60BTwmVTbhfFxuduA/exported/vocab.esen.spm.gz",
+          "outputName": "vocab.esen.spm",
+          "compressedSize": 409312,
+          "compressedSha256": "1658b529b8858cf2e1e8cef2c4e2d69654d77b5f714ac52205864b336dfeb3ee",
+          "uncompressedSize": 816054,
+          "uncompressedSha256": "5ae254fa9b15aa182e70fd2a6186b1333c63a29a48043a9224c6aa4fcac058ad"
+        }
+      ]
+    },
+    {
+      "source": "et",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/et-en/retrain_hr_RNXxp-Q9Q4GRExCoMAT77Q/exported/lex.50.50.eten.s2t.bin.gz",
+          "outputName": "lex.50.50.eten.s2t.bin",
+          "compressedSize": 2321326,
+          "compressedSha256": "7e4df142ad4f27d18e3e7f38efb9f39ec1f8c110e6ef7633f6b284f00ecb1337",
+          "uncompressedSize": 4625968,
+          "uncompressedSha256": "ad9750f3b41cb5686e561608271a0dc935fc827bf43226e579a6f48a3f6b5f11"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/et-en/retrain_hr_RNXxp-Q9Q4GRExCoMAT77Q/exported/model.eten.intgemm.alphas.bin.gz",
+          "outputName": "model.eten.intgemm.alphas.bin",
+          "compressedSize": 22785077,
+          "compressedSha256": "66d74dbc32b4ed8fe867fb466a7c4b8aaf7b13f66e4a8b7180b27b931fcb69b4",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "df844b3a6df906b2e0682fb7765694f35b351854db00f964896d9c8c365fbff3"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/et-en/retrain_hr_RNXxp-Q9Q4GRExCoMAT77Q/exported/vocab.eten.spm.gz",
+          "outputName": "vocab.eten.spm",
+          "compressedSize": 414262,
+          "compressedSha256": "ae1edb16d6c7c7b9591f128038a98c4555ea3dfb9c0abfd80ee3bb4caebf8cae",
+          "uncompressedSize": 817574,
+          "uncompressedSha256": "89a3deea4ae7d674fb46a4dae39135dd4dfaac9786f2868d0b5bc5c0aca2ef83"
+        }
+      ]
+    },
+    {
+      "source": "eu",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/eu-en/euen-finetranslations_Blfz7PCVT4qOGYPj9q6oMg/exported/lex.50.50.euen.s2t.bin.gz",
+          "outputName": "lex.50.50.euen.s2t.bin",
+          "compressedSize": 1896953,
+          "compressedSha256": "7db2a5118755783785d5d8c7abbd17fbb355dadd4133139ddf74a7c50dac6f4e",
+          "uncompressedSize": 3738856,
+          "uncompressedSha256": "4be647536631440bdf68c59d3de5720d8e87a482e0493ff41767488b4df1731d"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/eu-en/euen-finetranslations_Blfz7PCVT4qOGYPj9q6oMg/exported/model.euen.intgemm.alphas.bin.gz",
+          "outputName": "model.euen.intgemm.alphas.bin",
+          "compressedSize": 23241057,
+          "compressedSha256": "8786171cbe14aa01689d1bf3c276ec1f4ad4072ef42aad9a4b40f5b22366c147",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "f0a31e26b381d6340b069da4d505e11d18ac91e42f0189d37ed5fe6aa3685ed4"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/eu-en/euen-finetranslations_Blfz7PCVT4qOGYPj9q6oMg/exported/vocab.euen.spm.gz",
+          "outputName": "vocab.euen.spm",
+          "compressedSize": 412669,
+          "compressedSha256": "374721d13320d60ba9087d75030d8aa18f94dcaf102ac94251ba9e520600277a",
+          "uncompressedSize": 826064,
+          "uncompressedSha256": "8f0cdff0c5bca8ed24d91c415f428d8b208f4991087723f38c1c28b59896de89"
+        }
+      ]
+    },
+    {
+      "source": "fa",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/fa-en/h1-2025_dyvKzoMQToKWHx7bbP-TtQ/exported/lex.50.50.faen.s2t.bin.gz",
+          "outputName": "lex.50.50.faen.s2t.bin",
+          "compressedSize": 1939291,
+          "compressedSha256": "3ff28e45fbe6ef1742d65f525fda0c0be2255cb04cffdcfb0f9e1c21635dde90",
+          "uncompressedSize": 3896420,
+          "uncompressedSha256": "4828cb060bd4375f8aabb85fed39c18aca52b738838394546f2ddbf707a6f28e"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/fa-en/h1-2025_dyvKzoMQToKWHx7bbP-TtQ/exported/model.faen.intgemm.alphas.bin.gz",
+          "outputName": "model.faen.intgemm.alphas.bin",
+          "compressedSize": 13071390,
+          "compressedSha256": "b72e5c310d36cc5f92f143f44bd3d5ce645c1ba71668ec016f4a947e39880a2b",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "aa326306c177e11129de5bfeba518abc499c0b6005492766748a9c9ea6f4c712"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/fa-en/h1-2025_dyvKzoMQToKWHx7bbP-TtQ/exported/vocab.faen.spm.gz",
+          "outputName": "vocab.faen.spm",
+          "compressedSize": 416123,
+          "compressedSha256": "23252b82bf5299f6e26925b0e40f0f3bf35d51c954e5d4402cc4072c62db6c24",
+          "uncompressedSize": 843153,
+          "uncompressedSha256": "bf36943053883d6c0fc98c2985f676a0a37042e796bad0e3df0a813d9d5393f4"
+        }
+      ]
+    },
+    {
+      "source": "fi",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/fi-en/retrain_hr_C7-zSzS7Tm6zkOfVP7k0Gw/exported/lex.50.50.fien.s2t.bin.gz",
+          "outputName": "lex.50.50.fien.s2t.bin",
+          "compressedSize": 2580517,
+          "compressedSha256": "cfc9a2b2feeb41593e23291962bf274ba4d5400f395cbcfa1ed1c5b6eaa098a7",
+          "uncompressedSize": 5195132,
+          "uncompressedSha256": "8bad431e07b062ba47f363b76e4656cc743fd608316d8a4830a4315e44ac9abb"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/fi-en/retrain_hr_C7-zSzS7Tm6zkOfVP7k0Gw/exported/model.fien.intgemm.alphas.bin.gz",
+          "outputName": "model.fien.intgemm.alphas.bin",
+          "compressedSize": 22935246,
+          "compressedSha256": "76a66ef31861fa6d3abf55f960165cb6b3dbffad8fc6371e1965dd4ec33a7bf5",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "e3887341f18bcc7787d9b59eb1229b56eefce18d49b7ebf1e62c55d65a377321"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/fi-en/retrain_hr_C7-zSzS7Tm6zkOfVP7k0Gw/exported/vocab.fien.spm.gz",
+          "outputName": "vocab.fien.spm",
+          "compressedSize": 414280,
+          "compressedSha256": "520424fc428c6465d64a9d48c0d14cc7bc6565a172bf9edf9220f6c62219e479",
+          "uncompressedSize": 818770,
+          "uncompressedSha256": "6a866911427f2916609ae89c7f2f04a78de3fdd8aa183039ecba986635d4f246"
+        }
+      ]
+    },
+    {
+      "source": "fr",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/fr-en/retrain_hr_EFgIftH_RrCyzl5gjemVNg/exported/lex.50.50.fren.s2t.bin.gz",
+          "outputName": "lex.50.50.fren.s2t.bin",
+          "compressedSize": 2649934,
+          "compressedSha256": "395aa7767220e1bcfc085f2b2787ff98005d0075e55451f1e0832885e3d9642a",
+          "uncompressedSize": 4824120,
+          "uncompressedSha256": "87c6752ea908f5f0347c10ac0cf7d80d9c2f4f20c81c90168f3e8230b56d4440"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/fr-en/retrain_hr_EFgIftH_RrCyzl5gjemVNg/exported/model.fren.intgemm.alphas.bin.gz",
+          "outputName": "model.fren.intgemm.alphas.bin",
+          "compressedSize": 23175075,
+          "compressedSha256": "06b1eeedd3944260d00a393d12ec7192490c5b7c930b97212faf4d5f5c90a2ee",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "15f997bc0d13808b0b0fbd0786e684a3c8a52adcd8071844b76123fdacbf2b90"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/fr-en/retrain_hr_EFgIftH_RrCyzl5gjemVNg/exported/vocab.fren.spm.gz",
+          "outputName": "vocab.fren.spm",
+          "compressedSize": 409706,
+          "compressedSha256": "8d15b219ffd32327b4cabf0d94a05a4fecb8923a4f386badbcbe5e86ede453a7",
+          "uncompressedSize": 814404,
+          "uncompressedSha256": "783abf3abe075afdf8d85d233994bef2c3a064e935ab1bed946820aff6ac002a"
+        }
+      ]
+    },
+    {
+      "source": "gl",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/gl-en/gl-finetranslations_M9yGl6Y4Q5ysCI8bqEZfTQ/exported/lex.50.50.glen.s2t.bin.gz",
+          "outputName": "lex.50.50.glen.s2t.bin",
+          "compressedSize": 2191952,
+          "compressedSha256": "ad9d0fd9d086347d4203c30a48b8d70454e5f47b208aeba71885b43b582f1546",
+          "uncompressedSize": 4367596,
+          "uncompressedSha256": "fea6d0e1ea5d5e8e5f7207e4572867fb8f8d8b3f5f983a33067a06b218ab287f"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/gl-en/gl-finetranslations_M9yGl6Y4Q5ysCI8bqEZfTQ/exported/model.glen.intgemm.alphas.bin.gz",
+          "outputName": "model.glen.intgemm.alphas.bin",
+          "compressedSize": 23054964,
+          "compressedSha256": "bb1816755766dbb88c6eb8668cdd4aab49f2734acc58645e898696e42bc93d87",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "7e8ea0279166c72b0b430327533c643a88f26e80e4a9f9f294244a84213f3e6d"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/gl-en/gl-finetranslations_M9yGl6Y4Q5ysCI8bqEZfTQ/exported/vocab.glen.spm.gz",
+          "outputName": "vocab.glen.spm",
+          "compressedSize": 410400,
+          "compressedSha256": "62378ca0109bb10f85c0b2c4999dc947452bd500539bfc63f9d61a43b0a7dc8f",
+          "uncompressedSize": 827023,
+          "uncompressedSha256": "5157bf2e08eeac7b98703bf50a14653eab84607bb707a00db81585f61c814a6c"
+        }
+      ]
+    },
+    {
+      "source": "gu",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/gu-en/h1-2025_AbHCTUgSSguJ1-Pq-XLnVA/exported/lex.50.50.guen.s2t.bin.gz",
+          "outputName": "lex.50.50.guen.s2t.bin",
+          "compressedSize": 2028621,
+          "compressedSha256": "30b6417f113a993a73fb9f6b58db94df23e2a2192fe0f70b3a422019ccf33d31",
+          "uncompressedSize": 4197836,
+          "uncompressedSha256": "af01dbec5a1555ddad7c4b19878ecda00e6f9d179ca76a40ab2413de6b081cb0"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/gu-en/h1-2025_AbHCTUgSSguJ1-Pq-XLnVA/exported/model.guen.intgemm.alphas.bin.gz",
+          "outputName": "model.guen.intgemm.alphas.bin",
+          "compressedSize": 12917932,
+          "compressedSha256": "f78d8f7120b7e3092f83639f4b2600459ea016dabaed037f20e651d015ca070a",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "7b16e4e64f2776c73d87db01922c091738566b6a6092a42488cbaee1385cb4ab"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/gu-en/h1-2025_AbHCTUgSSguJ1-Pq-XLnVA/exported/vocab.guen.spm.gz",
+          "outputName": "vocab.guen.spm",
+          "compressedSize": 435011,
+          "compressedSha256": "3113b3e5e6d507555858fda228517d407ebabc39d5d7e6e1522f9aa8f083a598",
+          "uncompressedSize": 965143,
+          "uncompressedSha256": "6ad2aa442cc04398bd06b4f03a1027939bbfbaac5f87b3d21f667406f4f62704"
+        }
+      ]
+    },
+    {
+      "source": "hbs",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/hbs-en/hbs_d85wHYN_SUmGIqekvLSNjA/exported/lex.50.50.hbsen.s2t.bin.gz",
+          "outputName": "lex.50.50.hbsen.s2t.bin",
+          "compressedSize": 2578631,
+          "compressedSha256": "a6bd3bdd8c979cba468d81c2b51c7ecf7127caf003c81c221d58cc8fed5ffdba",
+          "uncompressedSize": 5155408,
+          "uncompressedSha256": "dccff06320cb87aaa6f93c246038b453d0d0c6f47fa3acd1162f104ac6a2c43f"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/hbs-en/hbs_d85wHYN_SUmGIqekvLSNjA/exported/model.hbsen.intgemm.alphas.bin.gz",
+          "outputName": "model.hbsen.intgemm.alphas.bin",
+          "compressedSize": 22949263,
+          "compressedSha256": "0d8d96f70543bbe38ade511f50082a4620835f31b571c0d8e7aafb59fa6232c0",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "744c61ec0b987c44717f192fcebda7c2a1ac34f5cbfb56672771d28ff79c82c7"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/hbs-en/hbs_d85wHYN_SUmGIqekvLSNjA/exported/vocab.hbsen.spm.gz",
+          "outputName": "vocab.hbsen.spm",
+          "compressedSize": 410336,
+          "compressedSha256": "43b9a29ee78dbbd87528eac7a34d7237add158ceab6b95e6584b8c3f7e22414d",
+          "uncompressedSize": 817335,
+          "uncompressedSha256": "320561e2cef014a6d626a64822add3a387c91f609f23ea3b7f421d194075c14c"
+        }
+      ]
+    },
+    {
+      "source": "he",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/he-en/h1-2025_IZKPrf3xQaKu56F3zmH0cw/exported/lex.50.50.heen.s2t.bin.gz",
+          "outputName": "lex.50.50.heen.s2t.bin",
+          "compressedSize": 2232949,
+          "compressedSha256": "49691f4355a870ad49137100d1559b2e3505b7c4419d47e5261b6e772264c2fc",
+          "uncompressedSize": 4636028,
+          "uncompressedSha256": "427c88732cb93b28d2a947cace79f62aabceb7d6f4438516e85994b14a73b68e"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/he-en/h1-2025_IZKPrf3xQaKu56F3zmH0cw/exported/model.heen.intgemm.alphas.bin.gz",
+          "outputName": "model.heen.intgemm.alphas.bin",
+          "compressedSize": 12999905,
+          "compressedSha256": "42b8846343a6bda677c20846622bdb9087a84ab37b0b50d90f3e6135b622505f",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "7291cab3ec483b8cf524da96201fe947dca8c550132be21a06badeb946b5c079"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/he-en/h1-2025_IZKPrf3xQaKu56F3zmH0cw/exported/vocab.heen.spm.gz",
+          "outputName": "vocab.heen.spm",
+          "compressedSize": 411769,
+          "compressedSha256": "780458822f46ab6471bd531223fa87ebd408140f16f3d6d6e3136c0b410bd316",
+          "uncompressedSize": 845177,
+          "uncompressedSha256": "45f5d413b9208c5f24340ab0e20a63604a572784d289baa2d788deea946f79a2"
+        }
+      ]
+    },
+    {
+      "source": "hi",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/hi-en/h1-2025_IcUQD-GbSJWB6WV08oDoEw/exported/lex.50.50.hien.s2t.bin.gz",
+          "outputName": "lex.50.50.hien.s2t.bin",
+          "compressedSize": 2319675,
+          "compressedSha256": "9647fd7a38db4bafa549f73bf34cabd5a415cd34f3acd7212fced93f163dbd49",
+          "uncompressedSize": 4605984,
+          "uncompressedSha256": "e789be33dfdb639e98f5cf9eb01aa945ec3c882f68f3c8860389cf846f0112d8"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/hi-en/h1-2025_IcUQD-GbSJWB6WV08oDoEw/exported/model.hien.intgemm.alphas.bin.gz",
+          "outputName": "model.hien.intgemm.alphas.bin",
+          "compressedSize": 12752013,
+          "compressedSha256": "d30d257188bec64fceeb37483a6be8c54f1246583ad4e4f99dda174b630afeb3",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "c82fd6ed3794b79fb9dde0718a22324502a408a9eca73497b5d0a4b8024ec6de"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/hi-en/h1-2025_IcUQD-GbSJWB6WV08oDoEw/exported/vocab.hien.spm.gz",
+          "outputName": "vocab.hien.spm",
+          "compressedSize": 430096,
+          "compressedSha256": "7554161ff543abf09200b4feec83328259b0acb0e58003d834ad43bac47f6124",
+          "uncompressedSize": 925436,
+          "uncompressedSha256": "9cbc02094ac2ebd75211b3bb6789a9d6fa112ce3c08e897f1645f18b21fbab00"
+        }
+      ]
+    },
+    {
+      "source": "hu",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/hu-en/andre_xxxxxxxxRxSxxxxxxxxxxA/exported/lex.50.50.huen.s2t.bin.gz",
+          "outputName": "lex.50.50.huen.s2t.bin",
+          "compressedSize": 2778202,
+          "compressedSha256": "0e062d80c132f8cee111b85adbef9841f502f73be09b1b6596f31385dfcd0add",
+          "uncompressedSize": 5162428,
+          "uncompressedSha256": "fff56b2501258ec4c46a8fc715caee7aeb15d853f859cdfacd3ef9903ed2fff1"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/hu-en/andre_xxxxxxxxRxSxxxxxxxxxxA/exported/model.huen.intgemm.alphas.bin.gz",
+          "outputName": "model.huen.intgemm.alphas.bin",
+          "compressedSize": 13181613,
+          "compressedSha256": "f66a371ab2ba3316b438ae6430a6616469c5ecea307024a07af1205dfd5d716d",
+          "uncompressedSize": 17140899,
+          "uncompressedSha256": "518356dbb0c071739318601963a87580fb41732652f52bd3635246330c186d9e"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/hu-en/andre_xxxxxxxxRxSxxxxxxxxxxA/exported/vocab.huen.spm.gz",
+          "outputName": "vocab.huen.spm",
+          "compressedSize": 419908,
+          "compressedSha256": "97fca39ca82670f3dbb0d5e28a5476cd36a3556bbcced590e6e5de7687013dce",
+          "uncompressedSize": 820746,
+          "uncompressedSha256": "0db772702235b02d1f29abafb7a49ed77e54c60245b3a46e90716e74263aedd6"
+        }
+      ]
+    },
+    {
+      "source": "id",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/id-en/spring-2024_Yl0wXq-iQE6G9PpA3AQfcg/exported/lex.50.50.iden.s2t.bin.gz",
+          "outputName": "lex.50.50.iden.s2t.bin",
+          "compressedSize": 1818222,
+          "compressedSha256": "029091e65df311e17c7e5a199505372dc3892937046b918ac18695aede08e344",
+          "uncompressedSize": 4050348,
+          "uncompressedSha256": "7a543087d4e9c1fe2f6b6f735b5e31aeadab80235e734c0388278722042ee3a2"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/id-en/spring-2024_Yl0wXq-iQE6G9PpA3AQfcg/exported/model.iden.intgemm.alphas.bin.gz",
+          "outputName": "model.iden.intgemm.alphas.bin",
+          "compressedSize": 13010657,
+          "compressedSha256": "625c237e7d1cdc12b0d9e2e666c0d3b674e13d50461268467aaa0b78c2cc5d93",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "eeed3d8c2c78ec7011b31b2419e1d2dfdf2a7cc0ee0dbb1fcd164c934cb5d328"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/id-en/spring-2024_Yl0wXq-iQE6G9PpA3AQfcg/exported/vocab.iden.spm.gz",
+          "outputName": "vocab.iden.spm",
+          "compressedSize": 379859,
+          "compressedSha256": "74daf618f0c78d508fda867f30983e9e5679a4e21c4cd42f5dcd5e501448f48e",
+          "uncompressedSize": 772941,
+          "uncompressedSha256": "a2dd1462abd17cccbbf3fefc562131f06b293f8ff6a5efad73ebb0176810d835"
+        }
+      ]
+    },
+    {
+      "source": "is",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/is-en/docmt-vocab_I4Fy2MnOQHSOT4SYlCjPWw/exported/lex.50.50.isen.s2t.bin.gz",
+          "outputName": "lex.50.50.isen.s2t.bin",
+          "compressedSize": 2012853,
+          "compressedSha256": "a6a84f722b707da7684a47088ee569ebf8703ac210fa7655a871fa8fc4d0be95",
+          "uncompressedSize": 3951884,
+          "uncompressedSha256": "0655d05ccaf3cd2a01f910ef542455b7b14e66d96f6c95889079b9ca1ee168cf"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/is-en/docmt-vocab_I4Fy2MnOQHSOT4SYlCjPWw/exported/model.isen.intgemm.alphas.bin.gz",
+          "outputName": "model.isen.intgemm.alphas.bin",
+          "compressedSize": 23229378,
+          "compressedSha256": "b718b397b3c5cd1227bdfff61f5103a63991f73ecd47d462cccafbdbda4647b2",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "d2c285755d37f710458f1a49db5391a123e4e41ca7bd9829dd87cc61e4907ee6"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/is-en/docmt-vocab_I4Fy2MnOQHSOT4SYlCjPWw/exported/vocab.isen.spm.gz",
+          "outputName": "vocab.isen.spm",
+          "compressedSize": 412304,
+          "compressedSha256": "410332d7d2821eda3697d7b69748fe11510eedcd8a62a4aa5b014fc5be16b728",
+          "uncompressedSize": 808315,
+          "uncompressedSha256": "5c69f0c81f6198f5615ac5aad9d89eb81a46ae8ea396a9e8e274a76409d35e13"
+        }
+      ]
+    },
+    {
+      "source": "it",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/it-en/retrain_hr_d1nPDwVeSD6t-HdtWA4xNg/exported/lex.50.50.iten.s2t.bin.gz",
+          "outputName": "lex.50.50.iten.s2t.bin",
+          "compressedSize": 2532929,
+          "compressedSha256": "504877085b31edfa3d31a1918a9a42c20fcbf85ff018caf46c54641db5538e62",
+          "uncompressedSize": 4713616,
+          "uncompressedSha256": "0700d6d70b30490e68ff9deca0b45b80310745b491855bde3a13e1692d0cbce1"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/it-en/retrain_hr_d1nPDwVeSD6t-HdtWA4xNg/exported/model.iten.intgemm.alphas.bin.gz",
+          "outputName": "model.iten.intgemm.alphas.bin",
+          "compressedSize": 23301774,
+          "compressedSha256": "0bc7221c2730723ac4477e8aa1d1d5bd0b9c3450cb8d006a6f86fe5da9129c27",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "21b70978ce2f3b4da7a06b5de86a09abe3acd30b9eee1b2ebb3582b9bad790bf"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/it-en/retrain_hr_d1nPDwVeSD6t-HdtWA4xNg/exported/vocab.iten.spm.gz",
+          "outputName": "vocab.iten.spm",
+          "compressedSize": 407598,
+          "compressedSha256": "df05fae498f519a828eb388cd08ec1b7205a8bcaf2405a5feb9f5e30c49a0977",
+          "uncompressedSize": 812724,
+          "uncompressedSha256": "3ef0211d4ae6db21440892f180f2019fe2bfc110a330ffa9d2eca9665e4f2bc5"
+        }
+      ]
+    },
+    {
+      "source": "kn",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/kn-en/h1-2025_Ql24XjW0Sp-zWsmLrV5TGQ/exported/lex.50.50.knen.s2t.bin.gz",
+          "outputName": "lex.50.50.knen.s2t.bin",
+          "compressedSize": 2128860,
+          "compressedSha256": "307468def521e5d4ede3b8699e10b5328958a57642293df22f5bc357688b474b",
+          "uncompressedSize": 4655776,
+          "uncompressedSha256": "aa50a74f15e9ef8cf27a5b905c17037bd9d67883afde71b34c4138f9507fedfc"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/kn-en/h1-2025_Ql24XjW0Sp-zWsmLrV5TGQ/exported/model.knen.intgemm.alphas.bin.gz",
+          "outputName": "model.knen.intgemm.alphas.bin",
+          "compressedSize": 13077357,
+          "compressedSha256": "1c5aaf6fd69400dd13e519f321aad0577bd0bcdbee0e87097582dc037dc51f05",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "49e8d3bd794b098047f7b177d9d0e6d3e49ac798c2b75bc132149cb46c5bfbfd"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/kn-en/h1-2025_Ql24XjW0Sp-zWsmLrV5TGQ/exported/vocab.knen.spm.gz",
+          "outputName": "vocab.knen.spm",
+          "compressedSize": 450324,
+          "compressedSha256": "739e6f45a056331f869328a2999d20952a33c5204516a5b3dc36d34020603e36",
+          "uncompressedSize": 1065636,
+          "uncompressedSha256": "d729397a42dba5801f330927a9956527161d6e0711b59fcea7cd2e862e6f36cc"
+        }
+      ]
+    },
+    {
+      "source": "lt",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/lt-en/spring-2024_aAroslw9Ru-c5cam6SvLBg/exported/lex.50.50.lten.s2t.bin.gz",
+          "outputName": "lex.50.50.lten.s2t.bin",
+          "compressedSize": 2308876,
+          "compressedSha256": "1851b00216bd8f6bac64223757fd547bb79e0b99b3a032078dab12f5f27a195e",
+          "uncompressedSize": 4724124,
+          "uncompressedSha256": "f687821f4074063031b7857bd61232b4ef520f3cbac5a80d59993b27bf10a032"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/lt-en/spring-2024_aAroslw9Ru-c5cam6SvLBg/exported/model.lten.intgemm.alphas.bin.gz",
+          "outputName": "model.lten.intgemm.alphas.bin",
+          "compressedSize": 12571257,
+          "compressedSha256": "88fa4bb09798d0f52d67f4f45a8540fdd4727bc1481cedc153dec4dc70ab892b",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "0aa4571ede6f68db2f14d2662875b4d2e6323aeccd75e3b4377ab9072a22db70"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/lt-en/spring-2024_aAroslw9Ru-c5cam6SvLBg/exported/vocab.lten.spm.gz",
+          "outputName": "vocab.lten.spm",
+          "compressedSize": 403960,
+          "compressedSha256": "3be489b994ec61caa9ab9a0bd5cd6d5253daacf45f0cf7dcbc2bb56a8c25391c",
+          "uncompressedSize": 807623,
+          "uncompressedSha256": "df3c6b7e9aa74ab4cce9f4ec73a44aac80be05fcd41ae55198a92c07c5ee3109"
+        }
+      ]
+    },
+    {
+      "source": "lv",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/lv-en/spring-2024_fkUrjGNcQiWrTQ5BcYbkgg/exported/lex.50.50.lven.s2t.bin.gz",
+          "outputName": "lex.50.50.lven.s2t.bin",
+          "compressedSize": 2131786,
+          "compressedSha256": "720f6d513f64275daf17b7a9bf78835a442819fbf2d24ba199a3a1088349cfc0",
+          "uncompressedSize": 4214476,
+          "uncompressedSha256": "dff852d317f80169899e2e1132277cf922fa7a117b060e09a14dd19c0e1a02b8"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/lv-en/spring-2024_fkUrjGNcQiWrTQ5BcYbkgg/exported/model.lven.intgemm.alphas.bin.gz",
+          "outputName": "model.lven.intgemm.alphas.bin",
+          "compressedSize": 12689153,
+          "compressedSha256": "81d5f3b41f22c1759ce1398769e7732d8eb59b6056d6c46ad915e6ace05c6e01",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "7a96dd363ae9b4485aa254ddbff042223a565a20bfe5ba0ba29b94d8ded0406a"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/lv-en/spring-2024_fkUrjGNcQiWrTQ5BcYbkgg/exported/vocab.lven.spm.gz",
+          "outputName": "vocab.lven.spm",
+          "compressedSize": 407237,
+          "compressedSha256": "8d4e565e5f39f6e0d5033c4b2fdfc5c1e85a5857f28859765f98ced0366a4a8d",
+          "uncompressedSize": 815278,
+          "uncompressedSha256": "585a265757c071f5694d1bb7e65b73f38b1d065a62cda61510fa6c54fb87d2c9"
+        }
+      ]
+    },
+    {
+      "source": "ml",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ml-en/h1-2025_Ahkzk6jNTAut7rz6laKkGQ/exported/lex.50.50.mlen.s2t.bin.gz",
+          "outputName": "lex.50.50.mlen.s2t.bin",
+          "compressedSize": 2296381,
+          "compressedSha256": "27e7301494d48bed602e409d891a6501557d03c534610eb2c5eba0a9507a829b",
+          "uncompressedSize": 5017972,
+          "uncompressedSha256": "afb882ad10c9540c12fa105e1e5418a54ec8117f11c4f17d998adf1d445e308c"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ml-en/h1-2025_Ahkzk6jNTAut7rz6laKkGQ/exported/model.mlen.intgemm.alphas.bin.gz",
+          "outputName": "model.mlen.intgemm.alphas.bin",
+          "compressedSize": 12792306,
+          "compressedSha256": "bb63f0267cb901f23c4fc664f1d50a2b4890900980486bedc9080cc5d19914a7",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "5480719a5a8ac43acdf28db1c89a4d60837a475e1120ea0c4e021c4d5b7e6fd6"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ml-en/h1-2025_Ahkzk6jNTAut7rz6laKkGQ/exported/vocab.mlen.spm.gz",
+          "outputName": "vocab.mlen.spm",
+          "compressedSize": 454911,
+          "compressedSha256": "f5f0084c423c71fdca2a4c54a862b65de35f748f1b189c0a950fc57bf03a37e7",
+          "uncompressedSize": 1109047,
+          "uncompressedSha256": "c6b2150c85a18cae437d4e7245ef29d4b3629b2c611fce812d115a59c3b80efe"
+        }
+      ]
+    },
+    {
+      "source": "mr",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/mr-en/indictrans2_TZJkvk4_Qy6353ek8nD7cw/exported/lex.50.50.mren.s2t.bin.gz",
+          "outputName": "lex.50.50.mren.s2t.bin",
+          "compressedSize": 2327949,
+          "compressedSha256": "7ef1c10621b5dad2475582477d4b19a325d9b1742d07467c11732962bee0d73b",
+          "uncompressedSize": 4534544,
+          "uncompressedSha256": "27e8cb59d07bc1043a4b61ad7e15c2ce7b4c6aedc54cfe02514b4ad606f7c649"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/mr-en/indictrans2_TZJkvk4_Qy6353ek8nD7cw/exported/model.mren.intgemm.alphas.bin.gz",
+          "outputName": "model.mren.intgemm.alphas.bin",
+          "compressedSize": 22289099,
+          "compressedSha256": "2567f631a3dea1e36c6e8cfd561220ddc35752589de7869b01a7b58deb26f545",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "7e4ce4102d159b1d0154193859ee36e26232ad6b1bc656fd9de23ebf530d67b0"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/mr-en/indictrans2_TZJkvk4_Qy6353ek8nD7cw/exported/vocab.mren.spm.gz",
+          "outputName": "vocab.mren.spm",
+          "compressedSize": 443184,
+          "compressedSha256": "4cc85cb2bdd625afc12009d69a060e370b9045abe7e411e6afb36bd703b924ca",
+          "uncompressedSize": 1009482,
+          "uncompressedSha256": "1dbe32811a6f1324bfdd9a0e0fd919730044ee79b59f24b3f36f3e07c69a06ed"
+        }
+      ]
+    },
+    {
+      "source": "ms",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ms-en/h1-2025_afzwIUAqQRWx5PtvozOHnw/exported/lex.50.50.msen.s2t.bin.gz",
+          "outputName": "lex.50.50.msen.s2t.bin",
+          "compressedSize": 2141259,
+          "compressedSha256": "456ad116209370d6ba4b5f90c4143ee008d02610dea582922b1b2d6cff0b0200",
+          "uncompressedSize": 4371896,
+          "uncompressedSha256": "1ef575be54a310eeace84c52e609f2a8c292f3c4b170376ee6ee3524c0c30316"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ms-en/h1-2025_afzwIUAqQRWx5PtvozOHnw/exported/model.msen.intgemm.alphas.bin.gz",
+          "outputName": "model.msen.intgemm.alphas.bin",
+          "compressedSize": 12538542,
+          "compressedSha256": "de212e0d42428858ee96027329ab1d55a6e77754ecaaa17ab58ad03e71c16fb1",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "db5c9415591f8a35c5c72046227b9c9398acade5df8afb5e6ac9f11f7d6650d5"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ms-en/h1-2025_afzwIUAqQRWx5PtvozOHnw/exported/vocab.msen.spm.gz",
+          "outputName": "vocab.msen.spm",
+          "compressedSize": 403877,
+          "compressedSha256": "1755f6619ae37dc8d694ebbec7b095b014ce6dc27ed8aac37bd7c749192e6997",
+          "uncompressedSize": 802191,
+          "uncompressedSha256": "6db8c20803d5f9c9fff2b6c3950f5bda4a9fa14aaef1d92818f8a3d53fd850f9"
+        }
+      ]
+    },
+    {
+      "source": "nb",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/nb-en/h1-2025_YKogHXi6Q4es3P7fEWEaBw/exported/lex.50.50.nben.s2t.bin.gz",
+          "outputName": "lex.50.50.nben.s2t.bin",
+          "compressedSize": 2308582,
+          "compressedSha256": "0b80d2283d85c453f02e5ec63488359247f3e47669ff2a5d01c9bebf54df20eb",
+          "uncompressedSize": 4517876,
+          "uncompressedSha256": "cc07976874c905e859918be71d3fe993c9ec8696d986db2418bb1a16ff4ea500"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/nb-en/h1-2025_YKogHXi6Q4es3P7fEWEaBw/exported/model.nben.intgemm.alphas.bin.gz",
+          "outputName": "model.nben.intgemm.alphas.bin",
+          "compressedSize": 13193689,
+          "compressedSha256": "61d94f5f3a514f6b54fa488f0de97ca8edea40509eab8bbfd3f25ba565353874",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "00ab7b969156f6c948be59dad4755e47a24eeb31aa39f02f1de7bce43081cc2a"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/nb-en/h1-2025_YKogHXi6Q4es3P7fEWEaBw/exported/vocab.nben.spm.gz",
+          "outputName": "vocab.nben.spm",
+          "compressedSize": 409135,
+          "compressedSha256": "0801a124577a9f303084ac70c25513bbecf9e478d81493b97c0a8186a769e196",
+          "uncompressedSize": 802367,
+          "uncompressedSha256": "23eb1743070efac5a447f4f72aafda69b1985af272cece85a2f0bb08e6fcdeef"
+        }
+      ]
+    },
+    {
+      "source": "nl",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/nl-en/retrain_hr_JbTCb42HREGvK8d6aOCjFQ/exported/lex.50.50.nlen.s2t.bin.gz",
+          "outputName": "lex.50.50.nlen.s2t.bin",
+          "compressedSize": 2616098,
+          "compressedSha256": "ddc7811550e820a081353556f5b5bfdc907251a20850e945bfc887bcd28f8c56",
+          "uncompressedSize": 4862412,
+          "uncompressedSha256": "811ac8f9dcbd12706e2d73a7057a7bbe6b9f0607d15170ffe9439977e8229b41"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/nl-en/retrain_hr_JbTCb42HREGvK8d6aOCjFQ/exported/model.nlen.intgemm.alphas.bin.gz",
+          "outputName": "model.nlen.intgemm.alphas.bin",
+          "compressedSize": 22647743,
+          "compressedSha256": "ed02d0f965fa78335a7ef326337267c04c5c444a7261ab4cdeb82fcfbb67d617",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "ff987741ff15a5d94fff16cbef28f2b0a85a6e9547d982fad60ac09d16d11270"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/nl-en/retrain_hr_JbTCb42HREGvK8d6aOCjFQ/exported/vocab.nlen.spm.gz",
+          "outputName": "vocab.nlen.spm",
+          "compressedSize": 410222,
+          "compressedSha256": "12c2bb8bf4d7b39cba7dc1b3eb16232ea29f1325e963eb9a29d7cc886c306599",
+          "uncompressedSize": 807708,
+          "uncompressedSha256": "c09588ca5662b230ed65bd39a07f58d9f7dd21c3a19e4aeb1bff39bf3b297c56"
+        }
+      ]
+    },
+    {
+      "source": "no",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/no-en/h1-2025_YKogHXi6Q4es3P7fEWEaBw/exported/lex.50.50.noen.s2t.bin.gz",
+          "outputName": "lex.50.50.noen.s2t.bin",
+          "compressedSize": 2308582,
+          "compressedSha256": "0b80d2283d85c453f02e5ec63488359247f3e47669ff2a5d01c9bebf54df20eb",
+          "uncompressedSize": 4517876,
+          "uncompressedSha256": "cc07976874c905e859918be71d3fe993c9ec8696d986db2418bb1a16ff4ea500"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/no-en/h1-2025_YKogHXi6Q4es3P7fEWEaBw/exported/model.noen.intgemm.alphas.bin.gz",
+          "outputName": "model.noen.intgemm.alphas.bin",
+          "compressedSize": 13193689,
+          "compressedSha256": "61d94f5f3a514f6b54fa488f0de97ca8edea40509eab8bbfd3f25ba565353874",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "00ab7b969156f6c948be59dad4755e47a24eeb31aa39f02f1de7bce43081cc2a"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/no-en/h1-2025_YKogHXi6Q4es3P7fEWEaBw/exported/vocab.noen.spm.gz",
+          "outputName": "vocab.noen.spm",
+          "compressedSize": 409135,
+          "compressedSha256": "0801a124577a9f303084ac70c25513bbecf9e478d81493b97c0a8186a769e196",
+          "uncompressedSize": 802367,
+          "uncompressedSha256": "23eb1743070efac5a447f4f72aafda69b1985af272cece85a2f0bb08e6fcdeef"
+        }
+      ]
+    },
+    {
+      "source": "pl",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/pl-en/retrain_hr_HLLa6ZwsSomB0kyBr7Iz6w/exported/lex.50.50.plen.s2t.bin.gz",
+          "outputName": "lex.50.50.plen.s2t.bin",
+          "compressedSize": 2489764,
+          "compressedSha256": "7ad8ce0f56b7537a82e7e522a48ea440395a909c547621934cf70daa1c543c36",
+          "uncompressedSize": 4964208,
+          "uncompressedSha256": "b295dfefa7022a62e105276e8c39fdfd67bffe588f4fd78583edd4e04ee0cb3b"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/pl-en/retrain_hr_HLLa6ZwsSomB0kyBr7Iz6w/exported/model.plen.intgemm.alphas.bin.gz",
+          "outputName": "model.plen.intgemm.alphas.bin",
+          "compressedSize": 22630393,
+          "compressedSha256": "7f37aa5e065581c02fbd5fd4f3862a714944e223055edafe23095a68f3a49a76",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "06dbab3baa3bbceab746bc6a3bba807878f38536382c03acddf59d3edf3b5d94"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/pl-en/retrain_hr_HLLa6ZwsSomB0kyBr7Iz6w/exported/vocab.plen.spm.gz",
+          "outputName": "vocab.plen.spm",
+          "compressedSize": 413194,
+          "compressedSha256": "90f3d5a707eb8b221ab4139de6146e4741ab3196fbadf4562b03d727a0f8b822",
+          "uncompressedSize": 821612,
+          "uncompressedSha256": "2000f182efa8ce5f69bc3f9e574666b5bc2c0af684eedd32f69d15aa9021ea85"
+        }
+      ]
+    },
+    {
+      "source": "pt",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/pt-en/retrain_hr_drxrs5bGSsOWvfK9lyZISw/exported/lex.50.50.pten.s2t.bin.gz",
+          "outputName": "lex.50.50.pten.s2t.bin",
+          "compressedSize": 2487847,
+          "compressedSha256": "b31185389533a97177cbf68ea756b78bfbaa24d31a865d72c6ed203fa414b2f6",
+          "uncompressedSize": 4634492,
+          "uncompressedSha256": "2685d8b6530be92a4db4cc61f15a097eb114552be15cb6c1699e9d2d99d24470"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/pt-en/retrain_hr_drxrs5bGSsOWvfK9lyZISw/exported/model.pten.intgemm.alphas.bin.gz",
+          "outputName": "model.pten.intgemm.alphas.bin",
+          "compressedSize": 22700409,
+          "compressedSha256": "f2d2bb46d452cef561d35504bd198fa6c6ffc47187ee987406a2ac05d9c3935f",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "7b854f1ec5a485dd33efd7c1bc01dd7d5a57f566957c5e47722af333f0ce9157"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/pt-en/retrain_hr_drxrs5bGSsOWvfK9lyZISw/exported/vocab.pten.spm.gz",
+          "outputName": "vocab.pten.spm",
+          "compressedSize": 408686,
+          "compressedSha256": "28c9eb4fb13f8eb661f6bb098560a1bf368d25ff890275028ea9d4f3f97b0416",
+          "uncompressedSize": 816726,
+          "uncompressedSha256": "d9f46182823d5bbc84201252b2dfcac28f63e561f0ec827ed858f241864c9def"
+        }
+      ]
+    },
+    {
+      "source": "ro",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ro-en/spring-2024_RwH0W_MDRK2BmZA6VzAmBg/exported/lex.50.50.roen.s2t.bin.gz",
+          "outputName": "lex.50.50.roen.s2t.bin",
+          "compressedSize": 2159556,
+          "compressedSha256": "3b3fdee9bb65fe9053c4a1a5ae2bdfe6a4c251a329bd49b45ea9af8864baf7ea",
+          "uncompressedSize": 4691708,
+          "uncompressedSha256": "d242745eadff6f345784fccf1d58046061501b28c8190ba5912a9da5f056cd2f"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ro-en/spring-2024_RwH0W_MDRK2BmZA6VzAmBg/exported/model.roen.intgemm.alphas.bin.gz",
+          "outputName": "model.roen.intgemm.alphas.bin",
+          "compressedSize": 12722200,
+          "compressedSha256": "217b5a3bf0aed1a2c9c47259159a4ec09fa673bf10049d23fe15902147e66785",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "e7542557fc6dbafacddae7b48e67fcdb07bd67b3fb55a76139edf366eca5dbdb"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ro-en/spring-2024_RwH0W_MDRK2BmZA6VzAmBg/exported/vocab.roen.spm.gz",
+          "outputName": "vocab.roen.spm",
+          "compressedSize": 396717,
+          "compressedSha256": "0f7ce73533f0c8549d8498c67e2db7502654a462ed81de687ba666dc4cf64706",
+          "uncompressedSize": 800832,
+          "uncompressedSha256": "2a690fbcd1b79bc9b99c43d582252720e0900245c82ecc813c8eb05cf063fd0c"
+        }
+      ]
+    },
+    {
+      "source": "ru",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ru-en/spring-2024_QrcdYgbwS7e7xbhtOSdoNQ/exported/lex.50.50.ruen.s2t.bin.gz",
+          "outputName": "lex.50.50.ruen.s2t.bin",
+          "compressedSize": 1962008,
+          "compressedSha256": "6524f5c898f1fef52992bd2565a6d4acfafb6a4e8dcd6aef237bd888239418a0",
+          "uncompressedSize": 4483844,
+          "uncompressedSha256": "f654693577505fd38b1f3d220cdd4ffffbb45afb900a60cf751f0724eadc74e0"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ru-en/spring-2024_QrcdYgbwS7e7xbhtOSdoNQ/exported/model.ruen.intgemm.alphas.bin.gz",
+          "outputName": "model.ruen.intgemm.alphas.bin",
+          "compressedSize": 12613599,
+          "compressedSha256": "4a8a7b9b07c9e06a167ec5bf2542528817321516db4edf614fda45011fa8e5d1",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "b1d85c13cfbb05e1d326dd6f0fb5ef270a2011b547450260f96567a93f446c94"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ru-en/spring-2024_QrcdYgbwS7e7xbhtOSdoNQ/exported/vocab.ruen.spm.gz",
+          "outputName": "vocab.ruen.spm",
+          "compressedSize": 419860,
+          "compressedSha256": "cd70b828e99e4d0c79d48cd56d8579d656c87c1db20bf88883da3085dcbfef75",
+          "uncompressedSize": 905257,
+          "uncompressedSha256": "93bdc941b16e523695c319f74778bca9fd8b75a25ad75020cdc98aef74cdc0fc"
+        }
+      ]
+    },
+    {
+      "source": "sk",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/sk-en/spring-2024_TD01UwWXRKacv3wnYeVKbg/exported/lex.50.50.sken.s2t.bin.gz",
+          "outputName": "lex.50.50.sken.s2t.bin",
+          "compressedSize": 2348184,
+          "compressedSha256": "08fceba612fbf6f833ab188e1f7125c091656cdca2c886c84fca29e3960ddb16",
+          "uncompressedSize": 4913324,
+          "uncompressedSha256": "18577a7ded6b9957c948f2a384683f7ce09def42336c8141eee7ba86b79e2c8e"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/sk-en/spring-2024_TD01UwWXRKacv3wnYeVKbg/exported/model.sken.intgemm.alphas.bin.gz",
+          "outputName": "model.sken.intgemm.alphas.bin",
+          "compressedSize": 12821519,
+          "compressedSha256": "5825c97bfc80435071da744ef05444119cac81f6bf80eeecd80098c741a04a4b",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "1686f94838ace314719e945606a09a66dafd40847dd3fd352ad3f7a969aac62f"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/sk-en/spring-2024_TD01UwWXRKacv3wnYeVKbg/exported/vocab.sken.spm.gz",
+          "outputName": "vocab.sken.spm",
+          "compressedSize": 405122,
+          "compressedSha256": "3954450491e4470532267c6af9ae05fc9dfc1a739c7fbea0dc0ea83cc3e1eba4",
+          "uncompressedSize": 808082,
+          "uncompressedSha256": "7d25655bd15f34d77db5d2cb96a51c7943c5528f37f83b677a09bb0ea4e4f59b"
+        }
+      ]
+    },
+    {
+      "source": "sl",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/sl-en/h1-2025_TCeLyjkQRL2YbTXrUhTlAg/exported/lex.50.50.slen.s2t.bin.gz",
+          "outputName": "lex.50.50.slen.s2t.bin",
+          "compressedSize": 2138548,
+          "compressedSha256": "09724499bd2a9abf5e2869642438adfc4a6e300069d0e0ec8ef18320441b58e6",
+          "uncompressedSize": 4320484,
+          "uncompressedSha256": "f456a49e437ccb4a547e4b51480e29c8b83f11e26a3713af35b078cd4dd255cc"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/sl-en/h1-2025_TCeLyjkQRL2YbTXrUhTlAg/exported/model.slen.intgemm.alphas.bin.gz",
+          "outputName": "model.slen.intgemm.alphas.bin",
+          "compressedSize": 23730414,
+          "compressedSha256": "ea4929781045086ea37e689fda03dfb75e77e5abaa10a43ae0f8ea252c248040",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "9d15df58b60048366de4f7b6e727157ffdaea3a0fd1c1759ce232b057e2f991c"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/sl-en/h1-2025_TCeLyjkQRL2YbTXrUhTlAg/exported/vocab.slen.spm.gz",
+          "outputName": "vocab.slen.spm",
+          "compressedSize": 398535,
+          "compressedSha256": "2887bddbbd49efc3a26b1e787cb3fe2d343db05ec9f209413bd735e505144105",
+          "uncompressedSize": 803078,
+          "uncompressedSha256": "54ed331d3435e2bdc5b02462180197b77631f466fc0e61897b5469449857dd2b"
+        }
+      ]
+    },
+    {
+      "source": "sq",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/sq-en/h1-2025_I8xy7KMeQoe3mMEV3umzfQ/exported/lex.50.50.sqen.s2t.bin.gz",
+          "outputName": "lex.50.50.sqen.s2t.bin",
+          "compressedSize": 2165940,
+          "compressedSha256": "db1ffea7c7373f4e54074d08e4748f5d539c1e978cb26c3fc8dcdebeb1b5a4bd",
+          "uncompressedSize": 4256516,
+          "uncompressedSha256": "b2f51df0bc14b9f89a29d39652a80167ef413eb1579957ecea825cb0a7575c60"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/sq-en/h1-2025_I8xy7KMeQoe3mMEV3umzfQ/exported/model.sqen.intgemm.alphas.bin.gz",
+          "outputName": "model.sqen.intgemm.alphas.bin",
+          "compressedSize": 12593638,
+          "compressedSha256": "5cf0ca779d09e2c8af5a4b11c496db6cfcc86b059e762d8925a5d6cc33e2826a",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "4b0ce319e7c8f7e1836ce18cb6522c83268e8cff54f2a7f5dcef270250a44475"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/sq-en/h1-2025_I8xy7KMeQoe3mMEV3umzfQ/exported/vocab.sqen.spm.gz",
+          "outputName": "vocab.sqen.spm",
+          "compressedSize": 410423,
+          "compressedSha256": "b1d9e45bac3271e919939ca18688ccbf52d0e5d2bf901e4c55a2f17ecf9b00bd",
+          "uncompressedSize": 820200,
+          "uncompressedSha256": "6b7ce057b54ed983eb47087254ea8673e20a857739fc5b57874c80c3301bb91d"
+        }
+      ]
+    },
+    {
+      "source": "sv",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/sv-en/spring-2024_ObaRXwXeSW6HA_-J5_dE-g/exported/lex.50.50.sven.s2t.bin.gz",
+          "outputName": "lex.50.50.sven.s2t.bin",
+          "compressedSize": 2165215,
+          "compressedSha256": "aedabe4633446cf85b3e2ecc4139b88efed4c5a39b41d2f0d0bb99494c6b950c",
+          "uncompressedSize": 4645680,
+          "uncompressedSha256": "1c4640765e806d905cdc4f51158f6f869c78709b9e8a43070877965fa13c160e"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/sv-en/spring-2024_ObaRXwXeSW6HA_-J5_dE-g/exported/model.sven.intgemm.alphas.bin.gz",
+          "outputName": "model.sven.intgemm.alphas.bin",
+          "compressedSize": 12847259,
+          "compressedSha256": "5a5351596bc22c517908628924ac63bec5f81e7225c62bf6e42bb7c66cb41987",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "92d79e2725718b84aed486473bdfcbe6bba3e7094922d4bead8a121cfa346372"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/sv-en/spring-2024_ObaRXwXeSW6HA_-J5_dE-g/exported/vocab.sven.spm.gz",
+          "outputName": "vocab.sven.spm",
+          "compressedSize": 397625,
+          "compressedSha256": "75c1784afa8d4b94d2f6ce064fb2facc2044c3cedfc0fbe25acd85f32b06589e",
+          "uncompressedSize": 793049,
+          "uncompressedSha256": "93427195fac4125722ed778707478ef78cb77b3fdf1ed5b93bee9fd36e30a8ec"
+        }
+      ]
+    },
+    {
+      "source": "ta",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ta-en/next26_dwRqBIcMSDG7drW2_xDIMA/exported/lex.50.50.taen.s2t.bin.gz",
+          "outputName": "lex.50.50.taen.s2t.bin",
+          "compressedSize": 2410364,
+          "compressedSha256": "8842f8c6cdb15abc7523c706a3d99dd6d4f4eefb03625752fb5dda3a3195296f",
+          "uncompressedSize": 4940884,
+          "uncompressedSha256": "2eb77117d9997984fe700c386126865a6ca951fcfb78b3c29b2921a6a770d63a"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ta-en/next26_dwRqBIcMSDG7drW2_xDIMA/exported/model.taen.intgemm.alphas.bin.gz",
+          "outputName": "model.taen.intgemm.alphas.bin",
+          "compressedSize": 23526938,
+          "compressedSha256": "f3cafdc392a0d2f8354d8eb6913aa8654b1e1f91a50554922fe82f05aa33d178",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "5413fca6c35cd9c50157df1ebd425d6ca02713bfedc1ba7e5fb3050a437b13b6"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ta-en/next26_dwRqBIcMSDG7drW2_xDIMA/exported/vocab.taen.spm.gz",
+          "outputName": "vocab.taen.spm",
+          "compressedSize": 451486,
+          "compressedSha256": "0e34d4d07742c809b26f756aa7d3eaa05b00d9d2d472d1646002b8f574e87e00",
+          "uncompressedSize": 1104678,
+          "uncompressedSha256": "5ce5f840335d9cbbbd76ef160ee2566ebe239d820d66a827996f40dd01467a92"
+        }
+      ]
+    },
+    {
+      "source": "te",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/te-en/h1-2025_YEapi_rWRsSUVTqbBTqupw/exported/lex.50.50.teen.s2t.bin.gz",
+          "outputName": "lex.50.50.teen.s2t.bin",
+          "compressedSize": 2209444,
+          "compressedSha256": "4b2e7a95965f9a666a99cf1e913fb752452e5626b51f0dc46392cdd57491c210",
+          "uncompressedSize": 4815756,
+          "uncompressedSha256": "5df84ca17e4cc76a73ef7d93f94f53a89f37a11a456f2b6373ff19c4ce4ef964"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/te-en/h1-2025_YEapi_rWRsSUVTqbBTqupw/exported/model.teen.intgemm.alphas.bin.gz",
+          "outputName": "model.teen.intgemm.alphas.bin",
+          "compressedSize": 13202063,
+          "compressedSha256": "78bbbf7d48277a0c8d05f04828a2c1c0b863f24cd743032c9ecd0a663d62f53c",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "e2ec7b13ba6148eba309244ee17dc935f1b71e95bbf57154216f6247877abb7e"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/te-en/h1-2025_YEapi_rWRsSUVTqbBTqupw/exported/vocab.teen.spm.gz",
+          "outputName": "vocab.teen.spm",
+          "compressedSize": 448555,
+          "compressedSha256": "ec8090b2c966058b1e1efc7dc951dd7c0ccfb66b1efc0dcfb1f4063b7a89e9d0",
+          "uncompressedSize": 1056197,
+          "uncompressedSha256": "dd57e1d68316ae32f9ba3f77223f317ce39cd1ef72e69e6b06b7c1d1ba954052"
+        }
+      ]
+    },
+    {
+      "source": "th",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/th-en/new-opuscleaner-en-th_aIiNAAZbRny4ODcYGOMlEA/exported/lex.50.50.then.s2t.bin.gz",
+          "outputName": "lex.50.50.then.s2t.bin",
+          "compressedSize": 2239323,
+          "compressedSha256": "5208d8211cedf98618b096e53367034e6a58862713afc6037e47405a0b3dcb4a",
+          "uncompressedSize": 4487056,
+          "uncompressedSha256": "3a7661a7f5c811c83f05f53008083b042fea0334fc6044ca1fda4982a8d48453"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/th-en/new-opuscleaner-en-th_aIiNAAZbRny4ODcYGOMlEA/exported/model.then.intgemm.alphas.bin.gz",
+          "outputName": "model.then.intgemm.alphas.bin",
+          "compressedSize": 22974117,
+          "compressedSha256": "16b0406382e6f0f2602fea63c517519173b647ea93fb130dcfe221f94cbc3126",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "f70a501324743668b031bee19cd001a66839e8e5dfc0b4a1c44d5ea99d4e8d66"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/th-en/new-opuscleaner-en-th_aIiNAAZbRny4ODcYGOMlEA/exported/vocab.then.spm.gz",
+          "outputName": "vocab.then.spm",
+          "compressedSize": 451231,
+          "compressedSha256": "75744883f180dbe53b5298e1b7bc3b24083ce1a3dfa54911306347f96bb897c6",
+          "uncompressedSize": 995429,
+          "uncompressedSha256": "b625d3dcdfa2b4bbec496c9a0a30d169c917464ac5ea75506c0699972fea95f0"
+        }
+      ]
+    },
+    {
+      "source": "tl",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/tl-en/next26-nllb-bc09_d-OV7HWbQLiAMXe-r1_EoA/exported/lex.50.50.tlen.s2t.bin.gz",
+          "outputName": "lex.50.50.tlen.s2t.bin",
+          "compressedSize": 2546344,
+          "compressedSha256": "adba11d0558900238dad1e88bdaf0047f36cb8e99c68f64586f7a232608c266f",
+          "uncompressedSize": 4952652,
+          "uncompressedSha256": "1b008e03e1de8894a33e534ac6fdf6222ec8fc8c13fb8b5c8485fdcb1a2e77ee"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/tl-en/next26-nllb-bc09_d-OV7HWbQLiAMXe-r1_EoA/exported/model.tlen.intgemm.alphas.bin.gz",
+          "outputName": "model.tlen.intgemm.alphas.bin",
+          "compressedSize": 23110247,
+          "compressedSha256": "15036df3f096c21291c9559e71da6ba315d0363c93de30debb9219b87080084c",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "be2e4b60b2be35d8f32e3f68f0a3a567e6a4a27c521d5a9fd6017d1e47599e37"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/tl-en/next26-nllb-bc09_d-OV7HWbQLiAMXe-r1_EoA/exported/vocab.tlen.spm.gz",
+          "outputName": "vocab.tlen.spm",
+          "compressedSize": 408906,
+          "compressedSha256": "546a5117cc9767ce42d031d74cedac01c6c8e05864b7fd465aaa56b8e868c8eb",
+          "uncompressedSize": 814564,
+          "uncompressedSha256": "87fc7d825b65eaf53d53efbd7f95125b8b4b92768b763a73ecf569ebfb789992"
+        }
+      ]
+    },
+    {
+      "source": "tr",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/tr-en/statmt_xxxxxxxxRxSxxxxxxxxxxA/exported/lex.50.50.tren.s2t.bin.gz",
+          "outputName": "lex.50.50.tren.s2t.bin",
+          "compressedSize": 2470683,
+          "compressedSha256": "e06304247fc4dfd55fcab21bfc9656a28f81fcf8efb2ccb0a5796b296bfeac1b",
+          "uncompressedSize": 4662492,
+          "uncompressedSha256": "d3374ab5267a73ee1aa1d926a298bd349426835f40856991ee959bc5cd4f9fce"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/tr-en/statmt_xxxxxxxxRxSxxxxxxxxxxA/exported/model.tren.intgemm.alphas.bin.gz",
+          "outputName": "model.tren.intgemm.alphas.bin",
+          "compressedSize": 12362908,
+          "compressedSha256": "0939c2d12325a2f80a92d3c3ddaf718510837d03ee59303aa963b179368ec68a",
+          "uncompressedSize": 17140836,
+          "uncompressedSha256": "bd18594ac5a7f1d9997e7ea5bd80272082219cf8b1ce604766e4f207eb86abbf"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/tr-en/statmt_xxxxxxxxRxSxxxxxxxxxxA/exported/vocab.tren.spm.gz",
+          "outputName": "vocab.tren.spm",
+          "compressedSize": 409060,
+          "compressedSha256": "dfa22c3d15a6bdfb7765edc9e42c77daff8597a9ebe088fe886094ff0baeaef1",
+          "uncompressedSize": 811353,
+          "uncompressedSha256": "ed328e589a3ccd70fd3ce7773fc3c01d8b7b18c687464cacf17fd40a8c0daadd"
+        }
+      ]
+    },
+    {
+      "source": "ug",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ug-en/davidv-hymt2_xxxxxxxxRxSxxxxxxxxxxA/exported/lex.50.50.ugen.s2t.bin.gz",
+          "outputName": "lex.50.50.ugen.s2t.bin",
+          "compressedSize": 1702175,
+          "compressedSha256": "1424888ac2d83695241fd80c34485d6fbfe744f762ac174db175b98d5ee0b96d",
+          "uncompressedSize": 3452416,
+          "uncompressedSha256": "19e5bfef380a0fd796c335f69776c6d86eba28aed13d5ca8ff5fee2b78e32d2d"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ug-en/davidv-hymt2_xxxxxxxxRxSxxxxxxxxxxA/exported/model.ugen.intgemm.alphas.bin.gz",
+          "outputName": "model.ugen.intgemm.alphas.bin",
+          "compressedSize": 23536190,
+          "compressedSha256": "1b8e3a46d74a52a6fd3bc9e46b22c60c725a7f6d4ed8dca1f61768578f68300c",
+          "uncompressedSize": 31561635,
+          "uncompressedSha256": "ffc0db5c5de708fb4dd6440b1d6b1e4645ad48a8963d98d9240aec8bb044d0f9"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ug-en/davidv-hymt2_xxxxxxxxRxSxxxxxxxxxxA/exported/vocab.ugen.spm.gz",
+          "outputName": "vocab.ugen.spm",
+          "compressedSize": 406295,
+          "compressedSha256": "ff3dcf8aa92393744ab1c3fd843e6cebd0feca5042d0cc654dfe8d9f07e20122",
+          "uncompressedSize": 869060,
+          "uncompressedSha256": "730c6534e78e36115aae8df060359b9c85db5c7c6c43279f3eb76c3fbdd7f80c"
+        }
+      ]
+    },
+    {
+      "source": "uk",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/uk-en/spring-2024_WEPBsc-zQWSDn34b5KFscw/exported/lex.50.50.uken.s2t.bin.gz",
+          "outputName": "lex.50.50.uken.s2t.bin",
+          "compressedSize": 1790588,
+          "compressedSha256": "86af22d2c43268f87fc5b5ba32485d25defceba5ed38195b27e6c25c44c07ab9",
+          "uncompressedSize": 3914120,
+          "uncompressedSha256": "32b5e0df493671a223cb5cb32430181cbb7fe6b5562c91dbc3d35410d37e5ff6"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/uk-en/spring-2024_WEPBsc-zQWSDn34b5KFscw/exported/model.uken.intgemm.alphas.bin.gz",
+          "outputName": "model.uken.intgemm.alphas.bin",
+          "compressedSize": 12677432,
+          "compressedSha256": "7cbdd1d664b22e757320ba47f79c7f658d3a581383e1f73868fce83b3fcad3d1",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "2e7b8bc9d2569d8b4ae244e964cdc343a0aa3735cc83ecb664be84a37cb45f48"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/uk-en/spring-2024_WEPBsc-zQWSDn34b5KFscw/exported/vocab.uken.spm.gz",
+          "outputName": "vocab.uken.spm",
+          "compressedSize": 415266,
+          "compressedSha256": "7dbbba94effd24a118ade251686c0cea991217c29123362b36f56ea5f2de6362",
+          "uncompressedSize": 886410,
+          "uncompressedSha256": "8b51480dfc4ca2d7a08d2bfdaa9e57353ca97e6cf3d5f9aba4c0179d3665bfc0"
+        }
+      ]
+    },
+    {
+      "source": "ur",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ur-en/indictrans2-bt_UkKC_Ph4SVqxtSbkfmVM2g/exported/lex.50.50.uren.s2t.bin.gz",
+          "outputName": "lex.50.50.uren.s2t.bin",
+          "compressedSize": 1833159,
+          "compressedSha256": "77c4db97cbeb355e17048e9bb2fa58fc9da51d426b63c764d28eee28a2aae10c",
+          "uncompressedSize": 3518528,
+          "uncompressedSha256": "afe891a57dc54974e322fc30feda41f32b5d7d2697a03bfc649dac5e079ae81e"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ur-en/indictrans2-bt_UkKC_Ph4SVqxtSbkfmVM2g/exported/model.uren.intgemm.alphas.bin.gz",
+          "outputName": "model.uren.intgemm.alphas.bin",
+          "compressedSize": 22876447,
+          "compressedSha256": "dfde841519ac46727898d96db8653d1815144febb89e6ba507d421090939e026",
+          "uncompressedSize": 31561787,
+          "uncompressedSha256": "4915518d1699fb72c390603605d3ead9fb87a8c2f70092089a27df22a7c540d0"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ur-en/indictrans2-bt_UkKC_Ph4SVqxtSbkfmVM2g/exported/vocab.uren.spm.gz",
+          "outputName": "vocab.uren.spm",
+          "compressedSize": 418061,
+          "compressedSha256": "a032fc0676566befe0cd7b1f4d56a52c13a716fd5ebad5f41b49c5e4c3796bc4",
+          "uncompressedSize": 843115,
+          "uncompressedSha256": "48304e0f0e30cd69a0d50f0fc61ba6ac2d75f86bab70d7ee59f7af14099e2e28"
+        }
+      ]
+    },
+    {
+      "source": "vi",
+      "target": "en",
+      "architecture": "tiny",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/vi-en/spring-2024_Nc0SHbrgQaiFt4_FmKBXOA/exported/lex.50.50.vien.s2t.bin.gz",
+          "outputName": "lex.50.50.vien.s2t.bin",
+          "compressedSize": 1887658,
+          "compressedSha256": "46a1a63af1fc0828e34ee23a2b2bc3daecf8ea30681a1b21dcb2461c61d1076f",
+          "uncompressedSize": 3910184,
+          "uncompressedSha256": "3a071ed3d982f6eb6ee116b84067bf70041e4229e43ea65ecb6d7c2796e8851b"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/vi-en/spring-2024_Nc0SHbrgQaiFt4_FmKBXOA/exported/model.vien.intgemm.alphas.bin.gz",
+          "outputName": "model.vien.intgemm.alphas.bin",
+          "compressedSize": 12914609,
+          "compressedSha256": "30239a051e58cbc0f8e256b46b9234a2a59b714bb09c091897f92786942e9861",
+          "uncompressedSize": 17141051,
+          "uncompressedSha256": "de4bf2b9ffb4d910e32720ec3a43655fb6f4062ce5219332f824fc1bdca7a5f4"
+        },
+        {
+          "role": "shared_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/vi-en/spring-2024_Nc0SHbrgQaiFt4_FmKBXOA/exported/vocab.vien.spm.gz",
+          "outputName": "vocab.vien.spm",
+          "compressedSize": 375643,
+          "compressedSha256": "cb532c07aeeb22e22f1319b0cff91659e7e8a8bbfd67b18f1eb513d277368474",
+          "uncompressedSize": 757250,
+          "uncompressedSha256": "cb152765d1e71ea3cf96fdb339c764b7201be7b9ab32e20cfebcf16a20fc0939"
+        }
+      ]
+    },
+    {
+      "source": "zh_hant",
+      "target": "en",
+      "architecture": "base-memory",
+      "files": [
+        {
+          "role": "shortlist",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/zh_hant-en/zh_hant_openlid_zh_tw_lr0002_WJi5Ozi7SZWC6hgfD5GhTA/exported/lex.50.50.zh_hanten.s2t.bin.gz",
+          "outputName": "lex.50.50.zh_hanten.s2t.bin",
+          "compressedSize": 3268812,
+          "compressedSha256": "69046bfea1a70a556b5669be3c014958698683ef3c3f00b8dfd5c6b4e8f4f8ca",
+          "uncompressedSize": 6385944,
+          "uncompressedSha256": "aa7daf6cfc85c0cd2c10e2944d66f6da55497c9c6408789f3adfded4074c2fb1"
+        },
+        {
+          "role": "model",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/zh_hant-en/zh_hant_openlid_zh_tw_lr0002_WJi5Ozi7SZWC6hgfD5GhTA/exported/model.zh_hanten.intgemm.alphas.bin.gz",
+          "outputName": "model.zh_hanten.intgemm.alphas.bin",
+          "compressedSize": 33653648,
+          "compressedSha256": "07af851b5a9160e84f3327e6f6151725e2712bed7b6b86edde5920fae107e55b",
+          "uncompressedSize": 43849787,
+          "uncompressedSha256": "0aee91790894458f5d367551f6edcd4c9cb97852c34f221bcbf9f4701ebcf0cd"
+        },
+        {
+          "role": "source_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/zh_hant-en/zh_hant_openlid_zh_tw_lr0002_WJi5Ozi7SZWC6hgfD5GhTA/exported/srcvocab.zh_hanten.spm.gz",
+          "outputName": "srcvocab.zh_hanten.spm",
+          "compressedSize": 423691,
+          "compressedSha256": "e28a5484fce525e13a6cde4737b2fac08cb3c9cc60c13da9a6395c38833f7936",
+          "uncompressedSize": 769669,
+          "uncompressedSha256": "5cc6a76611dbf86219f109141533606b15ecb34eee83673bb86b2c16b14734db"
+        },
+        {
+          "role": "target_vocab",
+          "url": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/zh_hant-en/zh_hant_openlid_zh_tw_lr0002_WJi5Ozi7SZWC6hgfD5GhTA/exported/trgvocab.zh_hanten.spm.gz",
+          "outputName": "trgvocab.zh_hanten.spm",
+          "compressedSize": 408143,
+          "compressedSha256": "071d675ee1a1b5faffbde94910814998f187df9717b007ae56d54d0a6ae791ac",
+          "uncompressedSize": 812572,
+          "uncompressedSha256": "7bf002db37c10d3b114cc5588d7fdcb16c57d0fd1e2c34354c22cc9f0b6c3c29"
+        }
+      ]
+    }
+  ]
+}

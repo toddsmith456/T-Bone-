@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- translate-kit declares minSdk 28. Keep the app at minSdk 26 and gate
+         every native call at runtime; API 26–27 never load this library. -->
+    <uses-sdk tools:overrideLibrary="com.duckduckgo.translatekit" />
+
     <!-- Never merge nearby-device runtime permissions from libraries. -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" tools:node="remove" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" tools:node="remove" />

@@ -332,6 +332,7 @@ fun NoteCard(
     // ── Kind-1068 poll ───────────────────────────────────────────────────────
     if (event.kind == EventKind.POLL) {
         val parsedPoll = remember(event.id) { parseEventContent(event) }
+        val translation = rememberNoteTranslation(event, parsedPoll.text)
         Column(
             modifier = modifier
                 .then(cardContainerModifier)
@@ -382,7 +383,7 @@ fun NoteCard(
             // Question text
             if (parsedPoll.text.isNotEmpty()) {
                 NoteBodyText(
-                    content = parsedPoll.text,
+                    content = translation.displayText(parsedPoll.text),
                     style = BonyType.body.copy(color = BonyColors.Text),
                     maxLines = 12,
                     expandable = !fullContent,
@@ -392,6 +393,11 @@ fun NoteCard(
                     onOpenNote = { onThreadClick?.invoke(event.id) },
                     profiles = profiles,
                     quotedEvents = quotedEvents,
+                )
+                NoteTranslationFooter(
+                    event = event,
+                    sourceText = parsedPoll.text,
+                    state = translation,
                 )
                 Spacer(Modifier.height(8.dp))
             }
@@ -463,6 +469,7 @@ fun NoteCard(
     val bodyText = remember(event.id, quotedRefId, parsed.text) {
         if (quotedRefId != null) stripQuoteRefs(parsed.text, quotedRefId) else parsed.text
     }
+    val translation = rememberNoteTranslation(event, bodyText)
     // Keep attachments outside the height-clipped text preview. This is the
     // previous Beta layout: long prose may collapse, but pictures never do.
     val trailingMedia = parsed.mediaItems
@@ -568,7 +575,7 @@ fun NoteCard(
                         }
                     }
                     NoteBodyText(
-                        content = bodyText,
+                        content = translation.displayText(bodyText),
                         style = BonyType.body.copy(color = BonyColors.Text),
                         maxLines = 12,
                         expandable = !fullContent,
@@ -580,6 +587,11 @@ fun NoteCard(
                         // The explicit quote card below owns this reference;
                         // never let NoteBodyText render the same event a second time.
                         quotedEvents = inlineQuotedEvents,
+                    )
+                    NoteTranslationFooter(
+                        event = event,
+                        sourceText = bodyText,
+                        state = translation,
                     )
                 }
 
@@ -817,6 +829,7 @@ fun QuotedNoteCard(
     val bodyText = remember(event.id, nestedId, parsed.text) {
         if (nestedId != null) stripQuoteRefs(parsed.text, nestedId) else parsed.text
     }
+    val translation = rememberNoteTranslation(event, bodyText)
     val trailingMedia = parsed.mediaItems
 
     val quoteShape = appCornerShape(MaterialTheme.shapes.small, RectangleShape)
@@ -892,7 +905,7 @@ fun QuotedNoteCard(
         if (bodyText.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
             NoteBodyText(
-                content = bodyText,
+                content = translation.displayText(bodyText),
                 style = BonyType.bodyDim.copy(color = BonyColors.TextDim),
                 maxLines = QUOTED_MAX_LINES,
                 expandable = !fullContent,
@@ -905,6 +918,11 @@ fun QuotedNoteCard(
                 quotedEvents = quotedEvents,
                 quoteNestingDepth = nestingDepth + 1,
                 quoteAncestors = quoteAncestors + event.id,
+            )
+            NoteTranslationFooter(
+                event = event,
+                sourceText = bodyText,
+                state = translation,
             )
         }
 

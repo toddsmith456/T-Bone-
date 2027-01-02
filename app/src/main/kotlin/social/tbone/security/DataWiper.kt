@@ -43,6 +43,7 @@ class DataWiper @Inject constructor(
     private val geohashMonitor: social.tbone.ui.toolbox.geohash.GeohashPinnedMonitor,
     private val followMutations: social.tbone.lists.FollowMutationCoordinator,
     private val aiModelManager: social.tbone.ai.AiModelManager,
+    private val translationManager: social.tbone.translation.NoteTranslationManager,
     private val aiEngine: social.tbone.ai.NsfwEngine,
     private val mediaScanCache: social.tbone.ai.MediaScanCache,
     private val imageLoaderRegistry: social.tbone.cache.ImageLoaderRegistry,
@@ -94,6 +95,7 @@ class DataWiper @Inject constructor(
             steps.run("clear geohash settings") { appSettings.clearGeohashData() }
             steps.run("wipe offline ai models and scan cache") {
                 aiModelManager.wipeForDuress()
+                translationManager.wipeForDuress()
                 aiEngine.unloadAll()
                 mediaScanCache.clearMemory()
             }

@@ -265,6 +265,11 @@ dependencies {
     // Offline AI media filtering (LiteRT 1.4.2; bare .tflite add-on weights loaded on demand)
     implementation(libs.litert)
 
+    // Fast on-device note translation. The AAR declares minSdk 28; the app
+    // manifest overrides that merge constraint and TranslationDeviceSupport
+    // keeps every native call behind an API-28 + ABI runtime gate.
+    implementation("com.duckduckgo.translatekit:translate-kit-android:0.5.1")
+
     // Media3 — video compression/transcoding (also strips embedded metadata)
     implementation(libs.media3.transformer)
     implementation(libs.media3.effect)
