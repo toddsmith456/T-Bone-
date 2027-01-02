@@ -203,6 +203,9 @@ class TranslationModelStore @Inject constructor(
             if (outputHash != file.uncompressedSha256 || outputPart.length() != file.uncompressedSize) {
                 throw IOException("decompressed checksum verification failed for ${file.outputName}")
             }
+            // Keep only the verified, decompressed pack files. The compressed
+            // download is no longer needed and would double pack storage use.
+            runCatching { compressedPart.delete() }
             return outputPart
         } catch (error: Throwable) {
             runCatching { compressedPart.delete() }
